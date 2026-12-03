@@ -37,7 +37,7 @@ class JevBidSelector implements SpeakerSelector
         $exact = [];
 
         foreach ($experts as $expert) {
-            $token = $expert->promptId;
+            $token = $payload->project->promptIdOf($expert);
             $score = $scores[$token] ?? null;
 
             if ($score === null) {
@@ -49,7 +49,7 @@ class JevBidSelector implements SpeakerSelector
         }
 
         $top = max($exact);
-        $leaders = $experts->filter(fn (Expert $expert) => $exact[$expert->promptId] === $top)->values()->all();
+        $leaders = $experts->filter(fn (Expert $expert) => $exact[$payload->project->promptIdOf($expert)] === $top)->values()->all();
         $tie = count($leaders) > 1;
 
         return new Selection(

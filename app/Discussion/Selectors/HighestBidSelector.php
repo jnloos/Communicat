@@ -33,15 +33,15 @@ class HighestBidSelector implements SpeakerSelector
             $priority = $payload->thoughtOf($expert)?->priority;
 
             if ($priority === null) {
-                $fallbacks[] = $expert->promptId;
+                $fallbacks[] = $payload->project->promptIdOf($expert);
                 $priority = ThoughtWithPrioritySchema::LOWEST;
             }
 
-            $bids[$expert->promptId] = $priority;
+            $bids[$payload->project->promptIdOf($expert)] = $priority;
         }
 
         $top = max($bids);
-        $leaders = $experts->filter(fn (Expert $expert) => $bids[$expert->promptId] === $top)->values()->all();
+        $leaders = $experts->filter(fn (Expert $expert) => $bids[$payload->project->promptIdOf($expert)] === $top)->values()->all();
         $tie = count($leaders) > 1;
 
         return new Selection(

@@ -12,8 +12,8 @@ use Illuminate\Support\Str;
 
 /**
  * One expert by uuid. An import keeps the original id where it is free: the
- * selector signals and the E{id} tokens in logged prompts and answers name
- * experts by id, and they stay right only if the id does.
+ * selector signals and, in runs before seat tokens (03.12.2026), the E{id} tokens
+ * in logged prompts and answers name experts by id, and they stay right only if the id does.
  */
 final class ExpertTransfer
 {

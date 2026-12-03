@@ -45,11 +45,32 @@ hash, unchanged earlier scenarios, and the next scenario
 (`WaveRules`). Tags it sets: project `study`, `wave`, `scenario`, `block`,
 `focus profile`, `duo profile`, `focus seat`; persona `study`, `first name`,
 `subgroup`, `focus persona` (`true` on the focus place, `false` on the duo; a wave
-applied before 25.11.2026 gets it by applying it again). Attributes Role, Gender, Origin are shown `all`, every other
+applied before 25.11.2026 gets it by applying it again), `description` (the letter
+A, B or C of the scenario description the persona reads; since 03.12.2026, an older
+wave gets it by applying it again). Attributes Role, Gender, Origin are shown `all`, every other
 attribute `none`. Each wave files its runs in the owner's sidebar group
 `Studie {study} · Welle {n}`, so `study:queue --group=<id>` takes them; queue
 only after `applied_at` is set (the page shows it). It shows operations only, never a share or an effect: looking at it
 during a batch must not be able to steer when to stop.
+
+**Seats, descriptions and tokens (since 03.12.2026, decision of 26.11.2026).**
+With `"seating": "block"` two independent draws per scenario and block, each over
+`Draws` with its own domain and neither status cell nor pipeline in the key: the
+focus seat (`focus-seat`) and a permutation of the descriptions A/B/C onto the three
+seats (`knowledge`). Both hold for all twelve runs of a block, so the status and the
+pipeline comparison stay paired, and seat and description can be separated in the
+analysis (persona tag `description`). In every prompt and structured answer an agent
+is named by its **seat** (`S1`–`S3`, `Project::promptIdOf()`), no longer by its
+database id (`E{id}`), which told the order in which personas were created and was
+not neutral across runs; since the seat is drawn, so is the token. A seat token is
+unique only within its run: `job_logs.selection.tokens` keeps token → expert id
+with every turn, and `participants.csv` has `expert_id` next to `expert_token`.
+Runs before 03.12.2026 (the probe `probegptsix` included) name experts as `E{id}`
+and have no `tokens`; `SelectionRecord` falls back to that form, so they stay
+readable. **For the methods section:** a deviation from Nonomura & Mori (2025),
+whose agents name each other by full name only (no ids) and whose addressee is read
+from the text (`detectDesignation()`); here the addressee is a structured field
+holding a seat token, and the name stays in the visible contribution.
 
 **Running (control).** `RunStudyProject` runs **one turn** under a cache lock
 (`study-run:{id}`) and then queues the run's next turn itself; it is unique per

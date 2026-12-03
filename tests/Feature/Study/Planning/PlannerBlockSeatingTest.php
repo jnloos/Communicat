@@ -7,7 +7,7 @@ use App\Services\Study\Planning\Planner;
 use App\Services\Study\Planning\RunPlan;
 use Tests\TestCase;
 
-/** A manifest with "seating": "block": the focus seat is drawn per scenario and block, the description follows the seat. */
+/** A manifest with "seating": "block": the focus seat and the descriptions on the seats are drawn per scenario and block, apart from each other. */
 class PlannerBlockSeatingTest extends TestCase
 {
     private const SCENARIOS = 24;
@@ -57,24 +57,75 @@ class PlannerBlockSeatingTest extends TestCase
         }
     }
 
-    public function test_every_seat_reads_its_own_description_focus_and_duo_alike(): void
+    public function test_every_persona_reads_the_description_of_its_letter_and_duo1_sits_before_duo2(): void
     {
         foreach ($this->plan as $run) {
             $descriptions = $this->manifest->scenario($run->scenario)['descriptions'];
 
-            foreach (['A', 'B', 'C'] as $index => $letter) {
-                $persona = $run->seating()[$index];
-                $this->assertSame($letter, $persona->letter, $run->key);
-                $this->assertSame($descriptions[$letter], $persona->description, $run->key);
+            foreach ($run->seating() as $persona) {
+                $this->assertSame($descriptions[$persona->letter], $persona->description, $run->key);
+                $this->assertSame($persona->letter, $persona->tags()['description'], $run->key);
             }
-
+            $this->assertEqualsCanonicalizing(['A', 'B', 'C'], array_map(fn ($persona) => $persona->letter, $run->seating()), $run->key);
             $this->assertLessThan($run->seatOf('duo2'), $run->seatOf('duo1'), $run->key);
         }
     }
 
-    public function test_the_master_seed_decides_the_seats(): void
+    public function test_the_letters_on_the_seats_hold_over_all_twelve_runs_of_a_block(): void
     {
-        $seatsOf = fn (array $plan) => array_map(fn (RunPlan $run) => $run->seats, $plan);
+        $letters = [];
+        foreach ($this->plan as $run) {
+            $letters["{$run->scenario}:{$run->block}"][] = implode('', array_map(fn ($persona) => $persona->letter, $run->seating()));
+        }
+
+        foreach ($letters as $block => $twelve) {
+            $this->assertCount(4 * 3, $twelve);
+            $this->assertCount(1, array_unique($twelve), $block);
+        }
+    }
+
+    /** Loose bounds against a broken draw ("seat 1 always reads A", "the focus always reads A"), not a balance the planner promises. */
+    public function test_each_seat_and_the_focus_read_every_letter_in_25_to_42_percent_of_the_blocks(): void
+    {
+        $bySeat = [];
+        $byFocus = [];
+        foreach ($this->plan as $run) {
+            if ($run->pipeline !== $this->manifest->pipelines()[0] || $run->focusStatus.$run->duoStatus !== 'hh') {
+                continue; // one run per block
+            }
+            foreach ($run->seating() as $index => $persona) {
+                $bySeat[$index + 1][$persona->letter] = ($bySeat[$index + 1][$persona->letter] ?? 0) + 1;
+            }
+            $focus = $run->personas['focus']->letter;
+            $byFocus[$focus] = ($byFocus[$focus] ?? 0) + 1;
+        }
+
+        foreach ([...array_map(fn (int $seat) => ["seat {$seat}", $bySeat[$seat]], array_keys($bySeat)), ['focus', $byFocus]] as [$label, $counts]) {
+            $this->assertSame(self::SCENARIOS * 16, array_sum($counts), $label);
+            $this->assertCount(3, $counts, $label);
+            foreach ($counts as $letter => $blocks) {
+                $share = $blocks / array_sum($counts);
+                $this->assertTrue($share >= 0.25 && $share <= 0.42, "{$label} letter {$letter}: {$share}");
+            }
+        }
+    }
+
+    public function test_the_letters_are_drawn_apart_from_the_focus_seat(): void
+    {
+        // Under the old rule the letter followed the seat: the focus on seat 2 always read B.
+        $focusLetters = [];
+        foreach ($this->plan as $run) {
+            $focusLetters[$run->seatOf('focus')][$run->personas['focus']->letter] = true;
+        }
+
+        foreach ($focusLetters as $seat => $letters) {
+            $this->assertCount(3, $letters, "the focus on seat {$seat} reads every letter somewhere");
+        }
+    }
+
+    public function test_the_master_seed_decides_the_seats_and_the_letters(): void
+    {
+        $seatsOf = fn (array $plan) => array_map(fn (RunPlan $run) => [$run->seats, array_map(fn ($persona) => $persona->letter, $run->seating())], $plan);
 
         $this->assertSame($seatsOf($this->plan), $seatsOf((new Planner)->plan(self::blockManifest(), 1, self::SCENARIOS)));
         $this->assertNotSame($seatsOf($this->plan), $seatsOf((new Planner)->plan(self::blockManifest(4712), 1, self::SCENARIOS)));

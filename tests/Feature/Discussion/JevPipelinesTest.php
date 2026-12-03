@@ -205,7 +205,7 @@ class JevPipelinesTest extends TestCase
     public function test_the_existing_pipelines_freeze_no_decision_maker(): void
     {
         foreach (['OrchestratorPipeline', 'ScorePipeline', 'RoundRobinPipeline'] as $name) {
-            FakeAgents::always(SelectorAgent::class, ['speaker' => 'E1', 'reasoning' => '-']);
+            FakeAgents::always(SelectorAgent::class, ['speaker' => 'S1', 'reasoning' => '-']);
 
             $this->assertArrayNotHasKey('decision_model', $this->runCell($name)->run_config, $name);
         }
@@ -258,7 +258,7 @@ class JevPipelinesTest extends TestCase
             ProviderOverloadedException::forProvider('typesafe'),
             ProviderOverloadedException::forProvider('typesafe'),
             ProviderOverloadedException::forProvider('typesafe'),   // turn 2: same
-            ['speaker' => new ChoiceAnswer('E1', ['E1' => 0.5, 'E2' => 0.3, 'E3' => 0.2])],   // turn 3 answers
+            ['speaker' => new ChoiceAnswer('S1', ['S1' => 0.5, 'S2' => 0.3, 'S3' => 0.2])],   // turn 3 answers
             ProviderOverloadedException::forProvider('typesafe'),
         ]);
         config(['ai.jev.max_fallback_turns' => 3]);

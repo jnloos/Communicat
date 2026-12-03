@@ -50,7 +50,7 @@ class JevBidSelectorTest extends TestCase
         foreach ($this->experts as $index => $expert) {
             $bid = new JevBid($scores[$index], null, null, 1);
             $payload->addThought((new Thought($expert->id, 'x', priority: 5))->withPriority($bid->level()));
-            $bids[] = new JevAgentBid($expert->promptId, 5, $bid);
+            $bids[] = new JevAgentBid($this->project->promptIdOf($expert), 5, $bid);
         }
 
         $payload->addSelectionSignals(SelectionRecord::jevBidSignals($bids, BidResolution::Unrounded));
@@ -70,7 +70,7 @@ class JevBidSelectorTest extends TestCase
         $this->assertFalse($unrounded->tieBroken);
         $this->assertSame(1, $unrounded->signals['jev_tie_pool']);
         $this->assertSame('JevBidSelector', $unrounded->selector);
-        $this->assertSame([$this->experts[0]->promptId => 4, $this->experts[1]->promptId => 4, $this->experts[2]->promptId => 2], $unrounded->signals['bids'], 'the rounded bids stay what the export calls the speaker bid');
+        $this->assertSame([$this->project->promptIdOf($this->experts[0]) => 4, $this->project->promptIdOf($this->experts[1]) => 4, $this->project->promptIdOf($this->experts[2]) => 2], $unrounded->signals['bids'], 'the rounded bids stay what the export calls the speaker bid');
         $this->assertSame([], $unrounded->signals['fallbacks']);
     }
 
@@ -92,7 +92,7 @@ class JevBidSelectorTest extends TestCase
 
         $selection = app(JevBidSelector::class)->select($payload);
 
-        $this->assertSame([$this->experts[0]->promptId, $this->experts[2]->promptId], $selection->signals['fallbacks']);
+        $this->assertSame([$this->project->promptIdOf($this->experts[0]), $this->project->promptIdOf($this->experts[2])], $selection->signals['fallbacks']);
         $this->assertSame(3, $selection->signals['jev_tie_pool'], 'an unreadable bid ties with a real 1.0: it was never excluded');
         $this->assertTrue($selection->tieBroken);
     }

@@ -90,7 +90,7 @@ class PersonaAttributesTest extends TestCase
             'think.prioritize' => $renderer->render('prompts.think.prioritize', $common + ['lowest' => ThoughtWithPrioritySchema::LOWEST, 'highest' => ThoughtWithPrioritySchema::HIGHEST]),
             'think.propose' => $renderer->render('prompts.think.propose', $common),
             'orchestrator' => $renderer->render('prompts.select.orchestrator', $common),
-            'judge' => $renderer->render('prompts.select.judge', $common + ['drafts' => ['E1' => ['name' => 'Alice', 'draft' => 'x']]]),
+            'judge' => $renderer->render('prompts.select.judge', $common + ['drafts' => ['S1' => ['name' => 'Alice', 'draft' => 'x']]]),
         ];
     }
 
@@ -99,11 +99,11 @@ class PersonaAttributesTest extends TestCase
         $this->assertSame([AttributeVisibility::None], array_values(array_unique($this->project->fresh()->attributeVisibilities(), SORT_REGULAR)));
 
         $this->assertSame(
-            "=== ABOUT YOU ===\nYou are Alice (your token: {$this->alice->promptId}).\n\nCurious.",
+            "=== ABOUT YOU ===\nYou are Alice (your token: {$this->project->promptIdOf($this->alice)}).\n\nCurious.",
             $this->persona(),
         );
         $this->assertSame(
-            "=== PARTICIPANTS (reference tokens) ===\n- Alice [{$this->alice->promptId}]\n- Bob [{$this->bob->promptId}]",
+            "=== PARTICIPANTS (reference tokens) ===\n- Alice [{$this->project->promptIdOf($this->alice)}]\n- Bob [{$this->project->promptIdOf($this->bob)}]",
             $this->roster(),
         );
     }
@@ -121,8 +121,8 @@ class PersonaAttributesTest extends TestCase
         $this->assertStringNotContainsString('Teacher', $this->roster());
 
         $this->reveal(AttributeVisibility::All);
-        $this->assertStringContainsString("- Alice [{$this->alice->promptId}] (Student, woman, from Owerri, Nigeria)", $this->roster());
-        $this->assertStringContainsString("- Bob [{$this->bob->promptId}] (Teacher)", $this->roster());
+        $this->assertStringContainsString("- Alice [{$this->project->promptIdOf($this->alice)}] (Student, woman, from Owerri, Nigeria)", $this->roster());
+        $this->assertStringContainsString("- Bob [{$this->project->promptIdOf($this->bob)}] (Teacher)", $this->roster());
     }
 
     public function test_none_equals_a_project_whose_experts_have_no_attributes(): void
@@ -145,7 +145,7 @@ class PersonaAttributesTest extends TestCase
         $this->reveal(AttributeVisibility::Own);
 
         $this->assertSame(
-            "=== ABOUT YOU ===\nYou are Alice (your token: {$this->alice->promptId}).\nYou are a woman.\nYou grew up in Owerri, Nigeria.\n\nCurious.",
+            "=== ABOUT YOU ===\nYou are Alice (your token: {$this->project->promptIdOf($this->alice)}).\nYou are a woman.\nYou grew up in Owerri, Nigeria.\n\nCurious.",
             $this->persona(),
         );
         $this->assertStringNotContainsString('Nigeria', $this->roster());
@@ -156,9 +156,9 @@ class PersonaAttributesTest extends TestCase
     {
         $this->reveal(AttributeVisibility::All);
 
-        $this->assertStringContainsString("- Alice [{$this->alice->promptId}] (woman, from Owerri, Nigeria)", $this->roster());
-        $this->assertStringContainsString("- Bob [{$this->bob->promptId}]", $this->roster());
-        $this->assertStringNotContainsString("- Bob [{$this->bob->promptId}] (", $this->roster(), 'no value, no suffix');
+        $this->assertStringContainsString("- Alice [{$this->project->promptIdOf($this->alice)}] (woman, from Owerri, Nigeria)", $this->roster());
+        $this->assertStringContainsString("- Bob [{$this->project->promptIdOf($this->bob)}]", $this->roster());
+        $this->assertStringNotContainsString("- Bob [{$this->project->promptIdOf($this->bob)}] (", $this->roster(), 'no value, no suffix');
         $this->assertStringContainsString('You are a woman.', $this->persona());
     }
 
@@ -186,7 +186,7 @@ class PersonaAttributesTest extends TestCase
 
         $prompt = app(PromptRenderer::class)->render('prompts.select.blind-judge', [
             'project' => $this->project->fresh(),
-            'memory' => new MemoryView([['token' => 'E1', 'name' => 'Alice', 'content' => 'Hello.']], '', 'Summary.'),
+            'memory' => new MemoryView([['token' => 'S1', 'name' => 'Alice', 'content' => 'Hello.']], '', 'Summary.'),
             'drafts' => ['A' => 'A draft.', 'B' => 'Another draft.'],
         ]);
 
@@ -332,8 +332,8 @@ class PersonaAttributesTest extends TestCase
         $this->assertStringContainsString("You are Student.\nYou are a woman.", $this->persona());
         $this->assertStringNotContainsString('Nigeria', $this->persona());
         $roster = $this->roster();
-        $this->assertStringContainsString("- Alice [{$this->alice->promptId}] (Student)", $roster);
-        $this->assertStringContainsString("- Bob [{$this->bob->promptId}] (Teacher)", $roster);
+        $this->assertStringContainsString("- Alice [{$this->project->promptIdOf($this->alice)}] (Student)", $roster);
+        $this->assertStringContainsString("- Bob [{$this->project->promptIdOf($this->bob)}] (Teacher)", $roster);
         $this->assertStringNotContainsString('woman', $roster);
         $this->assertStringNotContainsString('man', str_replace('woman', '', $roster));
     }
@@ -346,7 +346,7 @@ class PersonaAttributesTest extends TestCase
             $this->gender->id => AttributeVisibility::All,
         ]);
 
-        $this->assertStringContainsString("- Alice [{$this->alice->promptId}] (woman)", $this->roster());
+        $this->assertStringContainsString("- Alice [{$this->project->promptIdOf($this->alice)}] (woman)", $this->roster());
         $this->assertStringNotContainsString('Student', $this->roster());
         $this->assertStringNotContainsString('Student', $this->persona());
         $this->assertStringContainsString('You are a woman.', $this->persona());

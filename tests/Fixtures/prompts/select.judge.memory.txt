@@ -13,25 +13,25 @@ still have to find out to be sure of it -- instead of starting on something
 new.
 
 === PARTICIPANTS (reference tokens) ===
-- Alice Fixture [E11] (Student)
-- Bob Fixture [E12] (Teacher)
-- Cleo Fixture [E13] (Parent)
+- Alice Fixture [S1] (Student)
+- Bob Fixture [S2] (Teacher)
+- Cleo Fixture [S3] (Parent)
 
 === LONG-TERM MEMORY (summary of the discussion so far) ===
 Earlier: the group weighed focus against safety.
 
 === HISTORY (most recent messages) ===
-(Proposal) Alice Fixture [E11] -> Bob Fixture [E12]: Phones distract.
-Bob Fixture [E12]: Not always.
+(Proposal) Alice Fixture [S1] -> Bob Fixture [S2]: Phones distract.
+Bob Fixture [S2]: Not always.
 
 === YOUR SHORT-TERM MEMORY (visible only to you) ===
 A private thought.
 
 === DRAFTS ===
-[E11] Alice Fixture:
+[S1] Alice Fixture:
 First draft.
 
-[E12] Bob Fixture:
+[S2] Bob Fixture:
 Second draft.
 
 === DECISION ===

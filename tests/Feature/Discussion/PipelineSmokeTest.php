@@ -64,15 +64,14 @@ class PipelineSmokeTest extends TestCase
         ]);
         FakeAgents::always(SummarizeAgent::class, ['summary' => 'Zusammenfassung.']);
 
-        // A token that need not exist: the selector then falls back to the tie
-        // breaker and records it, which is a pass for a smoke test either way.
+        // The expert on seat 1, which every run has.
         FakeAgents::always(SelectorAgent::class, [
-            'speaker' => 'E1',
-            'reasoning' => 'Weil E1 noch nicht dran war.',
+            'speaker' => 'S1',
+            'reasoning' => 'Weil S1 noch nicht dran war.',
         ]);
         // 'speaker' serves the seeing judge, 'label' the blind one.
         FakeAgents::always(JudgeAgent::class, [
-            'speaker' => 'E1',
+            'speaker' => 'S1',
             'label' => 'A',
             'reasoning' => 'Der Entwurf ist konkret.',
         ]);

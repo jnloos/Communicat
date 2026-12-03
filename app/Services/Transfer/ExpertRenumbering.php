@@ -12,8 +12,9 @@ use App\Models\Expert;
  * the cast frozen in run_config. An id the map does not know stays as it is.
  *
  * Every result is built fresh rather than edited in place, so a chain like
- * 1 → 2, 2 → 3 cannot overwrite itself. Texts are never rewritten: E-tokens
- * inside prompts, answers and reasoning keep naming the source ids.
+ * 1 → 2, 2 → 3 cannot overwrite itself. Texts are never rewritten: the E-tokens
+ * of runs before seat tokens (03.12.2026) inside prompts, answers and reasoning keep
+ * naming the source ids; seat tokens ("S2") name no id and need nothing.
  */
 final class ExpertRenumbering
 {

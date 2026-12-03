@@ -42,7 +42,7 @@ class JevSpeakerSelector implements SpeakerSelector
     public function select(TurnPayload $payload): Selection
     {
         $project = $payload->project;
-        $experts = $project->contributingExperts()->keyBy(fn (Expert $expert) => $expert->promptId)->all();
+        $experts = $project->contributingExperts()->keyBy(fn (Expert $expert) => $project->promptIdOf($expert))->all();
 
         $pick = $this->picker->pick(
             $payload,

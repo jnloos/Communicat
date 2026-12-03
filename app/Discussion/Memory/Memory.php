@@ -63,7 +63,7 @@ class Memory
             ->orderBy('id')
             ->get()
             ->values()
-            ->map(fn (Message $message, int $offset) => $this->describe($message, $alreadyFolded + $offset + 1))
+            ->map(fn (Message $message, int $offset) => $this->describe($project, $message, $alreadyFolded + $offset + 1))
             ->all();
 
         return new MemoryView(history: $history, shortTerm: '', longTerm: (string) $project->long_term_memory);
@@ -84,20 +84,20 @@ class Memory
      * history an agent sees. The summarizer folds entries into prose and needs
      * none, so it stays optional.
      *
-     * @return array{position: ?int, token: ?string, name: string, content: string, addressee: ?array{token: string, name: string}}
+     * @return array{position: ?int, token: ?string, name: string, content: string, addressee: ?array{token: ?string, name: string}}
      */
-    public function describe(Message $message, ?int $position = null): array
+    public function describe(Project $project, Message $message, ?int $position = null): array
     {
         $sender = $message->sender();
         $addressee = $message->addressee;
 
         return [
             'position' => $position,
-            'token' => $sender?->promptId,
+            'token' => $sender instanceof Expert ? $project->promptIdOf($sender) : $sender?->promptId,
             'name' => $sender?->name ?? 'System',
             'content' => $message->content,
             'addressee' => $addressee === null ? null : [
-                'token' => $addressee->promptId,
+                'token' => $project->promptIdOf($addressee),
                 'name' => $addressee->name,
             ],
         ];

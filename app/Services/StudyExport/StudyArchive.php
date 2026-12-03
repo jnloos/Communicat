@@ -35,6 +35,14 @@ final class StudyArchive
         the run started on and whether the checkout had local changes (empty for
         runs started before 15.11.2026 or without git).
 
+        participants.csv, expert_id and expert_token: the prompts name an agent by
+        its seat ("S2"), which is unique only within its run; expert_id (this
+        database) and expert_uuid identify the persona across runs. selection_json
+        in turns.csv names agents by that seat token and carries "tokens" (token =>
+        expert_id). Runs before 03.12.2026 named them as "E" plus expert_id and have
+        no "tokens". The tag column "description" is the letter (A, B, C) of the
+        scenario description the persona read, so seat and text can be separated.
+
         turns.csv, selector columns: fallback is 1 when the selector could not read
         its decision and drew the speaker instead (Orchestrator and the judges: the
         pick; Score: any agent's bid; the Jev selectors: the Jev request failed or

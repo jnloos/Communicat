@@ -2,12 +2,10 @@
 
 namespace App\Discussion\Values;
 
-use App\Models\Expert;
-
 /**
  * A turn's selection as stored in job_logs.selection, and the one place that
  * knows its shape: the top-level keys (selector, speaker_id, signals,
- * reasoning, tie_broken) and the signals each selector writes --
+ * reasoning, tie_broken, tokens) and the signals each selector writes --
  *
  *   RoundRobinSelector    seat
  *   HighestBidSelector    bids (token => priority), fallbacks (tokens whose bid was unreadable)
@@ -35,6 +33,11 @@ use App\Models\Expert;
  * names) and jev_latencies_ms. JevBidSelector, used when the resolution is
  * unrounded, adds jev_tie_pool (how many agents shared the top score).
  *
+ * The signals name experts by their prompt token, the seat ("S2"), which means
+ * something only within its run; tokens (token => expert id, every contributing
+ * expert) keeps the mapping with the record. Runs before seat tokens have no
+ * tokens key and name experts as "E" plus their id, which the readers fall back to.
+ *
  * It wraps the stored array rather than mapping it onto fields, because old
  * runs and imported bundles may carry keys or malformed values no current
  * selector writes, and toArray() must hand every one of them back unchanged.
@@ -44,6 +47,9 @@ final readonly class SelectionRecord
     private const KIND_PICK = 'pick';
 
     private const KIND_BID = 'bid';
+
+    /** How runs before seat tokens named an expert: "E" and its id. */
+    private const LEGACY_PREFIX = 'E';
 
     /** Signals that are maps keyed by expert token (or, for probabilities of a blind pick, by letter, which a renumbering leaves alone). */
     private const TOKEN_KEYED = ['bids', 'jev_probabilities', 'jev_own_bids', 'jev_scores', 'jev_confidences', 'jev_models', 'jev_latencies_ms'];
@@ -55,8 +61,12 @@ final readonly class SelectionRecord
         return new self($selection ?? []);
     }
 
-    /** What a selector's Selection stores; Selection::toArray() goes through here. */
-    public static function written(string $selector, int $speakerId, array $signals, string $reasoning, bool $tieBroken): self
+    /**
+     * What a selector's Selection stores; Selection::toArray() goes through here.
+     *
+     * @param  array<string, int>  $tokens  token => expert id (Project::promptIds())
+     */
+    public static function written(string $selector, int $speakerId, array $signals, string $reasoning, bool $tieBroken, array $tokens): self
     {
         return new self([
             'selector' => $selector,
@@ -64,6 +74,7 @@ final readonly class SelectionRecord
             'signals' => $signals,
             'reasoning' => $reasoning,
             'tie_broken' => $tieBroken,
+            'tokens' => $tokens,
         ]);
     }
 
@@ -244,7 +255,7 @@ final readonly class SelectionRecord
             return null;
         }
 
-        $key = is_array($signals['order'] ?? null) ? self::letterOf($expertId, $signals['order']) : Expert::tokenFor($expertId);
+        $key = is_array($signals['order'] ?? null) ? self::keyOf($expertId, $signals['order']) : $this->tokenOf($expertId);
 
         return $key === null ? null : self::number($signals['jev_probabilities'][$key] ?? null);
     }
@@ -262,7 +273,7 @@ final readonly class SelectionRecord
             return null;
         }
 
-        return self::jevScoresIn($signals)[Expert::tokenFor($expertId)] ?? null;
+        return self::jevScoresIn($signals)[$this->tokenOf($expertId)] ?? null;
     }
 
     /**
@@ -298,7 +309,7 @@ final readonly class SelectionRecord
             return ['bid' => null, 'imputed' => null];
         }
 
-        $token = Expert::tokenFor($expertId);
+        $token = $this->tokenOf($expertId);
 
         if (in_array($token, $signals['fallbacks'] ?? [], true)) {
             return ['bid' => null, 'imputed' => true];
@@ -309,10 +320,11 @@ final readonly class SelectionRecord
 
     /**
      * The same record with every expert id it holds passed through $map:
-     * speaker_id, the keys of signals.bids, the tokens in signals.fallbacks
-     * and signals.token, the values of signals.order. Anything that is not an
-     * id or an E-token, and any id $map leaves alone, keeps its exact value
-     * and type. Texts (reasoning) are never rewritten.
+     * speaker_id, the values of tokens and signals.order, and in a record from
+     * before seat tokens the E-tokens among the keys of signals.bids, in
+     * signals.fallbacks and signals.token. Seat tokens stay: a seat is not an
+     * id. Anything that is not an id or an E-token, and any id $map leaves
+     * alone, keeps its exact value and type. Texts (reasoning) are never rewritten.
      *
      * @param  callable(int): int  $map
      */
@@ -324,6 +336,10 @@ final readonly class SelectionRecord
 
         if (array_key_exists('speaker_id', $data)) {
             $data['speaker_id'] = $id($data['speaker_id']);
+        }
+
+        if (is_array($data['tokens'] ?? null)) {
+            $data['tokens'] = array_map($id, $data['tokens']);
         }
 
         if (! is_array($data['signals'] ?? null)) {
@@ -361,6 +377,14 @@ final readonly class SelectionRecord
         return new self($data);
     }
 
+    /** The token the record names an expert by: from tokens, else the legacy E-token of an older run. */
+    private function tokenOf(int $expertId): string
+    {
+        $tokens = $this->data['tokens'] ?? null;
+
+        return (is_array($tokens) ? self::keyOf($expertId, $tokens) : null) ?? self::LEGACY_PREFIX.$expertId;
+    }
+
     private function signals(): array
     {
         $signals = $this->data['signals'] ?? null;
@@ -379,8 +403,8 @@ final readonly class SelectionRecord
         return is_numeric($value) && is_finite((float) $value) ? (float) $value : null;
     }
 
-    /** The letter an expert's draft stood under, from the order signal (letter => expert id). */
-    private static function letterOf(int $expertId, array $order): ?string
+    /** The key an expert id stands under: a letter in the order signal, a token in tokens. */
+    private static function keyOf(int $expertId, array $order): ?string
     {
         foreach ($order as $letter => $id) {
             if ((is_int($id) || (is_string($id) && ctype_digit($id))) && (int) $id === $expertId) {
@@ -404,12 +428,12 @@ final readonly class SelectionRecord
 
     private static function mapToken(mixed $old, callable $map): mixed
     {
-        if (! is_string($old) || ! preg_match('/^E(\d+)$/D', $old, $match)) {
+        if (! is_string($old) || ! preg_match('/^'.self::LEGACY_PREFIX.'(\d+)$/D', $old, $match)) {
             return $old;
         }
 
         $new = $map((int) $match[1]);
 
-        return $new === (int) $match[1] ? $old : Expert::tokenFor($new);
+        return $new === (int) $match[1] ? $old : self::LEGACY_PREFIX.$new;
     }
 }

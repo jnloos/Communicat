@@ -19,7 +19,7 @@ class User extends Authenticatable
     /**
      * Stable, type-prefixed token used to reference this contributor inside
      * prompts and structured LLM outputs ("U3"). The "U" prefix distinguishes
-     * users from experts ("E7") so a partner reference is never ambiguous.
+     * users from experts (seat tokens, "S2") so a partner reference is never ambiguous.
      */
     protected function promptId(): Attribute
     {

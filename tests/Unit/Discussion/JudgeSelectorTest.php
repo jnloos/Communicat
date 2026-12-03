@@ -52,7 +52,7 @@ class JudgeSelectorTest extends TestCase
     public function test_the_chosen_draft_gets_the_floor(): void
     {
         FakeAgents::always(JudgeAgent::class, [
-            'speaker' => $this->experts[1]->promptId,
+            'speaker' => $this->project->promptIdOf($this->experts[1]),
             'reasoning' => 'Der zweite Entwurf ist am konkretesten.',
         ]);
 
@@ -61,7 +61,7 @@ class JudgeSelectorTest extends TestCase
         $this->assertSame($this->experts[1]->id, $selection->speaker->id);
         $this->assertSame('Der zweite Entwurf ist am konkretesten.', $selection->reasoning);
         $this->assertSame('JudgeSelector', $selection->selector);
-        $this->assertSame(['token' => $this->experts[1]->promptId, 'fallback' => false], $selection->signals);
+        $this->assertSame(['token' => $this->project->promptIdOf($this->experts[1]), 'fallback' => false], $selection->signals);
         $this->assertFalse($selection->tieBroken);
     }
 
@@ -73,13 +73,13 @@ class JudgeSelectorTest extends TestCase
      */
     public function test_only_the_drafts_on_the_table_can_be_chosen(): void
     {
-        FakeAgents::always(JudgeAgent::class, ['speaker' => $this->experts[0]->promptId, 'reasoning' => 'Nur zwei Entwürfe.']);
+        FakeAgents::always(JudgeAgent::class, ['speaker' => $this->project->promptIdOf($this->experts[0]), 'reasoning' => 'Nur zwei Entwürfe.']);
 
         $this->judge(drafting: [0, 2]);
 
         JudgeAgent::assertPrompted(fn ($prompt) => $prompt->agent->schemaArgs === [[
-            $this->experts[0]->promptId,
-            $this->experts[2]->promptId,
+            $this->project->promptIdOf($this->experts[0]),
+            $this->project->promptIdOf($this->experts[2]),
         ]]);
     }
 
@@ -107,7 +107,7 @@ class JudgeSelectorTest extends TestCase
     /** A token for someone who handed in no draft cannot win either: there is nothing of theirs to judge. */
     public function test_a_token_without_a_draft_is_a_fallback(): void
     {
-        FakeAgents::always(JudgeAgent::class, ['speaker' => $this->experts[2]->promptId, 'reasoning' => 'Daneben.']);
+        FakeAgents::always(JudgeAgent::class, ['speaker' => $this->project->promptIdOf($this->experts[2]), 'reasoning' => 'Daneben.']);
 
         $selection = $this->judge(drafting: [0, 1]);
 
@@ -118,7 +118,7 @@ class JudgeSelectorTest extends TestCase
     /** Without a single draft there is nothing to judge, so no call is made at all. */
     public function test_no_draft_at_all_skips_the_judge(): void
     {
-        FakeAgents::always(JudgeAgent::class, ['speaker' => $this->experts[0]->promptId, 'reasoning' => '-']);
+        FakeAgents::always(JudgeAgent::class, ['speaker' => $this->project->promptIdOf($this->experts[0]), 'reasoning' => '-']);
 
         $selection = $this->judge(drafting: []);
 
@@ -136,33 +136,33 @@ class JudgeSelectorTest extends TestCase
     {
         $this->project->setAttributeVisibilities([PersonaAttribute::role()->id => AttributeVisibility::All]);
         $this->experts[0]->setAttributeValue(PersonaAttribute::role(), 'Teacher');
-        FakeAgents::always(JudgeAgent::class, ['speaker' => $this->experts[0]->promptId, 'reasoning' => '-']);
+        FakeAgents::always(JudgeAgent::class, ['speaker' => $this->project->promptIdOf($this->experts[0]), 'reasoning' => '-']);
 
         $this->judge();
 
         JudgeAgent::assertPrompted(fn ($prompt) => str_contains($prompt->prompt, '=== PARTICIPANTS')
-            && str_contains($prompt->prompt, "{$this->experts[0]->name} [{$this->experts[0]->promptId}] (Teacher)"));
+            && str_contains($prompt->prompt, "{$this->experts[0]->name} [{$this->project->promptIdOf($this->experts[0])}] (Teacher)"));
     }
 
     public function test_the_prompt_lists_names_without_roles_at_visibility_none(): void
     {
         $this->experts[0]->setAttributeValue(PersonaAttribute::role(), 'Teacher');
-        FakeAgents::always(JudgeAgent::class, ['speaker' => $this->experts[0]->promptId, 'reasoning' => '-']);
+        FakeAgents::always(JudgeAgent::class, ['speaker' => $this->project->promptIdOf($this->experts[0]), 'reasoning' => '-']);
 
         $this->judge();
 
-        JudgeAgent::assertPrompted(fn ($prompt) => str_contains($prompt->prompt, "{$this->experts[0]->name} [{$this->experts[0]->promptId}]")
+        JudgeAgent::assertPrompted(fn ($prompt) => str_contains($prompt->prompt, "{$this->experts[0]->name} [{$this->project->promptIdOf($this->experts[0])}]")
             && ! str_contains($prompt->prompt, 'Teacher'));
     }
 
     public function test_the_prompt_shows_the_drafts_with_their_author(): void
     {
-        FakeAgents::always(JudgeAgent::class, ['speaker' => $this->experts[0]->promptId, 'reasoning' => '-']);
+        FakeAgents::always(JudgeAgent::class, ['speaker' => $this->project->promptIdOf($this->experts[0]), 'reasoning' => '-']);
 
         $this->judge();
 
         JudgeAgent::assertPrompted(fn ($prompt) => str_contains($prompt->prompt, 'Entwurf 0')
             && str_contains($prompt->prompt, 'Entwurf 1')
-            && str_contains($prompt->prompt, $this->experts[0]->promptId));
+            && str_contains($prompt->prompt, $this->project->promptIdOf($this->experts[0])));
     }
 }

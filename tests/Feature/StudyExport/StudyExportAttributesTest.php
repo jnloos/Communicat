@@ -67,7 +67,7 @@ class StudyExportAttributesTest extends TestCase
 
         $files = $this->export([$run], $viewer);
 
-        $this->assertSame(['origin', 'age'], array_slice($files['participants.csv']['header'], 5, 2));
+        $this->assertSame(['origin', 'age'], array_slice($files['participants.csv']['header'], 6, 2));
         $this->assertSame(['Lagos', ''], [$files['participants.csv']['rows'][0]['origin'], $files['participants.csv']['rows'][0]['age']]);
         $this->assertSame(['', ''], [$files['participants.csv']['rows'][1]['origin'], $files['participants.csv']['rows'][1]['age']]);
         $this->assertStringContainsString('attribute_visibility', $files['readme']);

@@ -14,7 +14,7 @@ class SelectionRecordTest extends TestCase
 {
     public function test_round_robin_records_neither_a_fallback_nor_a_bid(): void
     {
-        $record = SelectionRecord::written('RoundRobinSelector', 3, SelectionRecord::seatSignals(2), '', false);
+        $record = SelectionRecord::written('RoundRobinSelector', 3, SelectionRecord::seatSignals(2), '', false, []);
 
         $this->assertNull($record->fallback());
         $this->assertSame(['bid' => null, 'imputed' => null], $record->bidOf(3));
@@ -24,12 +24,13 @@ class SelectionRecordTest extends TestCase
             'signals' => ['seat' => 2],
             'reasoning' => '',
             'tie_broken' => false,
+            'tokens' => [],
         ], $record->toArray());
     }
 
     public function test_score_falls_back_when_any_bid_was_unreadable_and_flags_an_imputed_bid(): void
     {
-        $record = SelectionRecord::written('HighestBidSelector', 1, SelectionRecord::bidSignals(['E1' => 4, 'E2' => 1], ['E2']), '', false);
+        $record = SelectionRecord::written('HighestBidSelector', 1, SelectionRecord::bidSignals(['E1' => 4, 'E2' => 1], ['E2']), '', false, []);
 
         $this->assertTrue($record->fallback());
         $this->assertSame(['bid' => 4, 'imputed' => false], $record->bidOf(1));
@@ -47,8 +48,8 @@ class SelectionRecordTest extends TestCase
 
     public function test_orchestrator_and_judge_fall_back_on_an_unreadable_pick(): void
     {
-        $picked = SelectionRecord::written('OrchestratorSelector', 1, SelectionRecord::pickSignals('E1', fallback: false), 'why', false);
-        $missed = SelectionRecord::written('JudgeSelector', 2, SelectionRecord::pickSignals('E7', fallback: true), 'why', true);
+        $picked = SelectionRecord::written('OrchestratorSelector', 1, SelectionRecord::pickSignals('E1', fallback: false), 'why', false, []);
+        $missed = SelectionRecord::written('JudgeSelector', 2, SelectionRecord::pickSignals('E7', fallback: true), 'why', true, []);
 
         $this->assertFalse($picked->fallback());
         $this->assertTrue($missed->fallback());
@@ -59,7 +60,7 @@ class SelectionRecordTest extends TestCase
 
     public function test_blind_judge_carries_its_label_and_order(): void
     {
-        $record = SelectionRecord::written('BlindJudgeSelector', 5, SelectionRecord::blindPickSignals('B', ['A' => 4, 'B' => 5], fallback: false), '', false);
+        $record = SelectionRecord::written('BlindJudgeSelector', 5, SelectionRecord::blindPickSignals('B', ['A' => 4, 'B' => 5], fallback: false), '', false, []);
 
         $this->assertFalse($record->fallback());
         $this->assertSame('B', $record->label());
@@ -121,7 +122,7 @@ class SelectionRecordTest extends TestCase
     public function test_a_jev_pick_carries_what_jev_said_and_reads_the_speakers_probability(): void
     {
         $signals = SelectionRecord::jevPickSignals($this->pick('E5', ['E4' => 0.25, 'E5' => 0.75]));
-        $record = SelectionRecord::written('JevSpeakerSelector', 5, $signals, '', false);
+        $record = SelectionRecord::written('JevSpeakerSelector', 5, $signals, '', false, []);
 
         $this->assertSame([
             'token' => 'E5', 'fallback' => false,
@@ -139,7 +140,7 @@ class SelectionRecordTest extends TestCase
     public function test_a_blind_jev_pick_reads_the_probability_of_the_speakers_letter(): void
     {
         $signals = SelectionRecord::jevBlindPickSignals($this->pick('B', ['A' => 0.3, 'B' => 0.7], confidence: null, latencyMs: 90), ['A' => 4, 'B' => 5]);
-        $record = SelectionRecord::written('JevBlindJudgeSelector', 5, $signals, '', false);
+        $record = SelectionRecord::written('JevBlindJudgeSelector', 5, $signals, '', false, []);
 
         $this->assertSame('B', $record->label());
         $this->assertSame(0.7, $record->speakerProbability(5));
@@ -148,7 +149,7 @@ class SelectionRecordTest extends TestCase
 
     public function test_a_failed_jev_pick_is_a_fallback_without_a_probability_and_counts_as_a_fallen_back_call(): void
     {
-        $record = SelectionRecord::written('JevSpeakerSelector', 5, SelectionRecord::jevPickSignals($this->pick(null, [], fallback: true, confidence: null, model: null, latencyMs: 30)), '', true);
+        $record = SelectionRecord::written('JevSpeakerSelector', 5, SelectionRecord::jevPickSignals($this->pick(null, [], fallback: true, confidence: null, model: null, latencyMs: 30)), '', true, []);
 
         $this->assertTrue($record->fallback());
         $this->assertNull($record->speakerProbability(5));
@@ -157,8 +158,8 @@ class SelectionRecordTest extends TestCase
 
     public function test_a_pick_jev_was_never_asked_about_has_no_probability_and_is_no_fallen_back_call(): void
     {
-        $lone = SelectionRecord::written('JevSpeakerSelector', 5, SelectionRecord::jevPickSignals($this->pick('E5', [], asked: false, confidence: null, model: null, latencyMs: null)), '', false);
-        $noDrafts = SelectionRecord::written('JevJudgeSelector', 5, SelectionRecord::jevPickSignals($this->pick(null, [], fallback: true, asked: false, confidence: null, model: null, latencyMs: null)), '', true);
+        $lone = SelectionRecord::written('JevSpeakerSelector', 5, SelectionRecord::jevPickSignals($this->pick('E5', [], asked: false, confidence: null, model: null, latencyMs: null)), '', false, []);
+        $noDrafts = SelectionRecord::written('JevJudgeSelector', 5, SelectionRecord::jevPickSignals($this->pick(null, [], fallback: true, asked: false, confidence: null, model: null, latencyMs: null)), '', true, []);
 
         $this->assertNull($lone->speakerProbability(5));
         $this->assertFalse($lone->everyJevCallFellBack());
@@ -170,7 +171,7 @@ class SelectionRecordTest extends TestCase
     {
         $signals = SelectionRecord::bidSignals(['E1' => 4, 'E2' => 1], ['E2'])
             + SelectionRecord::jevBidSignals($this->bids(['E1' => [5, 3.6], 'E2' => [3, null]]), BidResolution::Rounded);
-        $record = SelectionRecord::written('HighestBidSelector', 1, $signals, '', false);
+        $record = SelectionRecord::written('HighestBidSelector', 1, $signals, '', false, []);
 
         $this->assertTrue($record->fallback(), 'a Jev bid was unreadable');
         $this->assertSame(['bid' => 4, 'imputed' => false], $record->bidOf(1));
@@ -186,7 +187,7 @@ class SelectionRecordTest extends TestCase
     {
         $signals = SelectionRecord::jevBidSignals($this->bids(['E1' => [5, null], 'E2' => [3, null]]), BidResolution::Rounded);
 
-        $this->assertTrue(SelectionRecord::written('HighestBidSelector', 1, $signals, '', false)->everyJevCallFellBack());
+        $this->assertTrue(SelectionRecord::written('HighestBidSelector', 1, $signals, '', false, [])->everyJevCallFellBack());
         $this->assertFalse(SelectionRecord::fromArray(['signals' => SelectionRecord::bidSignals(['E1' => 4], [])])->everyJevCallFellBack(), 'not a Jev turn');
         $this->assertFalse(SelectionRecord::fromArray(null)->everyJevCallFellBack());
     }
@@ -217,5 +218,32 @@ class SelectionRecordTest extends TestCase
         $this->assertSame(['E11' => 'jev-1.13.0'], $signals['jev_models']);
         $this->assertSame(['E11' => 80], $signals['jev_latencies_ms']);
         $this->assertSame(['E11' => 1.0, 'A' => 0.5], $signals['jev_probabilities']);
+    }
+
+    /** A record since seat tokens: the readers find an expert's token in tokens, not as "E" plus its id. */
+    public function test_a_seat_token_record_reads_bids_scores_and_probabilities_through_its_tokens(): void
+    {
+        $tokens = ['S1' => 12, 'S2' => 7, 'S3' => 30];
+        $bids = SelectionRecord::written('HighestBidSelector', 7, SelectionRecord::bidSignals(['S1' => 4, 'S2' => 6, 'S3' => 0], ['S3']), '', false, $tokens);
+        $jevBid = SelectionRecord::written('HighestBidSelector', 7, SelectionRecord::jevBidSignals($this->bids(['S1' => [5, 3.6], 'S2' => [3, 4.4]]), BidResolution::Rounded), '', false, $tokens);
+        $pick = SelectionRecord::written('JevSpeakerSelector', 7, SelectionRecord::jevPickSignals($this->pick('S2', ['S1' => 0.2, 'S2' => 0.8])), '', false, $tokens);
+
+        $this->assertSame($tokens, $bids->toArray()['tokens']);
+        $this->assertSame(['bid' => 6, 'imputed' => false], $bids->bidOf(7));
+        $this->assertSame(['bid' => null, 'imputed' => true], $bids->bidOf(30));
+        $this->assertSame(['bid' => null, 'imputed' => false], $bids->bidOf(2), 'id 2 is not seat 2');
+        $this->assertSame(4.4, $jevBid->speakerJevScore(7));
+        $this->assertSame(0.8, $pick->speakerProbability(7));
+    }
+
+    public function test_a_renumbering_maps_the_ids_in_tokens_and_leaves_seat_tokens_alone(): void
+    {
+        $record = SelectionRecord::written('HighestBidSelector', 7, SelectionRecord::bidSignals(['S1' => 4, 'S2' => 6], []), '', false, ['S1' => 12, 'S2' => 7]);
+
+        $mapped = $record->mapExpertIds(fn (int $id) => $id + 100);
+
+        $this->assertSame(['S1' => 112, 'S2' => 107], $mapped->toArray()['tokens']);
+        $this->assertSame(['S1' => 4, 'S2' => 6], $mapped->toArray()['signals']['bids']);
+        $this->assertSame(['bid' => 6, 'imputed' => false], $mapped->bidOf(107));
     }
 }

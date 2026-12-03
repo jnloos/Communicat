@@ -36,7 +36,7 @@ class OrchestratorSelector implements SpeakerSelector
 
         // The schema is handed the tokens of everyone at the table, so the model
         // can only answer with one of them instead of being asked politely to.
-        $tokens = $project->contributingExperts()->map(fn (Expert $expert) => $expert->promptId)->values()->all();
+        $tokens = array_keys($project->promptIds());
 
         $completion = (new SelectorAgent(
             ModelConfig::fromConfig($project->model),
@@ -71,10 +71,9 @@ class OrchestratorSelector implements SpeakerSelector
     }
 
     /**
-     * Only a contributing expert may speak. contributorByPromptId() resolves an E
-     * token through contributorMap(), which holds exactly the contributing experts,
-     * so the instanceof check is all that is left: a user token (U3) or an unknown
-     * id lands on the fallback.
+     * Only a contributing expert may speak. contributorByPromptId() resolves an S
+     * token by seat among exactly the contributing experts, so the instanceof check
+     * is all that is left: a user token (U3) or an unknown seat lands on the fallback.
      */
     private function resolve(Project $project, string $token): ?Expert
     {

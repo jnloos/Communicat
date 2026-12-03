@@ -176,7 +176,7 @@ class TurnRunner
             $measured += [
                 'expert_id' => $speaker->id,
                 'seat' => $speaker->pivot?->seat,
-                'selection' => $payload->selection()->toArray(),
+                'selection' => $payload->selection()->toArray($payload->project->promptIds()),
                 'thought_words' => $thought === null ? null : TextLength::words($thought->text),
                 'thought_chars' => $thought === null ? null : TextLength::chars($thought->text),
             ];

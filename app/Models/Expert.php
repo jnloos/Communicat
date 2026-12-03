@@ -18,22 +18,6 @@ class Expert extends Model
 {
     use HasFactory, HasPublicUuid, HasTags;
 
-    /**
-     * Stable, type-prefixed token used to reference this contributor inside
-     * prompts and structured LLM outputs ("E7"). Disambiguates experts from
-     * users (and from same-named experts) without ever matching on names.
-     */
-    protected function promptId(): Attribute
-    {
-        return Attribute::get(fn () => self::tokenFor($this->id));
-    }
-
-    /** The token for an expert id, the one format every prompt, selection signal and export uses. */
-    public static function tokenFor(int $id): string
-    {
-        return 'E'.$id;
-    }
-
     protected $fillable = [
         'name',
         'avatar_url',

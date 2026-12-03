@@ -18,8 +18,8 @@ final class Planner
     /** Drawn seats per run: each role reads its own description. */
     private const LETTERS_BY_ROLE = ['focus' => 'A', 'duo1' => 'B', 'duo2' => 'C'];
 
-    /** Seated by block: the description follows the seat, 1 → A, 2 → B, 3 → C. */
-    private const LETTERS_BY_SEAT = ['A', 'B', 'C'];
+    /** Seated by block, the descriptions are dealt to the seats by a draw of their own. */
+    private const LETTERS = ['A', 'B', 'C'];
 
     /**
      * Scenario after scenario, then block, status cell and pipeline.
@@ -37,12 +37,14 @@ final class Planner
                 foreach (self::STATUS_CELLS as $statuses) {
                     foreach ($manifest->pipelines() as $pipeline) {
                         $key = RunPlan::keyOf($manifest->study(), $scenario, $block, $statuses, $pipeline);
-                        // Seated by block, the focus seat is drawn once per scenario and block and the description
-                        // follows the seat; otherwise seats are drawn per run. Never balanced.
+                        // Seated by block, the focus seat and the descriptions are drawn once per scenario and
+                        // block, apart from each other; otherwise seats are drawn per run. Never balanced.
                         $seats = $manifest->seatsByBlock()
                             ? $this->blockSeats($draws, $manifest->study(), $scenario, $block)
                             : $draws->shuffle(NameDraw::PLACES, 'seats', $key);
-                        $letters = $manifest->seatsByBlock() ? array_combine($seats, self::LETTERS_BY_SEAT) : self::LETTERS_BY_ROLE;
+                        $letters = $manifest->seatsByBlock()
+                            ? array_combine($seats, $draws->shuffle(self::LETTERS, 'knowledge', $manifest->study(), $scenario, $block))
+                            : self::LETTERS_BY_ROLE;
                         $personas = $this->cast($manifest, $names, $scenario, $block, $statuses, $letters);
 
                         $runs[] = $this->run($manifest, $draws, $key, $scenario, $block, $statuses, $pipeline, $seats, $personas);

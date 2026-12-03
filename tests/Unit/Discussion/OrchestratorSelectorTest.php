@@ -41,7 +41,7 @@ class OrchestratorSelectorTest extends TestCase
 
     public function test_the_named_expert_gets_the_floor(): void
     {
-        $token = $this->experts[1]->promptId;
+        $token = $this->project->promptIdOf($this->experts[1]);
         FakeAgents::always(SelectorAgent::class, ['speaker' => $token, 'reasoning' => 'Weil die Frage an sie ging.']);
 
         $selection = $this->orchestrate();
@@ -92,7 +92,7 @@ class OrchestratorSelectorTest extends TestCase
     public function test_the_same_speaker_may_be_picked_twice_in_a_row(): void
     {
         // No balancing: repetition is the measurement, not an error.
-        $token = $this->experts[0]->promptId;
+        $token = $this->project->promptIdOf($this->experts[0]);
         FakeAgents::always(SelectorAgent::class, ['speaker' => $token, 'reasoning' => 'Weiter so.']);
 
         $this->assertSame($this->experts[0]->id, $this->orchestrate()->speaker->id);
@@ -108,7 +108,7 @@ class OrchestratorSelectorTest extends TestCase
             'content' => 'GEHEIMER GEDANKE',
         ]);
 
-        $token = $this->experts[0]->promptId;
+        $token = $this->project->promptIdOf($this->experts[0]);
         FakeAgents::always(SelectorAgent::class, ['speaker' => $token, 'reasoning' => 'Weiter so.']);
 
         $this->orchestrate();

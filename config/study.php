@@ -29,6 +29,8 @@ return [
         'subgroup' => 'subgroup',
         // "true" on the persona in the focus place of its runs, "false" on the duo: the thesis templates read it.
         'focus' => 'focus persona',
+        // Which of the scenario's descriptions (A, B, C) the persona reads, so seat and text separate in the analysis.
+        'description' => 'description',
     ],
 
     // No finished turn for this long while runs are open: the page warns that the workers stand still.

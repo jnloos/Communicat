@@ -65,7 +65,7 @@ class JevBids
 
             /** @var JevBid $bid */
             $bid = $jev[$expert->id];
-            $agentBids[] = new JevAgentBid($expert->promptId, $thought->priority, $bid);
+            $agentBids[] = new JevAgentBid($payload->project->promptIdOf($expert), $thought->priority, $bid);
 
             $payload->addThought($thought->withPriority($bid->level()));
         }

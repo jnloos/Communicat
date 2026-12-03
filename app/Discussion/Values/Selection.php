@@ -51,9 +51,13 @@ final readonly class Selection
         );
     }
 
-    /** Stored in job_logs.selection. */
-    public function toArray(): array
+    /**
+     * Stored in job_logs.selection.
+     *
+     * @param  array<string, int>  $tokens  token => expert id of the run (Project::promptIds()), since a seat token is unique only within it
+     */
+    public function toArray(array $tokens): array
     {
-        return SelectionRecord::written($this->selector, $this->speaker->id, $this->signals, $this->reasoning, $this->tieBroken)->toArray();
+        return SelectionRecord::written($this->selector, $this->speaker->id, $this->signals, $this->reasoning, $this->tieBroken, $tokens)->toArray();
     }
 }

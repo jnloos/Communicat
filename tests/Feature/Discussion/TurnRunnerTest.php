@@ -311,7 +311,7 @@ class TurnRunnerTest extends TestCase
     public function test_a_failed_thinking_call_counts_alike_in_every_pipeline(string $pipeline): void
     {
         $this->project->update(['pipeline' => $pipeline]);
-        FakeAgents::always(SelectorAgent::class, ['speaker' => $this->experts[0]->promptId, 'reasoning' => 'r']);
+        FakeAgents::always(SelectorAgent::class, ['speaker' => $this->project->promptIdOf($this->experts[0]), 'reasoning' => 'r']);
 
         FakeAgents::fails(ThinkAgent::class, new RequestException(new HttpResponse(new Psr7Response(500))));
         app(TurnRunner::class)->run($this->project->fresh());

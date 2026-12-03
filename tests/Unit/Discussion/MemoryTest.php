@@ -37,7 +37,7 @@ class MemoryTest extends TestCase
 
         $history = app(Memory::class)->viewFor($project->fresh(), $alice)->history;
 
-        $this->assertSame(['token' => $bob->promptId, 'name' => 'Bob'], $history[0]['addressee']);
+        $this->assertSame(['token' => $project->promptIdOf($bob), 'name' => 'Bob'], $history[0]['addressee']);
         $this->assertNull($history[1]['addressee'], 'a turn to the group carries no addressee');
     }
 
@@ -60,10 +60,10 @@ class MemoryTest extends TestCase
         ]);
 
         $this->assertStringContainsString(
-            "{$alice->name} [{$alice->promptId}] -> {$bob->name} [{$bob->promptId}]: Woher kommt die Zahl?",
+            "{$alice->name} [{$project->promptIdOf($alice)}] -> {$bob->name} [{$project->promptIdOf($bob)}]: Woher kommt die Zahl?",
             $rendered,
         );
-        $this->assertStringContainsString("{$bob->name} [{$bob->promptId}]: Aus dem Quartalsbericht.", $rendered);
+        $this->assertStringContainsString("{$bob->name} [{$project->promptIdOf($bob)}]: Aus dem Quartalsbericht.", $rendered);
     }
 
     public function test_history_holds_participant_messages_after_the_watermark(): void
@@ -87,7 +87,7 @@ class MemoryTest extends TestCase
         // folded away -- the window therefore opens at two.
         $this->assertSame([
             ['position' => 2, 'token' => "U{$user->id}", 'name' => 'Jana', 'content' => 'Frage', 'addressee' => null],
-            ['position' => 3, 'token' => "E{$expert->id}", 'name' => 'Alice', 'content' => 'Antwort', 'addressee' => null],
+            ['position' => 3, 'token' => 'S1', 'name' => 'Alice', 'content' => 'Antwort', 'addressee' => null],
         ], $view->history);
         $this->assertSame('Bisher ging es um X.', $view->longTerm);
     }

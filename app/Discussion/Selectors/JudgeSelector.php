@@ -40,7 +40,7 @@ class JudgeSelector implements SpeakerSelector
         $project = $payload->project;
         $drafters = $project->contributingExperts()
             ->filter(fn (Expert $expert) => $payload->thoughtOf($expert)?->proposal !== null)
-            ->keyBy(fn (Expert $expert) => $expert->promptId);
+            ->keyBy(fn (Expert $expert) => $project->promptIdOf($expert));
 
         if ($drafters->isEmpty()) {
             return $this->fallback($payload, $project->contributingExperts()->values()->all(), token: null, reasoning: '');

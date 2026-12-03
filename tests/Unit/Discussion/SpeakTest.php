@@ -59,12 +59,12 @@ class SpeakTest extends TestCase
 
     public function test_it_takes_the_contribution_and_the_addressee_from_the_answer(): void
     {
-        FakeAgents::always(SpeakAgent::class, ['contribution' => 'Bob, woher nimmst du diese Zahl?', 'addressee' => "E{$this->bob->id}"]);
+        FakeAgents::always(SpeakAgent::class, ['contribution' => 'Bob, woher nimmst du diese Zahl?', 'addressee' => 'S2']);
 
         $contribution = $this->speak($this->payload())->contribution();
 
         $this->assertSame('Bob, woher nimmst du diese Zahl?', $contribution->text);
-        $this->assertSame("E{$this->bob->id}", $contribution->addresseeToken);
+        $this->assertSame('S2', $contribution->addresseeToken);
     }
 
     public function test_the_contribution_is_taken_verbatim(): void

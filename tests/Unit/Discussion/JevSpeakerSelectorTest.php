@@ -56,7 +56,7 @@ class JevSpeakerSelectorTest extends TestCase
 
     private function token(int $index): string
     {
-        return $this->experts[$index]->promptId;
+        return $this->project->promptIdOf($this->experts[$index]);
     }
 
     private function select(?int $jobLogId = null, int $turnIndex = 1): Selection
@@ -96,7 +96,7 @@ class JevSpeakerSelectorTest extends TestCase
         $this->assertSame($first->speaker->id, $again->speaker->id);
         $this->assertTrue($first->tieBroken);
         $this->assertFalse($first->signals['fallback']);
-        $this->assertSame($first->speaker->promptId, $first->signals['token']);
+        $this->assertSame($this->project->promptIdOf($first->speaker), $first->signals['token']);
     }
 
     public function test_the_same_expert_may_win_twice_in_a_row(): void
@@ -119,9 +119,9 @@ class JevSpeakerSelectorTest extends TestCase
 
         $this->assertCount(1, $prompt->questions);
         $this->assertInstanceOf(Choice::class, $question);
-        $this->assertSame(array_map(fn (Expert $e) => $e->promptId, $this->experts), array_keys($question->options));
+        $this->assertSame(array_map(fn (Expert $e) => $this->project->promptIdOf($e), $this->experts), array_keys($question->options));
         $this->assertSame($this->experts[0]->name.' (Student)', $question->options[$this->token(0)]);
-        $this->assertArrayNotHasKey($outsider->promptId, $question->options);
+        $this->assertArrayNotHasKey($this->project->promptIdOf($outsider), $question->options);
     }
 
     public function test_the_roster_label_follows_the_projects_attribute_visibility(): void
@@ -298,8 +298,8 @@ class JevSpeakerSelectorTest extends TestCase
         $this->assertFalse($selection->signals['fallback'], 'nothing went wrong');
         $this->assertFalse($selection->signals['jev_asked']);
         $this->assertSame([], $selection->signals['jev_probabilities']);
-        $this->assertSame($alone->promptId, $selection->signals['token']);
-        $this->assertNull(SelectionRecord::fromArray($selection->toArray())->speakerProbability($alone->id));
+        $this->assertSame($project->promptIdOf($alone), $selection->signals['token']);
+        $this->assertNull(SelectionRecord::fromArray($selection->toArray($project->promptIds()))->speakerProbability($alone->id));
         $this->assertSame([], FakeJev::prompts());
     }
 

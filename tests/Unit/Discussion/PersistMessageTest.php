@@ -32,7 +32,7 @@ class PersistMessageTest extends TestCase
 
         $payload = new TurnPayload($project, 1, $log->id);
         $payload->select(new Selection($alice, 'RoundRobinSelector'));
-        $payload->contribute(new Contribution('Bob, wie meinst du das?', "E{$bob->id}", $this->completion()));
+        $payload->contribute(new Contribution('Bob, wie meinst du das?', 'S2', $this->completion()));
 
         (new PersistMessage)->handle($payload, fn (TurnPayload $p) => $p);
 

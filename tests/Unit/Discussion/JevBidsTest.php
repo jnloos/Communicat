@@ -57,7 +57,7 @@ class JevBidsTest extends TestCase
 
     private function token(int $index): string
     {
-        return $this->experts[$index]->promptId;
+        return $this->project->promptIdOf($this->experts[$index]);
     }
 
     /** The two stages as the pipeline runs them: the agents think and bid, then Jev replaces the bids. */
@@ -141,7 +141,7 @@ class JevBidsTest extends TestCase
         $this->assertCount(3, FakeJev::prompts());
 
         foreach ($this->experts as $index => $expert) {
-            $state = collect(FakeJev::prompts())->map->state->first(fn (string $state) => str_contains($state, "(your token: {$expert->promptId})"));
+            $state = collect(FakeJev::prompts())->map->state->first(fn (string $state) => str_contains($state, "(your token: {$this->project->promptIdOf($expert)})"));
 
             $this->assertNotNull($state, "a request for expert {$index}");
             $this->assertStringContainsString($thoughts[$index], $state);
@@ -150,7 +150,7 @@ class JevBidsTest extends TestCase
                 $this->assertStringNotContainsString($other, $state);
             }
 
-            $this->assertStringContainsString("{$expert->name} [{$expert->promptId}] (Chief Executive)", $state);
+            $this->assertStringContainsString("{$expert->name} [{$this->project->promptIdOf($expert)}] (Chief Executive)", $state);
             $this->assertStringContainsString('You are Chief Executive.', $state);
         }
     }

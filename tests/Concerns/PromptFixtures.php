@@ -73,7 +73,7 @@ trait PromptFixtures
             'thought' => 'A thought.',
             'lowest' => ThoughtWithPrioritySchema::LOWEST,
             'highest' => ThoughtWithPrioritySchema::HIGHEST,
-            'drafts' => ['E11' => ['name' => 'Alice Fixture', 'draft' => 'First draft.'], 'E12' => ['name' => 'Bob Fixture', 'draft' => 'Second draft.']],
+            'drafts' => ['S1' => ['name' => 'Alice Fixture', 'draft' => 'First draft.'], 'S2' => ['name' => 'Bob Fixture', 'draft' => 'Second draft.']],
         ];
     }
 

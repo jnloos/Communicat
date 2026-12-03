@@ -143,6 +143,7 @@ final class Catalog
             'first_name' => $this->distinct($personas->all(), fn (PersonaPlan $persona) => $persona->firstNameId),
             'subgroup' => $this->distinct($personas->all(), fn (PersonaPlan $persona) => $persona->subgroup),
             'focus' => ['true', 'false'],
+            'description' => ['A', 'B', 'C'],
         ];
     }
 

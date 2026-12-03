@@ -53,7 +53,8 @@ class TurnPayloadTest extends TestCase
             'signals' => ['seat' => 1],
             'reasoning' => '',
             'tie_broken' => false,
-        ], $payload->selection()->toArray());
+            'tokens' => ['S1' => $expert->id],
+        ], $payload->selection()->toArray(['S1' => $expert->id]));
     }
 
     public function test_halt_sets_stop_and_reason(): void

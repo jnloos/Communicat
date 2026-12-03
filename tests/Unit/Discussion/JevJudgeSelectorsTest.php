@@ -74,7 +74,7 @@ class JevJudgeSelectorsTest extends TestCase
 
     private function token(int $index): string
     {
-        return $this->experts[$index]->promptId;
+        return $this->project->promptIdOf($this->experts[$index]);
     }
 
     public function test_the_judge_picks_the_draft_with_the_highest_probability(): void
@@ -128,7 +128,7 @@ class JevJudgeSelectorsTest extends TestCase
 
         $prompt = FakeJev::prompt();
         $project = $payload->project;
-        $drafters = $project->contributingExperts()->keyBy(fn (Expert $e) => $e->promptId);
+        $drafters = $project->contributingExperts()->keyBy(fn (Expert $e) => $this->project->promptIdOf($e));
         $judge = app(PromptRenderer::class)->render('prompts.select.judge', [
             'project' => $project,
             'memory' => app(Memory::class)->viewFor($project),
@@ -203,9 +203,9 @@ class JevJudgeSelectorsTest extends TestCase
 
         foreach ($this->experts as $expert) {
             $this->assertStringNotContainsString($expert->name, $everything);
-            $this->assertStringNotContainsString($expert->promptId.']', $everything);
-            $this->assertStringNotContainsString("[{$expert->promptId}", $everything);
-            $this->assertStringNotContainsString(' '.$expert->promptId, $everything);
+            $this->assertStringNotContainsString($this->project->promptIdOf($expert).']', $everything);
+            $this->assertStringNotContainsString("[{$this->project->promptIdOf($expert)}", $everything);
+            $this->assertStringNotContainsString(' '.$this->project->promptIdOf($expert), $everything);
         }
 
         $this->assertStringNotContainsString('Chief Executive', $everything);
@@ -251,7 +251,7 @@ class JevJudgeSelectorsTest extends TestCase
         $this->assertSame('C', $selection->signals['label']);
         $this->assertSame($order, $selection->signals['order']);
         $this->assertSame(['A' => 0.1, 'B' => 0.2, 'C' => 0.6, 'D' => 0.1], $selection->signals['jev_probabilities']);
-        $this->assertSame(0.6, SelectionRecord::fromArray($selection->toArray())->speakerProbability($order['C']));
+        $this->assertSame(0.6, SelectionRecord::fromArray($selection->toArray($this->project->promptIds()))->speakerProbability($order['C']));
     }
 
     public function test_a_blind_tie_is_drawn_and_a_failure_falls_back_with_the_order_recorded(): void

@@ -45,8 +45,8 @@ class TagsInvisibleToModelsTest extends TestCase
         FakeAgents::always(ThinkAgent::class, ['thought' => 'Ich will etwas beitragen.', 'priority' => 3, 'draft' => 'Ein kurzer Entwurf.']);
         FakeAgents::always(SpeakAgent::class, ['contribution' => 'Ein kurzer Beitrag.', 'addressee' => null]);
         FakeAgents::always(SummarizeAgent::class, ['summary' => 'Zusammenfassung.']);
-        FakeAgents::always(SelectorAgent::class, ['speaker' => 'E1', 'reasoning' => 'Weil.']);
-        FakeAgents::always(JudgeAgent::class, ['speaker' => 'E1', 'label' => 'A', 'reasoning' => 'Weil.']);
+        FakeAgents::always(SelectorAgent::class, ['speaker' => 'S1', 'reasoning' => 'Weil.']);
+        FakeAgents::always(JudgeAgent::class, ['speaker' => 'S1', 'label' => 'A', 'reasoning' => 'Weil.']);
         FakeJev::randomly();
     }
 

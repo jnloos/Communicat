@@ -15,11 +15,11 @@ use Illuminate\Contracts\JsonSchema\JsonSchema;
 class SpeakerChoiceSchema implements ResponseSchema
 {
     /**
-     * @param  array<int, string>  $tokens  the tokens that may be picked, e.g. ['E1', 'E4']
+     * @param  array<int, string>  $tokens  the tokens that may be picked, e.g. ['S1', 'S3']
      *
      * Passing them turns the field into a closed list, which the provider
      * enforces. A free string is only asked to hold a token, and a smaller
-     * model answers "Kim Hofer [E4]" often enough to matter: that reads as
+     * model answers "Kim Hofer [S3]" often enough to matter: that reads as
      * unresolvable, the floor falls to the tie breaker, and a random draw
      * replaces a decision the model had actually made. Random is this study's
      * null hypothesis, so those turns pull every measured effect towards zero.
@@ -29,7 +29,7 @@ class SpeakerChoiceSchema implements ResponseSchema
     public function fields(JsonSchema $schema): array
     {
         $speaker = $schema->string()
-            ->description('The token of the expert who speaks next, for example E7. A token, never a name.')
+            ->description('The token of the expert who speaks next, for example S2. A token, never a name.')
             ->required();
 
         return [

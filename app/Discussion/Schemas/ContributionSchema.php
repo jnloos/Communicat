@@ -22,7 +22,7 @@ class ContributionSchema implements ResponseSchema
                 ->required(),
 
             'addressee' => $schema->string()
-                ->description('The token of the expert your contribution speaks to, for example E7 — or null when you address the group.')
+                ->description('The token of the expert your contribution speaks to, for example S2 — or null when you address the group.')
                 ->nullable()
                 ->required(),
         ];

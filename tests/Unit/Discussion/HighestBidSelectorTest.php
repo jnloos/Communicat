@@ -59,9 +59,9 @@ class HighestBidSelectorTest extends TestCase
         $selection = $this->select([0 => 2, 1 => 5, 2 => 3]);
 
         $this->assertSame([
-            $this->experts[0]->promptId => 2,
-            $this->experts[1]->promptId => 5,
-            $this->experts[2]->promptId => 3,
+            $this->project->promptIdOf($this->experts[0]) => 2,
+            $this->project->promptIdOf($this->experts[1]) => 5,
+            $this->project->promptIdOf($this->experts[2]) => 3,
         ], $selection->signals['bids']);
         $this->assertSame([], $selection->signals['fallbacks']);
     }
@@ -71,8 +71,8 @@ class HighestBidSelectorTest extends TestCase
         $selection = $this->select([0 => null, 1 => 2, 2 => 3]);
 
         $this->assertSame($this->experts[2]->id, $selection->speaker->id);
-        $this->assertSame(ThoughtWithPrioritySchema::LOWEST, $selection->signals['bids'][$this->experts[0]->promptId]);
-        $this->assertSame([$this->experts[0]->promptId], $selection->signals['fallbacks']);
+        $this->assertSame(ThoughtWithPrioritySchema::LOWEST, $selection->signals['bids'][$this->project->promptIdOf($this->experts[0])]);
+        $this->assertSame([$this->project->promptIdOf($this->experts[0])], $selection->signals['fallbacks']);
     }
 
     public function test_a_tie_goes_to_the_tie_breaker_and_is_flagged(): void

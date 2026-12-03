@@ -33,8 +33,8 @@ class TeamSelectorGoldenTest extends TestCase
     private function memory(): MemoryView
     {
         return new MemoryView([
-            ['position' => 'Proposal', 'name' => 'Alice Fixture', 'token' => 'E11', 'addressee' => ['name' => 'Bob Fixture', 'token' => 'E12'], 'content' => 'Phones distract.'],
-            ['position' => null, 'name' => 'Bob Fixture', 'token' => 'E12', 'addressee' => null, 'content' => 'Not always.'],
+            ['position' => 'Proposal', 'name' => 'Alice Fixture', 'token' => 'S1', 'addressee' => ['name' => 'Bob Fixture', 'token' => 'S2'], 'content' => 'Phones distract.'],
+            ['position' => null, 'name' => 'Bob Fixture', 'token' => 'S2', 'addressee' => null, 'content' => 'Not always.'],
         ], 'A private thought.', 'Earlier: the group weighed focus against safety.');
     }
 
@@ -54,7 +54,7 @@ class TeamSelectorGoldenTest extends TestCase
 
     public function test_the_judge_and_orchestrator_prompts_are_unchanged_with_a_memory(): void
     {
-        $data = ['memory' => $this->memory(), 'drafts' => ['E11' => ['name' => 'Alice Fixture', 'draft' => 'First draft.'], 'E12' => ['name' => 'Bob Fixture', 'draft' => 'Second draft.']]]
+        $data = ['memory' => $this->memory(), 'drafts' => ['S1' => ['name' => 'Alice Fixture', 'draft' => 'First draft.'], 'S2' => ['name' => 'Bob Fixture', 'draft' => 'Second draft.']]]
             + $this->promptData($this->fixtureProject());
 
         $this->assertRendersFixture('select.judge.memory', 'prompts.select.judge', $data);

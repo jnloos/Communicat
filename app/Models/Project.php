@@ -189,43 +189,64 @@ class Project extends Model
         return $this->cachedContributingExperts ??= $this->experts()->get();
     }
 
-    /**
-     * Contributing experts keyed by id. The single source for resolving an
-     * id the moderator returned back to its Expert — always project-scoped,
-     * never a global name lookup.
-     *
-     * @return Collection<int, Expert>
-     */
-    public function contributorMap(): Collection
-    {
-        return $this->contributingExperts()->keyBy('id');
-    }
-
     public function canAddExpert(): bool
     {
         return $this->experts()->count() < self::MAX_CONTRIBUTING_EXPERTS;
     }
 
     /**
-     * Resolve a prompt token ("E7"/"U3") back to its contributor — the single,
-     * project-scoped entry point for turning an id the LLM returned into a model.
-     * Experts resolve against the contributor map; users against the project's
-     * participants (including the owner). Unknown/malformed tokens yield null.
+     * A contributing expert's token in this run's prompts and structured answers:
+     * "S" and its seat ("S2"). The seat is drawn by the planner, so unlike the
+     * database id the token says nothing about when a persona was created. Null
+     * for an expert without a seat here (one who spoke and then left the run).
+     */
+    public function promptIdOf(Expert $expert): ?string
+    {
+        $seat = $this->contributingExperts()->firstWhere('id', $expert->id)?->pivot?->seat;
+
+        return $seat === null ? null : self::seatToken($seat);
+    }
+
+    /** The token format itself, for a reader that knows the seat but holds no project (the study export). */
+    public static function seatToken(int $seat): string
+    {
+        return 'S'.$seat;
+    }
+
+    /**
+     * Every contributing expert's token, token => expert id: what a stored
+     * selection keeps, since "S1" means something only within its run.
+     *
+     * @return array<string, int>
+     */
+    public function promptIds(): array
+    {
+        return $this->contributingExperts()
+            ->sortBy('pivot.seat')
+            ->mapWithKeys(fn (Expert $expert) => [self::seatToken($expert->pivot->seat) => $expert->id])
+            ->all();
+    }
+
+    /**
+     * Resolve a prompt token ("S2"/"U3") back to its contributor — the single,
+     * project-scoped entry point for turning a token the LLM returned into a model.
+     * Experts resolve by seat among the contributing experts; users against the
+     * project's participants (including the owner). Unknown/malformed tokens yield null.
      */
     public function contributorByPromptId(?string $token): Expert|User|null
     {
-        if (! is_string($token) || ! preg_match('/^([EU])(\d+)$/', trim($token), $m)) {
+        if (! is_string($token) || ! preg_match('/^([SU])(\d+)$/', trim($token), $m)) {
             return null;
         }
 
-        $id = (int) $m[2];
+        $number = (int) $m[2];
 
-        if ($m[1] === 'E') {
-            return $this->contributorMap()->get($id);
+        if ($m[1] === 'S') {
+            return $this->contributingExperts()->first(fn (Expert $expert) => (int) $expert->pivot->seat === $number);
         }
 
-        return $this->users()->whereKey($id)->first()
-            ?? ($this->owner?->id === $id ? $this->owner : null);
+        return $this->users()->whereKey($number)->first()
+            ?? ($this->owner?->id === $number ? $this->owner : null);
     }
 
     public function addContributingUser(User $user): void

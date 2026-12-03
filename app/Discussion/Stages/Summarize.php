@@ -42,7 +42,7 @@ class Summarize
                 ->ask($this->prompts->render('prompts.summarize', [
                     'project' => $project,
                     'previous' => (string) $project->long_term_memory,
-                    'entries' => $toCompress->map(fn (Message $message) => $this->memory->describe($message))->all(),
+                    'entries' => $toCompress->map(fn (Message $message) => $this->memory->describe($project, $message))->all(),
                 ]));
 
             $summary = $completion->field('summary');

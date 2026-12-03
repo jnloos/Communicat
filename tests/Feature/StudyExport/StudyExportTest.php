@@ -378,15 +378,17 @@ class StudyExportTest extends TestCase
         $this->assertSame(1, $expertTagQueries);
     }
 
-    public function test_participants_carry_the_expert_token_of_this_database(): void
+    /** The seat token is unique only within its run, so the expert id travels beside it. */
+    public function test_participants_carry_the_expert_id_and_the_seat_token(): void
     {
         [$viewer, $run, $alex, $kim] = $this->makeRun();
 
         $participants = $this->export($run, $viewer)['participants.csv'];
         $header = array_keys($participants[0]);
 
-        $this->assertSame(array_search('expert_uuid', $header) + 1, array_search('expert_token', $header));
-        $this->assertSame(["E{$alex->id}", "E{$kim->id}"], array_column($participants, 'expert_token'));
+        $this->assertSame(['expert_uuid', 'expert_id', 'expert_token'], array_slice($header, array_search('expert_uuid', $header), 3));
+        $this->assertSame([(string) $alex->id, (string) $kim->id], array_map('strval', array_column($participants, 'expert_id')));
+        $this->assertSame(['S1', 'S2'], array_column($participants, 'expert_token'));
     }
 
     private function jevPick(?string $key, array $probabilities, bool $fallback = false, bool $asked = true): JevPick

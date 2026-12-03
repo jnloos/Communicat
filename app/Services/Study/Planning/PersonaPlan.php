@@ -11,8 +11,8 @@ use Ramsey\Uuid\Uuid;
  * tags the analysis reads (spec 2.4). Its uuid addresses its content (study included, so a probe and the main study never share a record), so the
  * same persona in another status cell or pipeline of its instance is the same
  * record as long as title and description agree, and a record edited by hand no
- * longer matches its plan. Seated by block the description follows the seat,
- * so one person can be up to three records per title in an instance.
+ * longer matches its plan. Seated by block the descriptions are drawn onto
+ * the seats per block, so one person can be up to three records per title in an instance.
  */
 final class PersonaPlan
 {
@@ -30,7 +30,7 @@ final class PersonaPlan
 
     /**
      * @param  array{Role: string, Gender: string, Origin: string}  $attributes
-     * @param  string  $letter  which of the scenario's descriptions: A (focus), B, C (duo); seated by block, the seat's
+     * @param  string  $letter  which of the scenario's descriptions: A (focus), B, C (duo); seated by block, drawn per block (Planner, 'knowledge')
      */
     public function __construct(
         DrawnName $drawn,
@@ -54,7 +54,7 @@ final class PersonaPlan
     /** @return array<string, string> config('study.persona_tags') key => value */
     public function tags(): array
     {
-        return ['study' => $this->study, 'first_name' => $this->firstNameId, 'subgroup' => $this->subgroup, 'focus' => $this->focus ? 'true' : 'false'];
+        return ['study' => $this->study, 'first_name' => $this->firstNameId, 'subgroup' => $this->subgroup, 'focus' => $this->focus ? 'true' : 'false', 'description' => $this->letter];
     }
 
     public function toArray(): array
