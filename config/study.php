@@ -60,6 +60,31 @@ return [
         'mysqldump' => env('STUDY_BACKUP_MYSQLDUMP', 'mysqldump'),
     ],
 
+    // study:verify (every 10 minutes, docs/study.md): integrity rules over the newest study. Counts and run ids only.
+    'verify' => [
+        // The plan check replans every wave and loads every run: at most this often, in between the last result is reused.
+        'plan_every_minutes' => (int) env('STUDY_VERIFY_PLAN_EVERY_MINUTES', 60),
+        // Warning: a spoken message shorter than this many characters (empty ones included).
+        'min_message_chars' => (int) env('STUDY_VERIFY_MIN_MESSAGE_CHARS', 20),
+        // Warning: a spoken message whose first 200 characters match one of these (case-insensitive, English and German).
+        // Heuristic: it also catches a persona who really says "I can't agree"; it only warns.
+        'refusal_patterns' => [
+            '/^\W*I can(?:not|\W?t)\b/iu',
+            '/\bAs an AI\b/iu',
+            '/\bAls KI\b/iu',
+            '/^\W*Ich kann (?:das )?nicht\b/iu',
+        ],
+        // Warning: pipelines whose speaker selection can fail on a parse (names as in Discussion/Pipelines).
+        'selector_pipelines' => ['ScorePipeline', 'OrchestratorPipeline', 'JevScorePipeline', 'JevOrchestratorPipeline'],
+        // Warning when, over the last hour, more than this fraction of a pipeline's finished turns failed on a
+        // ParseFailure or used a fallback selection. Technical errors only, no outcome.
+        'selector_failure_rate' => (float) env('STUDY_VERIFY_SELECTOR_RATE', 0.10),
+        // Below this many finished turns in the hour the rate is not judged.
+        'selector_min_turns' => (int) env('STUDY_VERIFY_SELECTOR_MIN_TURNS', 20),
+        // Run ids listed per finding.
+        'max_run_ids' => 20,
+    ],
+
     'discord' => [
         // Set = alerts and reports go to this webhook instead of the bot's channel. A secret: .env only.
         'webhook_url' => env('DISCORD_WEBHOOK_URL'),

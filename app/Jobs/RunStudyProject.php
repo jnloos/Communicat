@@ -178,7 +178,8 @@ class RunStudyProject implements ShouldBeUniqueUntilProcessing, ShouldQueue
             return 0;
         }
 
-        if ($result->reason === 'turn_budget') {
+        // The run's other job won the turn index and owns the chain: no successor from this one.
+        if (in_array($result->reason, ['turn_budget', TurnRunner::TURN_TAKEN], true)) {
             return null;
         }
 

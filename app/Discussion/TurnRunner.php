@@ -17,6 +17,7 @@ use App\Events\JobLogged;
 use App\Models\Expert;
 use App\Models\JobLog;
 use App\Models\Project;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Pipeline\Pipeline;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -28,6 +29,9 @@ use Throwable;
  */
 class TurnRunner
 {
+    /** Stop reason: another job of the same run took this turn index first (job_logs is unique per project and index). */
+    public const TURN_TAKEN = 'turn_taken';
+
     public function __construct(
         private readonly PipelineRegistry $pipelines,
         private readonly PromptRenderer $prompts,
@@ -62,13 +66,20 @@ class TurnRunner
 
         $this->snapshotRunConfig($project, $pipeline);
 
-        $log = JobLog::create([
-            'job_class' => static::class,
-            'project_id' => $project->id,
-            'status' => JobStatus::Running,
-            'started_at' => now(),
-            'turn_index' => (int) JobLog::where('project_id', $project->id)->max('turn_index') + 1,
-        ]);
+        // The unique (project_id, turn_index) index is the guard: a job that lost the race for the
+        // index runs no turn and calls no model, the winner owns the run.
+        try {
+            $log = JobLog::create([
+                'job_class' => static::class,
+                'project_id' => $project->id,
+                'status' => JobStatus::Running,
+                'started_at' => now(),
+                'turn_index' => (int) JobLog::where('project_id', $project->id)->max('turn_index') + 1,
+            ]);
+        } catch (UniqueConstraintViolationException) {
+            return TurnResult::stop(self::TURN_TAKEN);
+        }
+
         JobLogged::dispatch($log);
 
         $payload = new TurnPayload($project, $log->turn_index, $log->id);

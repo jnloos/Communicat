@@ -41,7 +41,13 @@ final class RunPlan
         public readonly int $attempt = 1,
     ) {
         $this->key = self::keyOf($study, $scenario, $block, $focusStatus.$duoStatus, $pipeline).($attempt > 1 ? ":a{$attempt}" : '');
-        $this->uuid = Uuid::uuid5(Uuid::uuid5(Uuid::NAMESPACE_URL, 'communicat:study:run'), $this->key)->toString();
+        $this->uuid = self::uuidOf($this->key);
+    }
+
+    /** The project uuid of a run key, so a report that only has the key can find the project. */
+    public static function uuidOf(string $key): string
+    {
+        return Uuid::uuid5(Uuid::uuid5(Uuid::NAMESPACE_URL, 'communicat:study:run'), $key)->toString();
     }
 
     /** `main:s03:b07:hl:ScorePipeline`. A later replacement run appends `:a2`; attempt 1 has no suffix, so its uuid stays. */

@@ -41,6 +41,7 @@ class StatusText
             ...$this->current($progress['current']),
             ...$this->tokens($progress['tokens']),
             ...$this->host($snapshot),
+            $this->integrity($snapshot->verify),
             ...$this->pipelines($progress['grids']),
             ...$this->disruptions($progress['disruptions']),
             ...$this->givenUp($progress['failedJobs']),
@@ -54,6 +55,7 @@ class StatusText
         return match ($state->source) {
             PauseSource::Breaker => __('study.watch.source.breaker'),
             PauseSource::Manual => __('study.watch.source.manual'),
+            PauseSource::Integrity => __('study.watch.source.integrity'),
             null => __('study.watch.source.unknown'),
         };
     }
@@ -79,6 +81,22 @@ class StatusText
             'db' => $snapshot->dbBytes === null ? '–' : HostSize::human($snapshot->dbBytes),
             'backup' => $snapshot->backup === null ? '–' : Carbon::createFromTimestamp($snapshot->backup['at'])->diffForHumans().' ('.HostSize::human($snapshot->backup['bytes']).')',
         ])];
+    }
+
+    /** Counts and rule keys only. */
+    private function integrity(?array $verify): string
+    {
+        if ($verify === null) {
+            return __('study.watch.status.integrity_never');
+        }
+
+        $rules = collect([...$verify['violations'], ...$verify['warnings']])->pluck('rule')->unique()->implode(', ');
+
+        return __('study.watch.status.integrity', [
+            'violations' => count($verify['violations']),
+            'warnings' => count($verify['warnings']),
+            'ago' => Carbon::createFromTimestamp($verify['at'])->diffForHumans(),
+        ]).($rules === '' ? '' : " ({$rules})");
     }
 
     public static function millions(int $tokens): string

@@ -98,6 +98,14 @@ return [
         'db_size' => 'Datenbankgröße',
         'backup' => 'Letztes Backup',
         'backup_value' => ':ago · :size',
+        'integrity' => [
+            'heading' => 'Integrität',
+            'never' => 'Nie geprüft',
+            'ok' => 'Keine Verstöße, geprüft :ago (:at)',
+            'violations' => 'Verstöße: die Studie wurde pausiert, geprüft :ago (:at)',
+            'warnings' => 'Warnungen, geprüft :ago (:at)',
+            'runs' => 'Runs',
+        ],
     ],
 
     'watch' => [
@@ -114,6 +122,8 @@ return [
             'disk_low' => 'Speicherplatz',
             'backup_stale' => 'Backup-Alter',
             'run_parked' => 'Run geparkt',
+            'integrity' => 'Integrität',
+            'integrity_warning' => 'Integritätswarnung',
             'run_given_up' => 'Run aufgegeben',
             'manual' => 'Admin',
         ],
@@ -152,9 +162,16 @@ return [
             'title' => 'Run :id (:run) aufgegeben',
             'body' => ':failed fehlgeschlagene und :abandoned abgebrochene Turns in Folge. Als superseded markiert.',
         ],
+        'integrity' => [
+            'title' => 'Integrität verletzt: :count Befund(e)',
+            'paused' => 'Die Studie ist pausiert. Ursache beheben, dann auf /study fortsetzen.',
+        ],
+        'integrity_warning' => [
+            'title' => 'Integritätswarnung: :count Befund(e)',
+        ],
         'report' => 'Lagebericht',
         'discord_rejected' => 'Discord abgelehnt (:status)',
-        'source' => ['breaker' => 'Circuit Breaker', 'manual' => 'manuell', 'unknown' => 'unbekannt'],
+        'source' => ['breaker' => 'Circuit Breaker', 'manual' => 'manuell', 'integrity' => 'Integritätsprüfung', 'unknown' => 'unbekannt'],
         'discord' => [
             'wrong_channel' => 'Nur im Studienkanal.',
             'command_description' => 'Stand der Studie',
@@ -171,6 +188,8 @@ return [
             'tokens' => 'Tokens: :in ein / :out aus',
             'cost' => 'Kosten ≈ :cost',
             'host' => 'Platte :free frei · Datenbank :db · letztes Backup :backup',
+            'integrity' => 'Integrität: :violations Verstoß/Verstöße, :warnings Warnung(en), geprüft :ago',
+            'integrity_never' => 'Integrität: nie geprüft',
         ],
         'manual_paused' => 'Pausiert von :user',
         'manual_resumed' => 'Fortgesetzt von :user',

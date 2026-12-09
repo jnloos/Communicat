@@ -29,6 +29,7 @@ its pages off.
 | Table `study_events` (monitoring log: kind, level, message; the dashboard's "Latest messages") | `app/Models/StudyEvent.php`, `database/migrations/2026_11_15_*` |
 | Read model for dashboard, watcher and `/status` and its text form | `app/Services/Study/Progress/StudySnapshot.php`, `StatusText.php` |
 | `php artisan study:watch` (scheduled every minute in `routes/console.php` while on): standstill, pause, finished wave, report, then the healthchecks ping | `app/Console/Commands/Study/WatchStudy.php`, `app/Services/Study/Watch/` |
+| `php artisan study:verify [--study=NAME] [--fresh]` (scheduled every 10 minutes while on): integrity rules, `integrity` alert, auto pause, panel on `/study` (see "Integrity check") | `app/Console/Commands/Study/VerifyStudy.php`, `app/Services/Study/Verify/IntegrityCheck.php` |
 | Discord over REST, Ed25519 interactions endpoint `POST /discord/interactions` (PING, `/status`), `php artisan study:discord-register` | `app/Services/Discord/`, `app/Http/Controllers/DiscordInteractionController.php`, `app/Console/Commands/Study/RegisterDiscordCommands.php` |
 | Worker unit | `deploy/systemd/communicat-study@.service` |
 | Tests | `tests/Feature/Study/` |
@@ -226,6 +227,53 @@ answers `/status` only in `DISCORD_CHANNEL_ID`. Without it, messages and reports
 
 Stays in core on purpose (useful for every run): `App\Discussion\TransientFailure`
 and `JobStatus::Interrupted`.
+
+## Integrity check (`study:verify`)
+
+`study:verify` runs every 10 minutes on the scheduler (`withoutOverlapping`, only while the module is on) and
+checks the newest study (the study of the newest `study_waves` row; `--study=NAME` picks another). The result is
+kept with `Cache::forever('study.verify.last', ['at' => ts, 'ok' => bool, 'violations' => [...], 'warnings' => [...]])`
+(persistent cache needed, like the alerts). A finding is `['rule' => key, 'message' => short English text, 'runs' => at
+most 20 project ids]`. **Blind:** counts, rule keys and run ids only; no speaking share, no breakdown by focus or duo
+profile, no comparison of outcomes between pipelines. Exit code is FAILURE on any hard violation.
+
+Hard rules (a violation pauses the study, see below):
+
+| Key | Rule |
+|---|---|
+| `plan` | `PlanCheck` (the same as `study:check`) finds no deviation. It replans every wave and loads every run with its personas and tags, too heavy every 10 minutes on thousands of runs, so it runs **at most hourly** (`STUDY_VERIFY_PLAN_EVERY_MINUTES`, 60); in between the last result, deviations included, is reused (cache `study.verify.plan`). A fixed plan therefore clears within the hour; `study:verify --fresh` replans now. Run keys are mapped to project ids (a key encodes the profile, so it is not shown). |
+| `provenance` | All started runs of one wave share one commit, one prompt hash (`run_config.provenance`) and one model (`run_config.model.key` and `.model`), and none has `dirty: true`. The runs outside the most common value are listed. |
+| `overrun` | No run has more spoken turns (`SpokenTurns`) than its `turn_budget`. A run is done at its budget (`StudyProgress`), so "done means exactly the budget" is the same rule. |
+| `foreign_speaker` | Every spoken turn's speaker is one of the run's seated personas (`project_contributors`). |
+| `duplicate_turn` | No two `job_logs` rows of a run share a `turn_index` (a double check of the unique index below). |
+
+Warnings (never pause, never block; alert `integrity_warning`):
+
+| Key | Rule |
+|---|---|
+| `message_short` | Spoken messages (`messages.expert_id` set) that are empty or shorter than `study.verify.min_message_chars` (20). |
+| `message_refusal` | Spoken messages whose first 200 characters match `study.verify.refusal_patterns` (regexes, English and German: "I can't", "I cannot", "As an AI", "Als KI", "Ich kann nicht"). A heuristic: it also catches a persona who really says "I can't agree". |
+| `selector_failures` | Per pipeline in `study.verify.selector_pipelines` (Score and Orchestrator, Jev variants included), over the finished turns (success or failed) of the last hour: turns that failed on a `ParseFailure` (error class on `job_logs.error`, see `ErrorClass`) plus turns whose `job_logs.selection.signals` record a fallback (`fallback: true` of Orchestrator and Judge, a non-empty `fallbacks` of the bid selectors). Warns when either count exceeds `study.verify.selector_failure_rate` (0.10) of the turns, and only from `study.verify.selector_min_turns` (20) turns. Counts per turn, not per attempt; message and ids only, no shares shown. |
+
+**Alerts.** `integrity` (Crit, Discord and mail) for hard violations, `integrity_warning` (Warn) for warnings, both
+through `AlertBook::sync` like `disk_low`: sent once, reminded after `STUDY_ALERT_REPEAT_MINUTES`, one all clear when the
+rule passes again.
+
+**Auto pause.** A hard violation sets the pause flag with source `integrity` (`PauseSource::Integrity`, reason
+`integrity: <rule keys>`), so the usual `paused` alert follows. Verify **never resumes**: resume by hand (`/study` or
+`study:resume`) after the cause is fixed, or deliberately despite it: only a violation the last check did not
+report pauses again, so a finding that cannot be undone (runs started from a dirty checkout) does not block the study
+for good. The panel and the `integrity` alert keep showing it.
+
+**Panel and status text.** `/study` has an "Integrity" card: the time of the last check, green when clean, amber with
+warnings, red with violations (rule key, message, run ids), "Never checked" without a cache entry. `StatusText` (Discord
+`/status`, the report) carries one line with the counts and rule keys, never a percentage.
+
+**Duplicate turns, hard guard.** `job_logs` has a unique index `(project_id, turn_index)` (migration
+`2026_12_09_000003`, replacing the plain `job_logs_project_turn_index`; NULL turn indexes stay allowed). The migration
+first lists existing duplicates (project, index, count) and stops without changing any row; resolve them by hand. If
+`TurnRunner` hits the index on insert, the job lost a race with another job of the same run: it runs no turn, calls no
+model (`TurnResult::stop('turn_taken')`) and `RunStudyProject` queues no successor, because the other job owns the chain.
 
 ## Backup
 

@@ -74,6 +74,25 @@ class SpokenTurns
     }
 
     /**
+     * Who spoke in each run, in one query: the experts with at least one spoken turn.
+     *
+     * @param  iterable<Project>  $projects
+     * @return array<int, list<int>> project id => expert ids
+     */
+    public function speakers(iterable $projects): array
+    {
+        $ids = collect($projects)->map(fn (Project $project) => $project->id)->all();
+
+        return $this->spoken()
+            ->whereIn('project_id', $ids)
+            ->distinct()
+            ->get(['project_id', 'expert_id'])
+            ->groupBy('project_id')
+            ->map(fn (Collection $rows) => $rows->pluck('expert_id')->map(fn ($id) => (int) $id)->all())
+            ->all();
+    }
+
+    /**
      * The expert ids of everyone taking part in these runs, as a subquery: the
      * seated and whoever spoke and left -- the same people participants() lists
      * per run, for many runs at once.
