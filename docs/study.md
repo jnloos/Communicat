@@ -316,6 +316,10 @@ model (`TurnResult::stop('turn_taken')`) and `RunStudyProject` queues no success
 The index only catches two jobs that read the same `max(turn_index)`. The primary guard is the per-run
 `Cache::lock` in `RunStudyProject`; the `overrun` rule is the net if both fail.
 
+**Exports.** While the last verify failed, every export (`study:export-turns`, the statistics download) carries
+`INTEGRITY_WARNING.txt` with the hard findings, and `study:export-turns` prints them. `analysis/confirmatory.py` refuses
+such an export unless `--allow-integrity-warning` is given.
+
 ## Backup
 
 `study:backup` runs hourly on the scheduler (while `STUDY_MODULE` is on). The default connection decides

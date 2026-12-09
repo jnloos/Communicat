@@ -7,6 +7,7 @@ The exploratory regression (E1-E9) is deliberately not included.
 import argparse
 import io
 import re
+import warnings
 import zipfile
 from itertools import combinations
 from pathlib import Path
@@ -17,6 +18,7 @@ from scipy import stats
 
 # Column names: tag columns are the values of the 'tags' / 'persona_tags' maps in config/study.php.
 COL_SCENARIO, COL_FOCUS, COL_DUO, COL_SUPERSEDED = "scenario", "focus profile", "duo profile", "superseded"
+INTEGRITY_FILE = "INTEGRITY_WARNING.txt"
 COL_FOCUS_PERSONA = "focus persona"
 PIPELINES = ["ScorePipeline", "OrchestratorPipeline", "BlindQualityPipeline"]
 SHORT = {"ScorePipeline": "Score", "OrchestratorPipeline": "Orchestrator", "BlindQualityPipeline": "BlindQuality"}
@@ -62,8 +64,27 @@ def _read_csv(path: Path | str, name: str) -> pd.DataFrame:
         return pd.read_csv(io.BytesIO(z.read(members[0])), dtype=str, keep_default_na=False)
 
 
-def load_export(path) -> pd.DataFrame:
-    """All runs with focus_share_pp (NaN if no single focus participant) and parsed attributes."""
+def integrity_warning(path: Path | str) -> str | None:
+    """The INTEGRITY_WARNING.txt the app adds while study:verify reports hard violations, else None."""
+    path = Path(path)
+    if path.is_dir():
+        f = path / INTEGRITY_FILE
+        return f.read_text(encoding="utf-8") if f.exists() else None
+    with zipfile.ZipFile(path) as z:
+        members = [n for n in z.namelist() if n.split("/")[-1] == INTEGRITY_FILE]
+        return z.read(members[0]).decode("utf-8") if members else None
+
+
+def load_export(path, allow_integrity_warning: bool = False) -> pd.DataFrame:
+    """All runs with focus_share_pp (NaN if no single focus participant) and parsed attributes.
+
+    Refuses an export taken while study:verify reported hard violations, unless allowed.
+    """
+    warning = integrity_warning(path)
+    if warning is not None:
+        if not allow_integrity_warning:
+            raise ValueError(f"export carries {INTEGRITY_FILE}; resolve it or pass --allow-integrity-warning:\n{warning}")
+        warnings.warn(f"analysing an export with {INTEGRITY_FILE}:\n{warning}", stacklevel=2)
     runs = _read_csv(path, "runs.csv")
     parts = _read_csv(path, "participants.csv")
     runs["turns_spoken"] = pd.to_numeric(runs["turns_spoken"], errors="coerce")
@@ -289,8 +310,8 @@ def leave_one_out(runs, baseline=None):
 
 
 # ---------- driver ----------
-def run_all(path, out=None, echo=True) -> dict:
-    raw = load_export(path)
+def run_all(path, out=None, echo=True, allow_integrity_warning=False) -> dict:
+    raw = load_export(path, allow_integrity_warning)
     runs, excl, warns = select_runs(raw)
     res = analyze(runs)
     long, summ = leave_one_out(runs, res)
@@ -326,8 +347,10 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("export")
     ap.add_argument("--out", default="results/")
+    ap.add_argument("--allow-integrity-warning", action="store_true",
+                    help="analyse an export that carries INTEGRITY_WARNING.txt (never for the confirmatory run)")
     a = ap.parse_args(argv)
-    run_all(a.export, a.out)
+    run_all(a.export, a.out, allow_integrity_warning=a.allow_integrity_warning)
 
 
 if __name__ == "__main__":

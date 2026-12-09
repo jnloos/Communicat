@@ -103,6 +103,15 @@ def test_load_zip_and_folder_equal(tmp_path, raw, runs):
     pd.testing.assert_frame_equal(c.load_export(z), runs)
 
 
+def test_an_integrity_warning_refuses_the_export_unless_allowed(tmp_path, raw):
+    folder = write_export(*raw, tmp_path / "e")
+    (folder / c.INTEGRITY_FILE).write_text("- overrun: 1 run(s) [runs 7]", encoding="utf-8")
+    with pytest.raises(ValueError, match="overrun"):
+        c.load_export(folder)
+    with pytest.warns(UserWarning, match="overrun"):
+        assert len(c.load_export(folder, allow_integrity_warning=True)) == len(raw[0])
+
+
 def test_load_parses_everything(runs, raw):
     assert len(runs) == len(raw[0])
     assert set(runs.scenario) == set(range(1, 25))

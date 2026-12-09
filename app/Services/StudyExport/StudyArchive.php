@@ -71,8 +71,9 @@ final class StudyArchive
 
     /**
      * @param  array<string, array{list<string>, list<array<string, scalar|null>>}>  $tables  file name => [columns, rows]
+     * @param  string|null  $warning  written as INTEGRITY_WARNING.txt, which the analysis script refuses to read past
      */
-    public function write(string $path, array $tables): void
+    public function write(string $path, array $tables, ?string $warning = null): void
     {
         $zip = new ZipArchive;
 
@@ -85,6 +86,10 @@ final class StudyArchive
         }
 
         $zip->addFromString('README.txt', self::README."\n");
+
+        if ($warning !== null) {
+            $zip->addFromString('INTEGRITY_WARNING.txt', $warning."\n");
+        }
 
         if (! $zip->close()) {
             throw new RuntimeException("Could not finish the archive {$path}.");

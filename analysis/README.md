@@ -23,6 +23,8 @@ could not be parsed.
   incomplete, no focus share). A retry replaces a superseded attempt simply because only the
   non-superseded run is kept.
 - Warning if a scenario x pipeline cell has no run left.
+- An export with `INTEGRITY_WARNING.txt` (taken while `study:verify` reported hard violations) is refused;
+  `--allow-integrity-warning` reads it anyway with a warning. Never use that flag for the confirmatory run.
 - Profiles `S+G+E+`: S status, G gender, E origin; `+` or `-` or U+2212. The focus profile belongs to the
   focus persona, the duo profile to the two duo members. Scenario: first number in the cell ("s01", "1").
 

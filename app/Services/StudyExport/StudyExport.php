@@ -2,6 +2,7 @@
 
 namespace App\Services\StudyExport;
 
+use App\Console\Commands\Study\VerifyStudy;
 use App\Discussion\Metrics\SpeakingShares;
 use App\Models\PersonaAttribute;
 use App\Models\Project;
@@ -10,6 +11,7 @@ use App\Models\TagScope;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 /**
@@ -41,7 +43,24 @@ final class StudyExport
             'runs.csv' => [$runTable->columns(), $runTable->rows($runs, $reports, $viewer)],
             'participants.csv' => [$participantTable->columns(), $participantTable->rows($runs, $reports)],
             'turns.csv' => [$this->turns->columns(), $this->turns->rows($runs)],
-        ]);
+        ], self::integrityWarning());
+    }
+
+    /**
+     * The hard findings of the last study:verify, if it failed: an export taken then carries them
+     * as INTEGRITY_WARNING.txt, and analysis/confirmatory.py refuses such an export by default.
+     */
+    public static function integrityWarning(): ?string
+    {
+        $last = Cache::get(VerifyStudy::CACHE_KEY);
+
+        if (($last['ok'] ?? true) === true) {
+            return null;
+        }
+
+        $lines = array_map(fn (array $finding) => "- {$finding['rule']}: {$finding['message']} [runs ".implode(', ', $finding['runs']).']', $last['violations']);
+
+        return 'study:verify reported hard violations at '.date('Y-m-d H:i:s', $last['at']).". Resolve them before the confirmatory analysis.\n".implode("\n", $lines);
     }
 
     public function filename(string $label): string
