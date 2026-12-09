@@ -11,6 +11,7 @@ use App\Services\Study\Control\PauseFlag;
 use App\Services\Study\Control\QueuedRuns;
 use App\Services\Study\Control\RunQueue;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Thesis study, see docs/study.md.
@@ -76,14 +77,20 @@ class ContinueStudyRuns extends Command
     /** @param  array<int, true>  $pending */
     private function continue(Project $project, int $turns, GiveUp $giveUp, RunQueue $runQueue, array $pending): void
     {
-        $giveUp->unmark($project);
-        StudyEvent::create([
-            'kind' => 'run_continued',
-            'level' => 'info',
-            'message' => "Run {$project->id} ({$project->title}) continued by hand from its {$turns} spoken turns of {$project->turn_budget}.",
-            'project_id' => $project->id,
-            'job_log_id' => JobLog::max('id'),
-        ]);
-        $runQueue->queue($project->id, $pending, $this->warn(...));
+        // Together: an unmarked run without its cutoff would be queued by study:queue with the old streak of 30.
+        DB::transaction(function () use ($project, $turns, $giveUp) {
+            $giveUp->unmark($project);
+            StudyEvent::create([
+                'kind' => 'run_continued',
+                'level' => 'info',
+                'message' => "Run {$project->id} ({$project->title}) continued by hand from its {$turns} spoken turns of {$project->turn_budget}.",
+                'project_id' => $project->id,
+                'job_log_id' => JobLog::max('id'),
+            ]);
+        });
+
+        if (! $runQueue->queue($project->id, $pending, $this->warn(...))) {
+            $this->warn("Run {$project->id}: unmarked, but a job of it is already queued or running; that chain goes on.");
+        }
     }
 }
