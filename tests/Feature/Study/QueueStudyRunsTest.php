@@ -87,6 +87,20 @@ class QueueStudyRunsTest extends TestCase
         Queue::assertPushed(RunStudyProject::class, 1);
     }
 
+    /** A parked run waits an hour as a delayed job row; its unique lock may be gone, the row still counts. */
+    public function test_a_parked_run_with_a_delayed_job_row_is_not_queued_again(): void
+    {
+        $project = Project::factory()->create(['turn_budget' => 30]);
+        $this->jobRow($project->id);
+        DB::table('jobs')->update(['available_at' => now()->addHour()->timestamp]);
+
+        $this->artisan('study:queue', ['projects' => [$project->id]])
+            ->expectsTable(...$this->counts(queued: 0, alreadyQueued: 1))
+            ->assertSuccessful();
+
+        Queue::assertNothingPushed();
+    }
+
     public function test_a_unique_lock_with_a_job_row_is_really_queued(): void
     {
         $project = Project::factory()->create(['turn_budget' => 30]);

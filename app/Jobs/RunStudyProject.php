@@ -13,6 +13,9 @@ use App\Services\Study\Control\CircuitBreaker;
 use App\Services\Study\Control\GiveUp;
 use App\Services\Study\Control\PauseFlag;
 use App\Services\Study\Control\RunHealth;
+use App\Services\Study\Control\RunVerdict;
+use App\Services\Study\Watch\Alerts;
+use App\Services\Study\Watch\Notifier;
 use Illuminate\Bus\Queueable;
 use Illuminate\Bus\UniqueLock;
 use Illuminate\Contracts\Cache\Repository;
@@ -30,7 +33,8 @@ use Throwable;
  * at most one turn. The batch counterpart of `project:run`: no GenerationLoop.
  *
  * A turn that fails sets back only this run (backoff, and at the limits of RunHealth,
- * failed or abandoned turns in a row, the run is given up as `superseded`; an
+ * failed or abandoned turns in a row, the run is parked for park_seconds, and after max_parks
+ * parks given up as `superseded`; an
  * infrastructure interruption never gives it up); a global error pauses the whole study
  * through the CircuitBreaker, and a run is never given up while the study is paused.
  */
@@ -46,7 +50,7 @@ class RunStudyProject implements ShouldBeUniqueUntilProcessing, ShouldQueue
     /** Unlimited tries, so an exception outside the turn retries for ever: this keeps it from spinning. */
     public array $backoff = [10, 60, 300];
 
-    /** A net against a unique lock orphaned by queue:clear. */
+    /** A net against a unique lock orphaned by queue:clear; set in the constructor to outlast a park. */
     public int $uniqueFor = 3600;
 
     public int $timeout;
@@ -54,6 +58,7 @@ class RunStudyProject implements ShouldBeUniqueUntilProcessing, ShouldQueue
     public function __construct(public int $projectId)
     {
         $this->timeout = config('study.run.turn_timeout');
+        $this->uniqueFor = config('study.run.park_seconds') + 3600;
         $this->onConnection(self::CONNECTION)->onQueue(self::CONNECTION);
     }
 
@@ -122,12 +127,21 @@ class RunStudyProject implements ShouldBeUniqueUntilProcessing, ShouldQueue
      */
     private function nextTurnDelay(TurnRunner $runner, PauseFlag $pause, CircuitBreaker $breaker, GiveUp $giveUp, Project $project): ?int
     {
-        $this->closeAbandonedTurns();
+        $closed = $this->closeAbandonedTurns();
         $health = RunHealth::of($this->projectId);
 
         // A turn that kills its worker or outlives the timeout every time would loop for ever.
-        if ($health->abandonedTooOften() && ! $pause->active()) {
-            return $this->giveUp($giveUp, $project, $health);
+        // Park only when this job closed rows: the parked job coming back closes none and runs the turn.
+        if (! $pause->active()) {
+            $verdict = $health->abandonedVerdict();
+
+            if ($verdict === RunVerdict::GiveUp) {
+                return $this->giveUp($giveUp, $project, $health);
+            }
+
+            if ($verdict === RunVerdict::Park && $closed > 0) {
+                return $this->park($project, $health);
+            }
         }
 
         try {
@@ -179,18 +193,37 @@ class RunStudyProject implements ShouldBeUniqueUntilProcessing, ShouldQueue
 
         // A run caught in an outage is a victim, not waste: never given up while paused,
         // which includes the breaker having tripped in this very turn.
-        if ($health->exhausted() && ! $pause->active()) {
-            return $this->giveUp($giveUp, $project, $health);
+        if (! $pause->active()) {
+            $verdict = $health->failedVerdict();
+
+            if ($verdict === RunVerdict::GiveUp) {
+                return $this->giveUp($giveUp, $project, $health);
+            }
+
+            // Decided once per failed turn: the next failure makes n = 11, so no state is kept.
+            if ($verdict === RunVerdict::Park) {
+                return $this->park($project, $health);
+            }
         }
 
         // A model failure says nothing about the next turn; an infrastructure one needs time.
         return $result->reason === JobStatus::Failed->value ? 0 : $health->backoffSeconds();
     }
 
+    /** @return int seconds until the successor: the run rests, then tries again */
+    private function park(Project $project, RunHealth $health): int
+    {
+        $seconds = config('study.run.park_seconds');
+        app(Notifier::class)->send(app(Alerts::class)->runParked($project, $health, $seconds), mail: false);
+
+        return $seconds;
+    }
+
     /** @return null no successor: the chain ends in failed_jobs, the tag keeps study:queue away */
     private function giveUp(GiveUp $giveUp, Project $project, RunHealth $health): null
     {
         $giveUp->mark($project);
+        app(Notifier::class)->send(app(Alerts::class)->runGivenUp($project, $health), mail: true);
         $this->fail(new RuntimeException("Run {$this->projectId} given up: {$health->failedInARow} failed and {$health->abandonedInARow} abandoned turns in a row."));
 
         return null;
@@ -201,9 +234,9 @@ class RunStudyProject implements ShouldBeUniqueUntilProcessing, ShouldQueue
      * The lock proves no turn of this run is alive, so the row is dead: close it as
      * interrupted, marked abandoned so RunHealth can give up a run that does it again and again.
      */
-    private function closeAbandonedTurns(): void
+    private function closeAbandonedTurns(): int
     {
-        JobLog::where('project_id', $this->projectId)
+        return JobLog::where('project_id', $this->projectId)
             ->where('status', JobStatus::Running)
             ->update(['status' => JobStatus::Interrupted, 'finished_at' => now(), 'error' => RunHealth::ABANDONED]);
     }

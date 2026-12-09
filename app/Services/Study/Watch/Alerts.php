@@ -2,8 +2,10 @@
 
 namespace App\Services\Study\Watch;
 
+use App\Models\Project;
 use App\Services\Study\Control\PauseSource;
 use App\Services\Study\Control\PauseState;
+use App\Services\Study\Control\RunHealth;
 use App\Services\Study\Progress\StatusText;
 use App\Services\Study\Progress\StudySnapshot;
 use Carbon\CarbonInterface;
@@ -42,6 +44,22 @@ class Alerts
     public function backupFailed(string $reason): Alert
     {
         return new Alert('backup_failed', AlertLevel::Crit, __('study.watch.backup_failed.title'), __('study.watch.backup_failed.body', ['reason' => $reason]));
+    }
+
+    public function runParked(Project $project, RunHealth $health, int $seconds): Alert
+    {
+        return new Alert('run_parked', AlertLevel::Info,
+            __('study.watch.run_parked.title', ['id' => $project->id, 'run' => $project->title]),
+            __('study.watch.run_parked.body', ['failed' => $health->failedInARow, 'abandoned' => $health->abandonedInARow, 'at' => now()->addSeconds($seconds)->format('H:i')]),
+            $project->id);
+    }
+
+    public function runGivenUp(Project $project, RunHealth $health): Alert
+    {
+        return new Alert('run_given_up', AlertLevel::Crit,
+            __('study.watch.run_given_up.title', ['id' => $project->id, 'run' => $project->title]),
+            __('study.watch.run_given_up.body', ['failed' => $health->failedInARow, 'abandoned' => $health->abandonedInARow]),
+            $project->id);
     }
 
     public function report(StudySnapshot $snapshot): Alert

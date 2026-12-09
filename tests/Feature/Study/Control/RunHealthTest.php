@@ -7,6 +7,7 @@ use App\Discussion\Values\JobStatus;
 use App\Models\JobLog;
 use App\Models\Project;
 use App\Services\Study\Control\RunHealth;
+use App\Services\Study\Control\RunVerdict;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -50,18 +51,52 @@ class RunHealthTest extends TestCase
         ];
     }
 
-    public function test_the_window_covers_the_largest_limit(): void
+    public function test_the_window_covers_the_largest_give_up_limit(): void
     {
-        config(['study.run.max_failed_in_a_row' => 2, 'study.run.max_abandoned_in_a_row' => 4]);
+        config(['study.run.max_failed_in_a_row' => 2, 'study.run.max_abandoned_in_a_row' => 4, 'study.run.max_parks' => 2]);
         $project = Project::factory()->create();
-        foreach (range(1, 6) as $ignored) {
+        foreach (range(1, 14) as $ignored) {
             $this->log($project, 'a');
         }
 
         $health = RunHealth::of($project->id);
 
-        $this->assertSame(4, $health->abandonedInARow);
-        $this->assertTrue($health->exhausted());
+        $this->assertSame(12, RunHealth::lookback());
+        $this->assertSame(12, $health->abandonedInARow);
+        $this->assertSame(RunVerdict::GiveUp, $health->abandonedVerdict());
+    }
+
+    #[DataProvider('verdicts')]
+    public function test_the_verdict_parks_at_every_multiple_and_gives_up_after_the_last_park(int $count, RunVerdict $verdict): void
+    {
+        config(['study.run.max_failed_in_a_row' => 3, 'study.run.max_abandoned_in_a_row' => 3, 'study.run.max_parks' => 2]);
+        $failing = Project::factory()->create();
+        $abandoned = Project::factory()->create();
+        foreach (range(1, $count) as $ignored) {
+            $this->log($failing, 'f');
+            $this->log($abandoned, 'a');
+        }
+
+        $this->assertSame($verdict, RunHealth::of($failing->id)->failedVerdict());
+        $this->assertSame($verdict, RunHealth::of($abandoned->id)->abandonedVerdict());
+    }
+
+    public static function verdicts(): array
+    {
+        return [
+            '1' => [1, RunVerdict::Continue], '2' => [2, RunVerdict::Continue],
+            '3 parks' => [3, RunVerdict::Park], '4' => [4, RunVerdict::Continue],
+            '6 parks' => [6, RunVerdict::Park], '8' => [8, RunVerdict::Continue],
+            '9 gives up' => [9, RunVerdict::GiveUp],
+        ];
+    }
+
+    public function test_no_rows_continue(): void
+    {
+        $project = Project::factory()->create();
+
+        $this->assertSame(RunVerdict::Continue, RunHealth::of($project->id)->failedVerdict());
+        $this->assertSame(RunVerdict::Continue, RunHealth::of($project->id)->abandonedVerdict());
     }
 
     #[DataProvider('backoffs')]
@@ -80,31 +115,16 @@ class RunHealthTest extends TestCase
         return ['none stalled' => [0, 60], 'one' => [1, 60], 'two' => [2, 120], 'four' => [4, 480], 'capped' => [6, 900]];
     }
 
-    public function test_a_run_is_exhausted_by_failed_or_abandoned_turns(): void
-    {
-        config(['study.run.max_failed_in_a_row' => 2, 'study.run.max_abandoned_in_a_row' => 2]);
-        $failing = Project::factory()->create();
-        $abandoned = Project::factory()->create();
-        $this->log($failing, 'f');
-        $this->log($failing, 'f');
-        $this->log($abandoned, 'a');
-
-        $this->assertTrue(RunHealth::of($failing->id)->exhausted());
-        $this->assertFalse(RunHealth::of($abandoned->id)->exhausted());
-
-        $this->log($abandoned, 'a');
-        $this->assertTrue(RunHealth::of($abandoned->id)->exhausted());
-    }
-
-    /** Infrastructure never gives a run up: transient interruptions and Jev outages, however many. */
-    public function test_interruptions_and_jev_outages_never_exhaust_a_run(): void
+    /** Infrastructure never parks or gives a run up: transient interruptions and Jev outages, however many. */
+    public function test_interruptions_and_jev_outages_never_park_or_give_up_a_run(): void
     {
         $project = Project::factory()->create();
         foreach (range(1, 30) as $turn) {
             $this->log($project, $turn % 2 === 0 ? 'i' : 'j');
         }
 
-        $this->assertFalse(RunHealth::of($project->id)->exhausted());
+        $this->assertSame(RunVerdict::Continue, RunHealth::of($project->id)->failedVerdict());
+        $this->assertSame(RunVerdict::Continue, RunHealth::of($project->id)->abandonedVerdict());
     }
 
     private function log(Project $project, string $kind): void

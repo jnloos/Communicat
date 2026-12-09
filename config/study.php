@@ -67,10 +67,17 @@ return [
         'turn_timeout' => $turnTimeout,
         // The per-run lock outlives the turn, so a killed worker's lock still expires before retry_after.
         'lock_seconds' => $turnTimeout + 60,
-        // From the preregistration: a run with this many failed turns in a row is replaced.
+        // Failed turns in a row after which a run is parked (waits park_seconds, then tries again). The
+        // preregistration says such a run is replaced; parking first is a documented deviation (docs/study.md).
         'max_failed_in_a_row' => 10,
         // Turns a dead worker or a timeout left running, closed by the next job: the turn itself kills the worker.
+        // Parks the run after this many in a row, like max_failed_in_a_row.
         'max_abandoned_in_a_row' => 3,
+        // How long a parked run waits before its next turn.
+        'park_seconds' => 3600,
+        // Parks per run before it is given up: at max_failed_in_a_row * (max_parks + 1) failed turns
+        // (max_abandoned_in_a_row * (max_parks + 1) abandoned ones) in a row.
+        'max_parks' => 2,
         // How long a job waits before it looks at the pause again.
         'pause_poll_seconds' => 60,
     ],

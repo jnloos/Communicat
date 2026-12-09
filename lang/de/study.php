@@ -101,6 +101,8 @@ return [
             'report' => 'Lagebericht',
             'discord_rejected' => 'Discord',
             'backup_failed' => 'Backup',
+            'run_parked' => 'Run geparkt',
+            'run_given_up' => 'Run aufgegeben',
             'manual' => 'Admin',
         ],
         'standstill' => [
@@ -120,6 +122,14 @@ return [
         'backup_failed' => [
             'title' => 'Backup fehlgeschlagen',
             'body' => ':reason',
+        ],
+        'run_parked' => [
+            'title' => 'Run :id (:run) geparkt',
+            'body' => ':failed fehlgeschlagene und :abandoned abgebrochene Turns in Folge. Weiter um :at.',
+        ],
+        'run_given_up' => [
+            'title' => 'Run :id (:run) aufgegeben',
+            'body' => ':failed fehlgeschlagene und :abandoned abgebrochene Turns in Folge. Als superseded markiert.',
         ],
         'report' => 'Lagebericht',
         'discord_rejected' => 'Discord abgelehnt (:status)',

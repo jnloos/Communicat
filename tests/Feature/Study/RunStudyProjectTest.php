@@ -16,6 +16,7 @@ use App\Jobs\RunStudyProject;
 use App\Models\Expert;
 use App\Models\JobLog;
 use App\Models\Project;
+use App\Models\StudyEvent;
 use App\Services\Study\Control\BreakerStreak;
 use App\Services\Study\Control\GiveUp;
 use App\Services\Study\Control\PauseFlag;
@@ -28,6 +29,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Laravel\Ai\Exceptions\ProviderConnectionException;
 use PDOException;
@@ -141,16 +143,89 @@ class RunStudyProjectTest extends TestCase
         $this->assertSuccessorAfter(0);
     }
 
-    public function test_failed_turns_up_to_the_limit_give_up_the_run(): void
+    #[DataProvider('failureStreaks')]
+    public function test_failed_turns_park_every_tenth_and_give_up_at_thirty(int $failedBefore, ?int $delay): void
     {
-        $this->pastTurns(9, JobStatus::Failed);
+        $this->pastTurns($failedBefore, JobStatus::Failed);
         FakeAgents::fails(SpeakAgent::class, new RuntimeException('unreadable'));
 
         $job = $this->handle();
 
-        $job->assertFailed();
-        $this->assertTrue(app(GiveUp::class)->isMarked($this->project));
-        Queue::assertNothingPushed();
+        if ($delay === null) {
+            $job->assertFailed();
+            $this->assertTrue(app(GiveUp::class)->isMarked($this->project));
+            Queue::assertNothingPushed();
+            $this->assertSame(1, StudyEvent::where('kind', 'run_given_up')->where('project_id', $this->project->id)->count());
+            $this->assertSame(0, StudyEvent::where('kind', 'run_parked')->count());
+
+            return;
+        }
+
+        $job->assertNotFailed();
+        $this->assertFalse(app(GiveUp::class)->isMarked($this->project));
+        $this->assertSuccessorAfter($delay);
+        $this->assertSame($delay === 3600 ? 1 : 0, StudyEvent::where('kind', 'run_parked')->where('project_id', $this->project->id)->count());
+    }
+
+    /** The failed turn itself counts: 9 before makes the 10th. */
+    public static function failureStreaks(): array
+    {
+        return ['9th' => [8, 0], '10th parks' => [9, 3600], '11th' => [10, 0], '20th parks' => [19, 3600], '29th' => [28, 0], '30th gives up' => [29, null]];
+    }
+
+    public function test_a_park_is_announced_as_info_without_mail_and_a_give_up_as_crit_with_mail(): void
+    {
+        config(['study.alerts.mail' => 'me@example.test']);
+
+        $this->pastTurns(9, JobStatus::Failed);
+        FakeAgents::fails(SpeakAgent::class, new RuntimeException('unreadable'));
+        $this->handle();
+
+        $this->assertSame('info', StudyEvent::where('kind', 'run_parked')->sole()->level);
+        $this->assertCount(0, Mail::mailer()->getSymfonyTransport()->messages()->all());
+
+        $this->pastTurns(19, JobStatus::Failed);
+        $this->handle();
+
+        $this->assertSame('crit', StudyEvent::where('kind', 'run_given_up')->sole()->level);
+        $this->assertCount(1, Mail::mailer()->getSymfonyTransport()->messages()->all());
+    }
+
+    /** The pause starts inside the turn (a breaker trip on a dead key), the only way to reach the delay while paused. */
+    #[DataProvider('pausedStreaks')]
+    public function test_a_study_paused_by_the_turn_neither_parks_nor_gives_up(int $failedBefore): void
+    {
+        $this->pastTurns($failedBefore, JobStatus::Failed);
+        FakeAgents::fails(SpeakAgent::class, new RuntimeException('HTTP request returned status code 401: invalid key'));
+
+        $job = $this->handle();
+
+        $job->assertNotFailed();
+        $this->assertTrue(app(PauseFlag::class)->active());
+        $this->assertFalse(app(GiveUp::class)->isMarked($this->project));
+        $this->assertSame(0, StudyEvent::whereIn('kind', ['run_parked', 'run_given_up'])->count());
+        $this->assertSuccessorAfter(0);
+    }
+
+    public static function pausedStreaks(): array
+    {
+        return ['10th' => [9], '30th' => [29]];
+    }
+
+    public function test_a_parked_run_that_fails_again_carries_on_at_once(): void
+    {
+        $this->pastTurns(10, JobStatus::Failed);
+        FakeAgents::fails(SpeakAgent::class, new RuntimeException('unreadable'));
+
+        $this->handle();
+
+        $this->assertSuccessorAfter(0);
+        $this->assertSame(0, StudyEvent::count());
+    }
+
+    public function test_the_unique_lock_outlives_a_park(): void
+    {
+        $this->assertSame(config('study.run.park_seconds') + 3600, (new RunStudyProject($this->project->id))->uniqueFor);
     }
 
     /** The counting rule: a turn that spoke and then failed in Summarize is spoken. */
@@ -238,17 +313,46 @@ class RunStudyProjectTest extends TestCase
     }
 
     /** A turn that kills its worker or times out every time would otherwise loop for ever. */
-    public function test_abandoned_turns_up_to_the_limit_give_up_the_run_before_another_turn(): void
+    public function test_a_third_abandoned_turn_parks_the_run_without_a_turn(): void
     {
         $this->abandonedTurns(2);
         $this->runningTurn();
 
         $job = $this->handle();
 
+        $job->assertNotFailed();
+        $this->assertFalse(app(GiveUp::class)->isMarked($this->project));
+        $this->assertSame(0, JobLog::whereNotNull('words')->count());
+        $this->assertSame(3, JobLog::count());
+        $this->assertSuccessorAfter(3600);
+        $this->assertSame(1, StudyEvent::where('kind', 'run_parked')->where('project_id', $this->project->id)->count());
+    }
+
+    /** Nothing new is closed when the parked job comes back, so it runs the turn instead of parking again. */
+    public function test_a_returning_parked_job_runs_the_turn(): void
+    {
+        $this->abandonedTurns(3);
+
+        $job = $this->handle();
+
+        $job->assertNotFailed();
+        $this->assertSame(1, JobLog::whereNotNull('words')->count());
+        $this->assertSuccessorAfter(0);
+        $this->assertSame(0, StudyEvent::count());
+    }
+
+    public function test_a_ninth_abandoned_turn_gives_up_the_run_before_another_turn(): void
+    {
+        $this->abandonedTurns(8);
+        $this->runningTurn();
+
+        $job = $this->handle();
+
         $job->assertFailed();
         $this->assertTrue(app(GiveUp::class)->isMarked($this->project));
-        $this->assertSame(3, JobLog::count());
+        $this->assertSame(9, JobLog::count());
         Queue::assertNothingPushed();
+        $this->assertSame(1, StudyEvent::where('kind', 'run_given_up')->where('project_id', $this->project->id)->count());
     }
 
     public function test_abandoned_turns_below_the_limit_carry_on(): void
@@ -261,6 +365,17 @@ class RunStudyProjectTest extends TestCase
         $job->assertNotFailed();
         $this->assertFalse(app(GiveUp::class)->isMarked($this->project));
         $this->assertSame(1, JobLog::whereNotNull('words')->count());
+    }
+
+    public function test_a_paused_study_does_not_park_abandoned_turns(): void
+    {
+        $this->abandonedTurns(2);
+        $this->runningTurn();
+        app(PauseFlag::class)->pause('test', 'manual', PauseSource::Manual);
+
+        $this->handle()->assertReleased(60);
+
+        $this->assertSame(0, StudyEvent::count());
     }
 
     /** Infrastructure never gives a run up, however long it is down. */

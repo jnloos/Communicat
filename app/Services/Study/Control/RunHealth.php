@@ -44,21 +44,31 @@ final readonly class RunHealth
     /** How many rows are read: enough for the largest give-up limit, or that chain could never reach it. */
     public static function lookback(): int
     {
-        return max(config('study.run.max_failed_in_a_row'), config('study.run.max_abandoned_in_a_row'));
+        return max(config('study.run.max_failed_in_a_row'), config('study.run.max_abandoned_in_a_row')) * (config('study.run.max_parks') + 1);
     }
 
     /**
-     * No later turn is expected to get further: the run is given up (unless the study is paused).
      * Only model failures and dead turns count; an infrastructure interruption or a Jev outage never does.
+     * The caller never acts on Park or GiveUp while the study is paused.
      */
-    public function exhausted(): bool
+    public function failedVerdict(): RunVerdict
     {
-        return $this->failedInARow >= config('study.run.max_failed_in_a_row') || $this->abandonedTooOften();
+        return self::verdict($this->failedInARow, config('study.run.max_failed_in_a_row'));
     }
 
-    public function abandonedTooOften(): bool
+    public function abandonedVerdict(): RunVerdict
     {
-        return $this->abandonedInARow >= config('study.run.max_abandoned_in_a_row');
+        return self::verdict($this->abandonedInARow, config('study.run.max_abandoned_in_a_row'));
+    }
+
+    /** Park at every multiple of the limit, give up once the last park is used. */
+    private static function verdict(int $inARow, int $limit): RunVerdict
+    {
+        return match (true) {
+            $inARow >= $limit * (config('study.run.max_parks') + 1) => RunVerdict::GiveUp,
+            $inARow > 0 && $inARow % $limit === 0 => RunVerdict::Park,
+            default => RunVerdict::Continue,
+        };
     }
 
     /** 60 s doubling per stalled turn, at most 15 minutes. */

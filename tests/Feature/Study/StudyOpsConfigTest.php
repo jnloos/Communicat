@@ -63,7 +63,8 @@ class StudyOpsConfigTest extends TestCase
 
     public function test_run_health_reads_far_enough_for_every_give_up_limit(): void
     {
-        $this->assertGreaterThanOrEqual(config('study.run.max_failed_in_a_row'), RunHealth::lookback());
-        $this->assertGreaterThanOrEqual(config('study.run.max_abandoned_in_a_row'), RunHealth::lookback());
+        $parks = config('study.run.max_parks') + 1;
+        $this->assertGreaterThanOrEqual(config('study.run.max_failed_in_a_row') * $parks, RunHealth::lookback());
+        $this->assertGreaterThanOrEqual(config('study.run.max_abandoned_in_a_row') * $parks, RunHealth::lookback());
     }
 }

@@ -77,12 +77,24 @@ holding a seat token, and the name stays in the visible contribution.
 project until it starts, so `study:queue` may run twice. Delays: 0 after a spoken
 or failed turn, `60 s · 2^(n−1)` up to 900 s after `n` silent turns in a row
 (interrupted, `jev_outage`). `Control/RunHealth` reads those chains from
-`job_logs` (spoken = `words` not null). A run is given up after 10 failed turns in
-a row (no words, status failed) or 3 abandoned turns in a row (a dead worker or a
-timeout: the next job closes the leftover `running` row with `RunHealth::ABANDONED`
-and checks this before the next turn): project tag `superseded: true` plus a
-`failed_jobs` row; a replacement is the planner's job. **Never while the study is
-paused.** Infrastructure interruptions and `jev_outage` never give a run up; silent
+`job_logs` (spoken = `words` not null). A run with 10 failed turns in a row (no
+words, status failed) is **parked**: its successor waits `study.run.park_seconds`
+(1 h), then it tries again; the next failure (the 11th) carries on at once, the
+20th parks again, and at 30 (`max_failed_in_a_row * (max_parks + 1)`) it is given up.
+Abandoned turns (a dead worker or a timeout: the next job closes the leftover
+`running` row with `RunHealth::ABANDONED` and checks this before the next turn)
+park the run at 3 and 6 in a row and give it up at 9; it parks only when that job
+closed rows, so the job coming back from the park runs its turn. Giving up sets the
+project tag `superseded: true` plus a
+`failed_jobs` row; a replacement is the planner's job. **Neither parking nor giving up
+happens while the study is paused.** Every park and give-up writes a `study_events`
+row (`run_parked` info, `run_given_up` crit with mail) carrying `project_id`, so the
+export can count parks per run. The job's unique lock lasts `park_seconds + 3600`, and
+`study:queue` skips any run that already has a job row, delayed ones included.
+
+**Deviation from the preregistration:** it says "10 failed turns in a row → replaced";
+the run is now parked twice first and replaced only at 30 (abandoned: 9). State this
+in the thesis. Infrastructure interruptions and `jev_outage` never give a run up; silent
 turns only set the backoff. A deleted project ends the chain quietly. A transient
 exception outside the turn retries with backoff 10/60/300 s; a bug (any other
 exception) fails the job and ends the chain; `study:queue` restores it and prints

@@ -14,5 +14,5 @@ class StudyEvent extends Model
 {
     const UPDATED_AT = null;
 
-    protected $fillable = ['kind', 'level', 'message'];
+    protected $fillable = ['kind', 'level', 'message', 'project_id'];
 }

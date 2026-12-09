@@ -23,7 +23,7 @@ class Notifier
 
     public function send(Alert $alert, bool $mail): void
     {
-        $this->recordEvent($alert->kind, $alert->level, $alert->kind === self::REPORT ? '' : $alert->text());
+        $this->recordEvent($alert->kind, $alert->level, $alert->kind === self::REPORT ? '' : $alert->text(), $alert->projectId);
 
         if ($this->discord->configured()) {
             $this->attempt('discord', fn () => $this->discord->post("**{$alert->title}**".($alert->body === '' ? '' : "\n{$alert->body}")));
@@ -49,8 +49,8 @@ class Notifier
         }
     }
 
-    private function recordEvent(string $kind, AlertLevel $level, string $message): void
+    private function recordEvent(string $kind, AlertLevel $level, string $message, ?int $projectId = null): void
     {
-        $this->attempt('event', fn () => StudyEvent::create(['kind' => $kind, 'level' => $level->value, 'message' => $message]));
+        $this->attempt('event', fn () => StudyEvent::create(['kind' => $kind, 'level' => $level->value, 'message' => $message, 'project_id' => $projectId]));
     }
 }

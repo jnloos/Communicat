@@ -83,14 +83,15 @@ class QueueStudyRuns extends Command
     /** @param  array<int, true>  $pending  runs with a job row */
     private function queue(int $projectId, array $pending): bool
     {
+        // A parked run waits as a delayed row, longer than a unique lock may live.
+        if (isset($pending[$projectId])) {
+            return false;
+        }
+
         $job = new RunStudyProject($projectId);
         $lock = new UniqueLock(app(Cache::class));
 
         if (! $lock->acquire($job)) {
-            if (isset($pending[$projectId])) {
-                return false;
-            }
-
             $this->warn("Run {$projectId}: released a stale unique lock (no job row).");
             $lock->release($job);
 
