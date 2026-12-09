@@ -174,16 +174,34 @@ and `JobStatus::Interrupted`.
 
 ## Backup
 
-`study:backup` runs hourly on the scheduler (while `STUDY_MODULE` is on) and works for the sqlite
-connection only. It copies the database with `VACUUM INTO` (one consistent snapshot while workers write)
-to `STUDY_BACKUP_PATH` (default `storage/app/study/backups/study-<date>-<time>.sqlite`), then opens the
-copy on its own, runs `PRAGMA integrity_check` and checks that `projects`, `messages` and `job_logs` have
-at least the rows the source had before the copy. A failing copy is deleted and raises a `backup_failed`
-alert (dashboard, Discord, mail); a good one is silent, and only the newest `STUDY_BACKUP_KEEP` (48)
-`study-*.sqlite` files stay. The last success is in the cache key `study.backup.last`.
+`study:backup` runs hourly on the scheduler (while `STUDY_MODULE` is on). The default connection decides
+what it does; other drivers are refused. Files go to `STUDY_BACKUP_PATH` (default
+`storage/app/study/backups`); only the newest `STUDY_BACKUP_KEEP` (48) `study-*.sqlite` and
+`study-*.sql.gz` files stay (no other file is touched). A failing backup is deleted and raises a
+`backup_failed` alert (dashboard, Discord, mail); a good one is silent. The last success is in the cache
+key `study.backup.last`.
 
-**Restore:** stop all workers and the web app, copy the chosen file over `database/study.sqlite`
+**sqlite:** `VACUUM INTO` (one consistent snapshot while workers write) to
+`study-<date>-<time>.sqlite`, then the copy is opened on its own, `PRAGMA integrity_check` runs and
+`projects`, `messages` and `job_logs` must have at least the rows the source had before the copy.
+
+**mysql / mariadb:** `mysqldump --single-transaction --quick --routines --no-tablespaces --hex-blob`
+(binary: `STUDY_BACKUP_MYSQLDUMP`, default `mysqldump`), streamed into `study-<date>-<time>.sql.gz`. The
+password goes to mysqldump in `MYSQL_PWD`, never on the command line. The check does not restore the dump
+(the DB user may not create a database): it reads the gzip file to its end, requires mysqldump's final
+`-- Dump completed` line and a `CREATE TABLE` for `projects`, `messages` and `job_logs` (each if the
+table exists). That proves the dump is **complete, not that it restores.** Test a restore by hand now and
+then, on another machine:
+
+```
+gunzip -c study-<date>-<time>.sql.gz | mysql -u <user> -p <scratch_db>
+```
+
+**Restore (sqlite):** stop all workers and the web app, copy the chosen file over `database/study.sqlite`
 (remove a leftover `study.sqlite-wal`/`-shm` next to it), start again.
+
+**Restore (mysql):** stop all workers and the web app, then
+`gunzip -c <file> | mysql -u <user> -p <db>` (the dump drops and recreates each table), start again.
 
 **Off-host copy:** the backups sit on the same VM and do not survive losing it. Ship the folder
 elsewhere too, for example a cron job running `rclone copy storage/app/study/backups remote:study-backups`.
