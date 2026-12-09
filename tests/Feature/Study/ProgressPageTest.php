@@ -106,9 +106,11 @@ class ProgressPageTest extends TestCase
         $this->asAdmin();
         $focus = $this->value('focus profile', 'S+G+E+');
         $duo = $this->value('duo profile', 'S+G+E+');
-        $place = fn (Project $project) => tap($project, function (Project $project) {
-            $project->setTag($this->categories['scenario'], $this->value('scenario', '1'));
-            $project->setTag($this->categories['block'], $this->value('block', '1'));
+        $scenario = $this->value('scenario', '1');
+        $block = $this->value('block', '1');
+        $place = fn (Project $project) => tap($project, function (Project $project) use ($scenario, $block) {
+            $project->setTag($this->categories['scenario'], $scenario);
+            $project->setTag($this->categories['block'], $block);
         });
 
         app(GiveUp::class)->mark($place($this->cell('ScorePipeline', $focus, $duo, spoken: 1)));
