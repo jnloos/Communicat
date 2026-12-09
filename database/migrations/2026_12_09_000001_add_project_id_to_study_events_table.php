@@ -19,6 +19,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('study_events', function (Blueprint $table) {
+            $table->dropIndex(['project_id']);
             $table->dropColumn('project_id');
         });
     }
