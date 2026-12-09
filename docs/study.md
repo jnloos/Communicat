@@ -187,7 +187,7 @@ classes. `StudySnapshot` is the one source; the standstill rule exists once, in
 `array`). Alert states live in the cache (`study.alert.*`): send on start, remind after
 `STUDY_ALERT_REPEAT_MINUTES` (180), one all clear; `wave_finished` once, no reminder. A
 pause suppresses the standstill alert (the pause is the cause), and so does the
-`study.stale_after_minutes` after the last watch that saw it (the last turn predates the pause). Reports
+`study.stale_after_minutes` (20, above the longest 15 min backoff) after the last watch that saw it (the last turn predates the pause). Runs that are all parked (job row more than 960 s ahead, `QueuedRuns::parked()`) wait by design and make no standstill. Reports
 (`STUDY_REPORT_EVERY_HOURS`, 6, 0 = off) go to Discord only, as a text-less `report`
 row in `study_events`. A failing channel is logged and stops neither the other nor the
 checks; the ping to `STUDY_HEALTHCHECK_URL` comes last and only when the checks did not
@@ -195,6 +195,17 @@ throw (healthchecks.io: period 1 min, grace 10 min). The worker signal
 (`study.worker.seen`, cache) is written from the queue loop for the `study` queue, at
 most every 15 s per process, **one shared signal**: it shows that some worker lives, not
 how many.
+
+The report and `/study` also show operations figures, never shares: the current turn (the up
+to 10 started runs with the latest `job_logs` row, spoken/budget), input/output tokens over
+the study's runs (sum over `prompt_logs`) and, only when `STUDY_COST_PRICES` is set (JSON,
+`{"model-id":{"input":1.25,"output":10}}`, price per 1M tokens), an estimated cost (marked
+"at least" when a model has no price; reasoning tokens are not added). Free disk space of the
+storage disk and the database size (sqlite: file size; mysql: `data_length + index_length` of
+the schema) are shown with the last backup (`study.backup.last`). Two more alerts, both by
+mail: `disk_low` (Crit) below `STUDY_MIN_FREE_GB` (2) and `backup_stale` (Warn) when the last
+successful backup is older than `STUDY_BACKUP_MAX_AGE_HOURS` (3) while the module is on and
+runs remain; with no backup recorded yet it counts as stale.
 
 **Discord without a bot.** Alerts and reports only need a channel webhook (channel settings,
 Integrations, Webhooks): put its URL in `DISCORD_WEBHOOK_URL` in the server's `.env`. The URL is

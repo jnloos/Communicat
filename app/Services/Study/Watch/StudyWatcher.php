@@ -25,6 +25,9 @@ class StudyWatcher
         $this->book->sync('paused', $snapshot->pause !== null, fn () => $this->alerts->paused($snapshot->pause));
         $this->book->sync('wave_finished', $snapshot->finished(), fn () => $this->alerts->waveFinished($snapshot), once: true);
 
+        $this->book->sync('disk_low', $snapshot->diskLow(), fn () => $this->alerts->diskLow($snapshot));
+        $this->book->sync('backup_stale', config('study.enabled') && $snapshot->backupStale(), fn () => $this->alerts->backupStale($snapshot));
+
         $this->reportWhenDue($snapshot);
     }
 

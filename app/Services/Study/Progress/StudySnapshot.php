@@ -28,6 +28,10 @@ final readonly class StudySnapshot
         public ?CarbonImmutable $workerSeenAt,
         public Collection $recentEvents,
         public ?int $wave = null,
+        public ?int $freeBytes = null,
+        public ?int $dbBytes = null,
+        /** @var array{at: int, path: string, bytes: int}|null StudyBackup's last successful copy */
+        public ?array $backup = null,
     ) {}
 
     public static function read(?int $wave = null): self
@@ -40,6 +44,9 @@ final readonly class StudySnapshot
             $seen === null ? null : CarbonImmutable::createFromTimestamp($seen),
             StudyEvent::orderByDesc('id')->limit(self::EVENTS_SHOWN)->get(),
             $wave,
+            app(HostSize::class)->freeBytes(),
+            app(HostSize::class)->dbBytes(),
+            Cache::get('study.backup.last'),
         );
     }
 
@@ -64,6 +71,18 @@ final readonly class StudySnapshot
         $totals = $this->progress['totals'] ?? ['total' => 0, 'done' => 0];
 
         return $totals['total'] > 0 && $totals['done'] === $totals['total'];
+    }
+
+    public function diskLow(): bool
+    {
+        return $this->freeBytes !== null && $this->freeBytes < config('study.watch.min_free_gb') * 1024 ** 3;
+    }
+
+    /** No successful backup for too long while runs remain (none recorded counts as too long). */
+    public function backupStale(): bool
+    {
+        return $this->remaining() > 0
+            && ($this->backup === null || now()->timestamp - $this->backup['at'] > config('study.watch.backup_max_age_hours') * 3600);
     }
 
     /** No signal from a study worker for as long as a turn may stay missing, while runs are open. */

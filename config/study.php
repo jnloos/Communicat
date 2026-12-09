@@ -34,13 +34,22 @@ return [
     ],
 
     // No finished turn for this long while runs are open: the page warns that the workers stand still.
-    'stale_after_minutes' => 10,
+    // Above the longest backoff of a stuck run (15 min, RunHealth), or one backoff alone would alarm.
+    'stale_after_minutes' => 20,
+
+    // Price per 1M tokens by model id, for the cost estimate: STUDY_COST_PRICES as JSON, e.g.
+    // {"gpt-5":{"input":1.25,"output":10}}. Unset = no cost shown. Runs on a model without a price count as partial.
+    'cost' => json_decode((string) env('STUDY_COST_PRICES'), true) ?: null,
 
     // Monitoring (study:watch, every minute). Reports are Discord only; alerts also go by mail.
     'watch' => [
         'repeat_alert_minutes' => (int) env('STUDY_ALERT_REPEAT_MINUTES', 180),
         // 0 = no report
         'report_every_hours' => (float) env('STUDY_REPORT_EVERY_HOURS', 6),
+        // Alert (disk_low) when the storage disk has less free space than this.
+        'min_free_gb' => (float) env('STUDY_MIN_FREE_GB', 2),
+        // Alert (backup_stale) when the last successful backup is older than this while runs remain.
+        'backup_max_age_hours' => (float) env('STUDY_BACKUP_MAX_AGE_HOURS', 3),
     ],
 
     // study:backup (hourly): where the copies (sqlite file or mysql .sql.gz) go and how many of the newest stay.

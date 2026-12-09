@@ -30,10 +30,27 @@ final class QueuedRuns
      */
     public function active(): array
     {
-        // A backoff (at most 15 min, RunHealth) still counts as active; only a park waits longer.
-        $horizon = now()->addSeconds(900 + 60)->timestamp;
+        $horizon = $this->horizon();
 
         return $this->read(fn ($rows) => $rows->where(fn ($row) => $row->where('available_at', '<=', $horizon)->orWhereNotNull('reserved_at')));
+    }
+
+    /**
+     * Runs that wait as a delayed row beyond any backoff: the complement of active().
+     *
+     * @return array<int, true> project id => true
+     */
+    public function parked(): array
+    {
+        $horizon = $this->horizon();
+
+        return $this->read(fn ($rows) => $rows->where('available_at', '>', $horizon)->whereNull('reserved_at'));
+    }
+
+    /** A backoff (at most 15 min, RunHealth) still counts as active; only a park waits longer. */
+    private function horizon(): int
+    {
+        return now()->addSeconds(900 + 60)->timestamp;
     }
 
     /** @param  callable(\Illuminate\Database\Query\Builder): \Illuminate\Database\Query\Builder  $filter */

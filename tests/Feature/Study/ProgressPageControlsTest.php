@@ -147,7 +147,7 @@ class ProgressPageControlsTest extends TestCase
 
         Livewire::test(ProgressPage::class)->assertSee('data-worker-signal', false)->assertDontSee('data-worker-stale', false);
 
-        Cache::put('study.worker.seen', now()->subMinutes(11)->timestamp);
+        Cache::put('study.worker.seen', now()->subMinutes(21)->timestamp);
 
         Livewire::test(ProgressPage::class)->assertSee('data-worker-stale', false);
     }

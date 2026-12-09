@@ -86,6 +86,27 @@
             </flux:card>
         </div>
 
+        <div class="mt-3 grid gap-3 sm:grid-cols-2">
+            <flux:card size="sm" data-current-runs>
+                <flux:text size="sm">{{ __('study.progress.current_runs') }}</flux:text>
+                @forelse ($report['current'] as $run)
+                    <div class="text-sm tabular-nums">{{ __('study.progress.current_run', ['id' => $run['id'], 'pipeline' => __("pipelines.{$run['pipeline']}"), 'spoken' => $run['spoken'], 'budget' => $run['budget']]) }}</div>
+                @empty
+                    <flux:text class="mt-1">{{ __('study.progress.none') }}</flux:text>
+                @endforelse
+            </flux:card>
+            <flux:card size="sm" data-tokens>
+                <flux:text size="sm">{{ __('study.progress.tokens') }}</flux:text>
+                <flux:heading size="lg" class="tabular-nums">{{ __('study.progress.tokens_value', ['in' => \App\Services\Study\Progress\StatusText::millions($report['tokens']['in']), 'out' => \App\Services\Study\Progress\StatusText::millions($report['tokens']['out'])]) }}</flux:heading>
+                @if ($report['tokens']['cost'] !== null)
+                    <flux:text size="sm" data-cost>
+                        {{ __('study.progress.cost') }}: ${{ number_format($report['tokens']['cost'], 2, '.', '') }}
+                        @if ($report['tokens']['costPartial']) ({{ __('study.progress.cost_partial') }}) @endif
+                    </flux:text>
+                @endif
+            </flux:card>
+        </div>
+
         @if ($report['grids'] !== [])
             <ul class="mt-6 flex flex-wrap gap-x-4 gap-y-1 text-sm text-zinc-500 dark:text-zinc-400" aria-label="{{ __('study.progress.legend_label') }}">
                 @foreach ($states as $state => $classes)
@@ -151,6 +172,23 @@
             </flux:card>
         </div>
     @endif
+
+    <div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3" data-host>
+        <flux:card size="sm" data-disk>
+            <flux:text size="sm">{{ __('study.progress.disk_free') }}</flux:text>
+            <flux:heading size="lg" class="tabular-nums {{ $snapshot->diskLow() ? 'text-red-600 dark:text-red-400' : '' }}">{{ $snapshot->freeBytes === null ? '–' : \App\Services\Study\Progress\HostSize::human($snapshot->freeBytes) }}</flux:heading>
+        </flux:card>
+        <flux:card size="sm" data-db>
+            <flux:text size="sm">{{ __('study.progress.db_size') }}</flux:text>
+            <flux:heading size="lg" class="tabular-nums">{{ $snapshot->dbBytes === null ? '–' : \App\Services\Study\Progress\HostSize::human($snapshot->dbBytes) }}</flux:heading>
+        </flux:card>
+        <flux:card size="sm" data-backup>
+            <flux:text size="sm">{{ __('study.progress.backup') }}</flux:text>
+            <flux:heading size="lg">
+                {{ $snapshot->backup === null ? '–' : __('study.progress.backup_value', ['ago' => \Illuminate\Support\Carbon::createFromTimestamp($snapshot->backup['at'])->diffForHumans(), 'size' => \App\Services\Study\Progress\HostSize::human($snapshot->backup['bytes'])]) }}
+            </flux:heading>
+        </flux:card>
+    </div>
 
     <flux:card class="mt-6" data-events>
         <flux:heading>{{ __('study.progress.events') }}</flux:heading>

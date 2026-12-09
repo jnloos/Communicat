@@ -88,6 +88,16 @@ return [
         'worker_signal' => 'Worker-Signal :ago',
         'events' => 'Letzte Meldungen',
         'none' => 'Keine.',
+        'current_runs' => 'Aktueller Turn',
+        'current_run' => 'Run #:id · :pipeline · :spoken/:budget Turns',
+        'tokens' => 'Tokens',
+        'tokens_value' => ':in ein / :out aus',
+        'cost' => 'Geschätzte Kosten',
+        'cost_partial' => 'mindestens: für einige Modelle fehlt der Preis',
+        'disk_free' => 'Freier Speicherplatz',
+        'db_size' => 'Datenbankgröße',
+        'backup' => 'Letztes Backup',
+        'backup_value' => ':ago · :size',
     ],
 
     'watch' => [
@@ -101,6 +111,8 @@ return [
             'report' => 'Lagebericht',
             'discord_rejected' => 'Discord',
             'backup_failed' => 'Backup',
+            'disk_low' => 'Speicherplatz',
+            'backup_stale' => 'Backup-Alter',
             'run_parked' => 'Run geparkt',
             'run_given_up' => 'Run aufgegeben',
             'manual' => 'Admin',
@@ -122,6 +134,14 @@ return [
         'backup_failed' => [
             'title' => 'Backup fehlgeschlagen',
             'body' => ':reason',
+        ],
+        'disk_low' => [
+            'title' => 'Speicherplatz knapp: :free frei',
+            'body' => 'Unter der Grenze von :min GB. Platz schaffen, bevor die Datenbank oder ein Backup scheitert.',
+        ],
+        'backup_stale' => [
+            'title' => 'Seit :ago kein erfolgreiches Backup',
+            'body' => 'Grenze :hours h. Das stündliche study:backup und die backup_failed-Alarme prüfen.',
         ],
         'run_parked' => [
             'title' => 'Run :id (:run) geparkt',
@@ -146,6 +166,10 @@ return [
             'pace' => ':turns Turns/h · Restzeit ≈ :hours h · letzter Turn :last · Worker-Signal :worker · :queued Jobs in der Queue',
             'disruptions' => 'Störungen (letzte Stunde)',
             'given_up' => 'Aufgegeben',
+            'current' => 'Aktueller Turn (Runs)',
+            'tokens' => 'Tokens: :in ein / :out aus',
+            'cost' => 'Kosten ≈ :cost',
+            'host' => 'Platte :free frei · Datenbank :db · letztes Backup :backup',
         ],
         'manual_paused' => 'Pausiert von :user',
         'manual_resumed' => 'Fortgesetzt von :user',

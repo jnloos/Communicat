@@ -12,6 +12,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Tests\Feature\Study\BuildsStudyCells;
@@ -30,7 +31,7 @@ class StudyWatcherTest extends TestCase
 
         Http::preventStrayRequests();
         Http::fake(['discord.com/*' => Http::response([], 200)]);
-        config(['study.discord.token' => 't', 'study.discord.channel_id' => 'c', 'study.alerts.mail' => 'me@example.test', 'study.watch.report_every_hours' => 0]);
+        config(['study.discord.token' => 't', 'study.discord.channel_id' => 'c', 'study.alerts.mail' => 'me@example.test', 'study.watch.report_every_hours' => 0, 'study.watch.min_free_gb' => 0]);
         $this->travelTo('2026-11-16 10:00:00');
     }
 
@@ -178,6 +179,85 @@ class StudyWatcherTest extends TestCase
         $this->watch();
 
         $this->assertSame(0, StudyEvent::where('kind', 'report')->count());
+    }
+
+    public function test_disk_low_is_raised_once_by_mail_and_cleared_when_space_returns(): void
+    {
+        $this->cell(spoken: 1);
+        config(['study.watch.min_free_gb' => 1_000_000_000]);
+
+        $this->watch();
+        $this->watch();
+
+        $this->assertSame(['crit'], StudyEvent::where('kind', 'disk_low')->pluck('level')->all());
+        $this->assertCount(1, $this->sentMails());
+
+        config(['study.watch.min_free_gb' => 0]);
+        $this->watch();
+
+        $this->assertSame(['crit', 'ok'], StudyEvent::where('kind', 'disk_low')->orderBy('id')->pluck('level')->all());
+    }
+
+    public function test_backup_stale_is_raised_for_an_old_backup_and_cleared_by_a_new_one(): void
+    {
+        config(['study.enabled' => true]);
+        $this->cell(spoken: 1);
+        Cache::forever('study.backup.last', ['at' => now()->subHours(4)->timestamp, 'path' => '/x', 'bytes' => 1]);
+
+        $this->watch();
+        $this->watch();
+
+        $this->assertSame(['warn'], StudyEvent::where('kind', 'backup_stale')->pluck('level')->all());
+
+        Cache::forever('study.backup.last', ['at' => now()->timestamp, 'path' => '/x', 'bytes' => 1]);
+        $this->watch();
+
+        $this->assertSame(['warn', 'ok'], StudyEvent::where('kind', 'backup_stale')->orderBy('id')->pluck('level')->all());
+    }
+
+    public function test_a_backup_within_the_age_limit_is_fine_and_so_is_a_stale_one_when_the_module_is_off_or_nothing_remains(): void
+    {
+        config(['study.enabled' => true]);
+        $this->cell(spoken: 1);
+        Cache::forever('study.backup.last', ['at' => now()->subHours(2)->timestamp, 'path' => '/x', 'bytes' => 1]);
+        $this->watch();
+
+        Cache::forever('study.backup.last', ['at' => now()->subHours(5)->timestamp, 'path' => '/x', 'bytes' => 1]);
+        config(['study.enabled' => false]);
+        $this->watch();
+
+        config(['study.enabled' => true]);
+        Project::query()->update(['turn_budget' => 1]);
+        $this->watch();
+
+        $this->assertSame(0, StudyEvent::where('kind', 'backup_stale')->count());
+    }
+
+    public function test_all_runs_parked_raise_no_standstill(): void
+    {
+        $project = $this->cell();
+        DB::table('jobs')->insert([
+            'queue' => 'study', 'attempts' => 0, 'reserved_at' => null,
+            'available_at' => now()->addHour()->timestamp, 'created_at' => now()->timestamp,
+            'payload' => '{"data":{"command":"O:28:\"App\\\\Jobs\\\\RunStudyProject\":1:{s:9:\"projectId\";i:'.$project->id.';}"}}',
+        ]);
+
+        $this->watch();
+
+        $this->assertSame(0, StudyEvent::where('kind', 'standstill')->count());
+    }
+
+    public function test_a_standstill_needs_twenty_minutes_without_a_turn(): void
+    {
+        $project = $this->cell();
+        $this->spokenTurn($project, 1);
+        $this->travel(19)->minutes();
+        $this->watch();
+        $this->assertSame(0, StudyEvent::where('kind', 'standstill')->count());
+
+        $this->travel(2)->minutes();
+        $this->watch();
+        $this->assertSame(1, StudyEvent::where('kind', 'standstill')->count());
     }
 
     private function watch(): void

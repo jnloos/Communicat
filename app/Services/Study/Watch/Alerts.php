@@ -6,6 +6,7 @@ use App\Models\Project;
 use App\Services\Study\Control\PauseSource;
 use App\Services\Study\Control\PauseState;
 use App\Services\Study\Control\RunHealth;
+use App\Services\Study\Progress\HostSize;
 use App\Services\Study\Progress\StatusText;
 use App\Services\Study\Progress\StudySnapshot;
 use Carbon\CarbonInterface;
@@ -44,6 +45,19 @@ class Alerts
     public function backupFailed(string $reason): Alert
     {
         return new Alert('backup_failed', AlertLevel::Crit, __('study.watch.backup_failed.title'), __('study.watch.backup_failed.body', ['reason' => $reason]));
+    }
+
+    public function diskLow(StudySnapshot $snapshot): Alert
+    {
+        return new Alert('disk_low', AlertLevel::Crit, __('study.watch.disk_low.title', ['free' => HostSize::human((int) $snapshot->freeBytes)]),
+            __('study.watch.disk_low.body', ['min' => config('study.watch.min_free_gb')]));
+    }
+
+    public function backupStale(StudySnapshot $snapshot): Alert
+    {
+        return new Alert('backup_stale', AlertLevel::Warn,
+            __('study.watch.backup_stale.title', ['ago' => $snapshot->backup === null ? __('study.watch.never') : Carbon::createFromTimestamp($snapshot->backup['at'])->diffForHumans(syntax: Carbon::DIFF_ABSOLUTE)]),
+            __('study.watch.backup_stale.body', ['hours' => config('study.watch.backup_max_age_hours')]));
     }
 
     public function runParked(Project $project, RunHealth $health, int $seconds): Alert

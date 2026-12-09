@@ -28,6 +28,8 @@ use Illuminate\Support\Facades\DB;
  */
 class StudyProgress
 {
+    private const CURRENT_RUNS = 10;
+
     public function __construct(private readonly SpokenTurns $spokenTurns, private readonly GiveUp $giveUp) {}
 
     public function read(?int $waveId = null): array
@@ -52,7 +54,10 @@ class StudyProgress
         $givenUp = array_fill_keys($this->giveUp->markedAmong($projects->modelKeys()), true);
 
         $runs = $projects->map(fn (Project $project) => [
+            'id' => $project->id,
             'pipeline' => $project->pipeline,
+            'spoken' => $spoken[$project->id] ?? 0,
+            'budget' => (int) $project->turn_budget,
             'focus' => $tags[$project->id]['focus'],
             'duo' => $tags[$project->id]['duo'] ?? null,
             'remaining' => max(0, (int) $project->turn_budget - ($spoken[$project->id] ?? 0)),
@@ -72,6 +77,7 @@ class StudyProgress
         $turnsLastHour = JobLog::whereIn('project_id', $ids)->whereNotNull('words')->where('finished_at', '>=', now()->subHour())->count();
         $lastTurnAt = JobLog::whereIn('project_id', $ids)->max('finished_at');
         $remaining = $runs->where('state', '!=', 'given_up')->sum('remaining');
+        $silent = $remaining > 0 && ($lastTurnAt === null || now()->diffInMinutes($lastTurnAt, true) > config('study.stale_after_minutes'));
 
         return [
             'missing' => [],
@@ -85,13 +91,74 @@ class StudyProgress
             'lastTurnAt' => $lastTurnAt,
             'remaining' => $remaining,
             'replaced' => $replaced->count(),
-            'stale' => $remaining > 0 && ($lastTurnAt === null || now()->diffInMinutes($lastTurnAt, true) > config('study.stale_after_minutes')),
+            // Parked runs wait by design: a standstill needs at least one open run that is not parked.
+            'stale' => $silent && ! $this->allParked($runs->where('state', '!=', 'given_up')->where('remaining', '>', 0)->pluck('id')),
+            'current' => $this->current($runs->where('state', 'started')),
+            'tokens' => $this->tokens($ids),
             'disruptions' => $this->disruptions($ids),
             'queued' => DB::table('jobs')->where('queue', RunStudyProject::CONNECTION)->count(),
             'failedJobs' => DB::table('failed_jobs')->where('queue', RunStudyProject::CONNECTION)->latest('failed_at')->limit(20)->get(['payload', 'exception', 'failed_at'])
                 ->map(fn ($row) => ['project' => QueuedRuns::projectIdIn($row->payload), 'reason' => strtok($row->exception, "\n"), 'at' => $row->failed_at])
                 ->all(),
         ];
+    }
+
+    /** @param  Collection<int, int>  $openIds */
+    private function allParked(Collection $openIds): bool
+    {
+        if ($openIds->isEmpty()) {
+            return false;
+        }
+
+        $parked = app(QueuedRuns::class)->parked();
+
+        return $openIds->every(fn (int $id) => isset($parked[$id]));
+    }
+
+    /**
+     * The started runs by latest job_log, at most CURRENT_RUNS: what the workers touched last.
+     *
+     * @return list<array{id: int, pipeline: string, spoken: int, budget: int}>
+     */
+    private function current(Collection $started): array
+    {
+        $byId = $started->keyBy('id');
+
+        return JobLog::whereIn('project_id', $byId->keys())->groupBy('project_id')
+            ->selectRaw('project_id, max(id) as last_id')->orderByDesc('last_id')->limit(self::CURRENT_RUNS)
+            ->pluck('project_id')
+            ->map(fn (int $id) => array_intersect_key($byId[$id], array_flip(['id', 'pipeline', 'spoken', 'budget'])))
+            ->all();
+    }
+
+    /**
+     * Input and output tokens over the runs' prompt logs, and the cost at study.cost's price per
+     * million tokens (null without one, partial when a model has none).
+     *
+     * @return array{in: int, out: int, cost: ?float, costPartial: bool}
+     */
+    private function tokens(array $projectIds): array
+    {
+        $rows = DB::table('prompt_logs')->join('job_logs', 'job_logs.id', '=', 'prompt_logs.job_log_id')
+            ->whereIn('job_logs.project_id', $projectIds)->groupBy('prompt_logs.model')
+            ->selectRaw('prompt_logs.model as model, sum(prompt_logs.tokens_in) as tokens_in, sum(prompt_logs.tokens_out) as tokens_out')
+            ->get();
+
+        $prices = config('study.cost') ?: [];
+        $cost = null;
+        $partial = false;
+
+        foreach ($rows as $row) {
+            $price = $prices[$row->model] ?? null;
+
+            if ($price === null) {
+                $partial = $prices !== [];
+            } else {
+                $cost += ($row->tokens_in * $price['input'] + $row->tokens_out * $price['output']) / 1_000_000;
+            }
+        }
+
+        return ['in' => (int) $rows->sum('tokens_in'), 'out' => (int) $rows->sum('tokens_out'), 'cost' => $cost, 'costPartial' => $partial];
     }
 
     /** @return array<string, TagCategory|null> config key => category, matched by name like everywhere else */

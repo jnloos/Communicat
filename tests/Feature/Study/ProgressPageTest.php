@@ -6,6 +6,7 @@ use App\Livewire\Study\ProgressPage;
 use App\Models\Expert;
 use App\Models\JobLog;
 use App\Models\Project;
+use App\Models\PromptLog;
 use App\Models\TagCategory;
 use App\Models\TagScope;
 use App\Models\TagValue;
@@ -13,6 +14,7 @@ use App\Models\User;
 use App\Services\Study\Control\GiveUp;
 use App\Services\Study\Planning\WavePlanning;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\Feature\Study\Planning\ManifestTest;
@@ -158,6 +160,36 @@ class ProgressPageTest extends TestCase
 
         $filtered = Livewire::test(ProgressPage::class)->set('wave', array_key_first($report['waves']))->viewData('report');
         $this->assertSame(64, $filtered['totals']['total']);
+    }
+
+    public function test_the_page_shows_current_runs_tokens_cost_disk_db_and_the_last_backup(): void
+    {
+        $this->asAdmin();
+        $run = $this->cell('ScorePipeline', $this->value('focus profile', 'S+G+E+'), $this->value('duo profile', 'S+G+E+'), spoken: 1);
+        $job = JobLog::where('project_id', $run->id)->first();
+        PromptLog::create(['job_log_id' => $job->id, 'model' => 'model-a', 'prompt' => 'p', 'response' => 'r', 'tokens_in' => 1_000_000, 'tokens_out' => 500_000]);
+        config(['study.cost' => ['model-a' => ['input' => 2.0, 'output' => 10.0]]]);
+        Cache::forever('study.backup.last', ['at' => now()->subMinutes(5)->timestamp, 'path' => '/x/study.sqlite', 'bytes' => 3 * 1024 * 1024]);
+
+        Livewire::test(ProgressPage::class)
+            ->assertSeeHtml('data-current-runs')
+            ->assertSee("#{$run->id}")
+            ->assertSee('1/2')
+            ->assertSeeHtml('data-tokens')
+            ->assertSee('7.00')
+            ->assertSeeHtml('data-host')
+            ->assertSeeHtml('data-disk')
+            ->assertSeeHtml('data-db')
+            ->assertSeeHtml('data-backup')
+            ->assertSee('3.0 MB');
+    }
+
+    public function test_the_cost_is_not_shown_without_a_price(): void
+    {
+        $this->asAdmin();
+        $this->cell('ScorePipeline', $this->value('focus profile', 'S+G+E+'), $this->value('duo profile', 'S+G+E+'), spoken: 1);
+
+        Livewire::test(ProgressPage::class)->assertSeeHtml('data-tokens')->assertDontSeeHtml('data-cost');
     }
 
     private function asAdmin(): void

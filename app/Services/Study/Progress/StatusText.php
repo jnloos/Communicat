@@ -38,6 +38,9 @@ class StatusText
                 'worker' => $this->ago($snapshot->workerSeenAt),
                 'queued' => $progress['queued'],
             ]),
+            ...$this->current($progress['current']),
+            ...$this->tokens($progress['tokens']),
+            ...$this->host($snapshot),
             ...$this->pipelines($progress['grids']),
             ...$this->disruptions($progress['disruptions']),
             ...$this->givenUp($progress['failedJobs']),
@@ -53,6 +56,34 @@ class StatusText
             PauseSource::Manual => __('study.watch.source.manual'),
             null => __('study.watch.source.unknown'),
         };
+    }
+
+    /** @return list<string> "#id spoken/budget" per run, the most recently active first */
+    private function current(array $current): array
+    {
+        return $current === [] ? [] : [__('study.watch.status.current').': '.collect($current)->map(fn ($run) => "#{$run['id']} {$run['spoken']}/{$run['budget']}")->implode(', ')];
+    }
+
+    /** @return list<string> */
+    private function tokens(array $tokens): array
+    {
+        return [__('study.watch.status.tokens', ['in' => self::millions($tokens['in']), 'out' => self::millions($tokens['out'])])
+            .($tokens['cost'] === null ? '' : ' · '.__('study.watch.status.cost', ['cost' => ($tokens['costPartial'] ? '≥ ' : '').'$'.number_format($tokens['cost'], 2, '.', '')]))];
+    }
+
+    /** @return list<string> free disk, database size and the last backup */
+    private function host(StudySnapshot $snapshot): array
+    {
+        return [__('study.watch.status.host', [
+            'free' => $snapshot->freeBytes === null ? '–' : HostSize::human($snapshot->freeBytes),
+            'db' => $snapshot->dbBytes === null ? '–' : HostSize::human($snapshot->dbBytes),
+            'backup' => $snapshot->backup === null ? '–' : Carbon::createFromTimestamp($snapshot->backup['at'])->diffForHumans().' ('.HostSize::human($snapshot->backup['bytes']).')',
+        ])];
+    }
+
+    public static function millions(int $tokens): string
+    {
+        return number_format($tokens / 1_000_000, 1, '.', '').' M';
     }
 
     /** @return list<string> one "Pipeline: done/total" line each */

@@ -88,6 +88,16 @@ return [
         'worker_signal' => 'Worker signal :ago',
         'events' => 'Latest messages',
         'none' => 'None.',
+        'current_runs' => 'Current turn',
+        'current_run' => 'Run #:id · :pipeline · :spoken/:budget turns',
+        'tokens' => 'Tokens',
+        'tokens_value' => ':in in / :out out',
+        'cost' => 'Estimated cost',
+        'cost_partial' => 'at least: some models have no price',
+        'disk_free' => 'Free disk space',
+        'db_size' => 'Database size',
+        'backup' => 'Last backup',
+        'backup_value' => ':ago · :size',
     ],
 
     'watch' => [
@@ -101,6 +111,8 @@ return [
             'report' => 'Status report',
             'discord_rejected' => 'Discord',
             'backup_failed' => 'Backup',
+            'disk_low' => 'Disk space',
+            'backup_stale' => 'Backup age',
             'run_parked' => 'Run parked',
             'run_given_up' => 'Run given up',
             'manual' => 'Admin',
@@ -122,6 +134,14 @@ return [
         'backup_failed' => [
             'title' => 'Backup failed',
             'body' => ':reason',
+        ],
+        'disk_low' => [
+            'title' => 'Disk space low: :free free',
+            'body' => 'Below the limit of :min GB. Free space before the database or a backup fails.',
+        ],
+        'backup_stale' => [
+            'title' => 'No successful backup for :ago',
+            'body' => 'Limit :hours h. Check the hourly study:backup and the backup_failed alerts.',
         ],
         'run_parked' => [
             'title' => 'Run :id (:run) parked',
@@ -146,6 +166,10 @@ return [
             'pace' => ':turns turns/h · time left ≈ :hours h · last turn :last · worker signal :worker · :queued jobs queued',
             'disruptions' => 'Disruptions (last hour)',
             'given_up' => 'Given up',
+            'current' => 'Current turn (runs)',
+            'tokens' => 'Tokens: :in in / :out out',
+            'cost' => 'cost ≈ :cost',
+            'host' => 'Disk :free free · database :db · last backup :backup',
         ],
         'manual_paused' => 'Paused by :user',
         'manual_resumed' => 'Resumed by :user',
