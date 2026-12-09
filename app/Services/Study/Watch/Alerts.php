@@ -3,6 +3,7 @@
 namespace App\Services\Study\Watch;
 
 use App\Models\Project;
+use App\Services\Study\Control\PauseFlag;
 use App\Services\Study\Control\PauseSource;
 use App\Services\Study\Control\PauseState;
 use App\Services\Study\Control\RunHealth;
@@ -16,7 +17,7 @@ use Illuminate\Support\Str;
 /** The texts of the alerts, in one place: the watcher and the halt listener must say the same. */
 class Alerts
 {
-    public function __construct(private readonly StatusText $statusText) {}
+    public function __construct(private readonly StatusText $statusText, private readonly PauseFlag $pause) {}
 
     /** Fresh signal and an old turn means the jobs run and fail; an old signal means the workers are dead. */
     public function standstill(StudySnapshot $snapshot): Alert
@@ -66,7 +67,7 @@ class Alerts
     /** @param  list<array{rule: string, message: string, runs: list<int>}>  $findings */
     public function integrity(array $findings): Alert
     {
-        return new Alert('integrity', AlertLevel::Crit, __('study.watch.integrity.title', ['count' => count($findings)]), $this->findings($findings).' '.__('study.watch.integrity.paused'));
+        return new Alert('integrity', AlertLevel::Crit, __('study.watch.integrity.title', ['count' => count($findings)]), $this->findings($findings).' '.__($this->pause->active() ? 'study.watch.integrity.paused' : 'study.watch.integrity.not_paused'));
     }
 
     /** @param  list<array{rule: string, message: string, runs: list<int>}>  $findings */

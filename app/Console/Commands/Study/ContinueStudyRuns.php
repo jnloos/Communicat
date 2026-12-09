@@ -2,16 +2,10 @@
 
 namespace App\Console\Commands\Study;
 
-use App\Discussion\Metrics\SpokenTurns;
-use App\Models\JobLog;
-use App\Models\Project;
-use App\Models\StudyEvent;
-use App\Services\Study\Control\GiveUp;
+use App\Services\Study\Control\ContinueReport;
+use App\Services\Study\Control\ContinueRuns;
 use App\Services\Study\Control\PauseFlag;
-use App\Services\Study\Control\QueuedRuns;
-use App\Services\Study\Control\RunQueue;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Thesis study, see docs/study.md.
@@ -31,7 +25,7 @@ class ContinueStudyRuns extends Command
 
     protected $description = 'Queue given-up study runs again, with a fresh failure budget.';
 
-    public function handle(SpokenTurns $spokenTurns, GiveUp $giveUp, PauseFlag $pause, QueuedRuns $queuedRuns, RunQueue $runQueue): int
+    public function handle(ContinueRuns $continue, PauseFlag $pause): int
     {
         $projects = $this->projects();
 
@@ -39,26 +33,19 @@ class ContinueStudyRuns extends Command
             return self::FAILURE;
         }
 
-        $spoken = $spokenTurns->counts($projects);
-        $marked = $giveUp->markedAmong($projects->modelKeys());
-        $pending = $queuedRuns->ids();
-        $counts = ['continued' => 0, 'not given up' => 0, 'finished' => 0];
+        $report = $continue->continue($projects, $this->warn(...));
 
-        foreach ($projects as $project) {
-            $turns = $spoken[$project->id] ?? 0;
+        foreach ($report->outcomes as $id => $outcome) {
+            match ($outcome) {
+                ContinueReport::NOT_GIVEN_UP => $this->line("Skipped run {$id}: not given up."),
+                ContinueReport::NO_BUDGET => $this->warn("Skipped run {$id}: no turn budget, a study job would never end."),
+                ContinueReport::FINISHED => $this->line("Skipped run {$id}: already finished."),
+                default => null,
+            };
+        }
 
-            if (! in_array($project->id, $marked, true)) {
-                $this->line("Skipped run {$project->id}: not given up.");
-                $counts['not given up']++;
-            } elseif ($project->turn_budget === null) {
-                $this->warn("Skipped run {$project->id}: no turn budget, a study job would never end.");
-            } elseif ($turns >= $project->turn_budget) {
-                $this->line("Skipped run {$project->id}: already finished.");
-                $counts['finished']++;
-            } else {
-                $this->continue($project, $turns, $giveUp, $runQueue, $pending);
-                $counts['continued']++;
-            }
+        foreach ($report->alreadyQueued as $id) {
+            $this->warn("Run {$id}: unmarked, but a job of it is already queued or running; that chain goes on.");
         }
 
         if ($pause->active()) {
@@ -66,31 +53,11 @@ class ContinueStudyRuns extends Command
         }
 
         $this->table(['', ''], [
-            ['Continued', $counts['continued']],
-            ['Skipped, not given up', $counts['not given up']],
-            ['Skipped, finished', $counts['finished']],
+            ['Continued', $report->count(ContinueReport::CONTINUED)],
+            ['Skipped, not given up', $report->count(ContinueReport::NOT_GIVEN_UP)],
+            ['Skipped, finished', $report->count(ContinueReport::FINISHED)],
         ]);
 
         return self::SUCCESS;
-    }
-
-    /** @param  array<int, true>  $pending */
-    private function continue(Project $project, int $turns, GiveUp $giveUp, RunQueue $runQueue, array $pending): void
-    {
-        // Together: an unmarked run without its cutoff would be queued by study:queue with the old streak of 30.
-        DB::transaction(function () use ($project, $turns, $giveUp) {
-            $giveUp->unmark($project);
-            StudyEvent::create([
-                'kind' => 'run_continued',
-                'level' => 'info',
-                'message' => "Run {$project->id} ({$project->title}) continued by hand from its {$turns} spoken turns of {$project->turn_budget}.",
-                'project_id' => $project->id,
-                'job_log_id' => JobLog::max('id'),
-            ]);
-        });
-
-        if (! $runQueue->queue($project->id, $pending, $this->warn(...))) {
-            $this->warn("Run {$project->id}: unmarked, but a job of it is already queued or running; that chain goes on.");
-        }
     }
 }

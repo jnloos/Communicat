@@ -37,6 +37,22 @@ class GiveUp
         }
     }
 
+    /** @return list<int> every given-up run */
+    public function all(): array
+    {
+        $category = $this->category();
+
+        if ($category === null) {
+            return [];
+        }
+
+        return Taggable::where('taggable_type', (new Project)->getMorphClass())
+            ->whereIn('tag_value_id', $this->valueIds($category))
+            ->pluck('taggable_id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+    }
+
     public function isMarked(Project $project): bool
     {
         return $this->markedAmong([$project->id]) !== [];
@@ -54,14 +70,18 @@ class GiveUp
             return [];
         }
 
-        $valueIds = $category->values()->get()->filter(fn (TagValue $value) => TagNames::same($value->name, self::VALUE))->modelKeys();
-
         return Taggable::where('taggable_type', (new Project)->getMorphClass())
             ->whereIn('taggable_id', $projectIds)
-            ->whereIn('tag_value_id', $valueIds)
+            ->whereIn('tag_value_id', $this->valueIds($category))
             ->pluck('taggable_id')
             ->map(fn ($id) => (int) $id)
             ->all();
+    }
+
+    /** @return list<int> */
+    private function valueIds(TagCategory $category): array
+    {
+        return $category->values()->get()->filter(fn (TagValue $value) => TagNames::same($value->name, self::VALUE))->modelKeys();
     }
 
     private function category(): ?TagCategory

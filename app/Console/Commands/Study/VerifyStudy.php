@@ -18,12 +18,20 @@ use RuntimeException;
  * Checks the integrity of the newest study (IntegrityCheck), keeps the result in the cache for the
  * dashboard and the status text, raises or clears the `integrity` and `integrity_warning` alerts, and
  * pauses the study on a new hard violation. It never resumes: a person does, after the cause is fixed.
- * A violation already reported by the last check does not pause again, so a person can resume
- * deliberately despite a finding that cannot be undone (e.g. runs started from a dirty checkout).
+ *
+ * What is "new" (cache KNOWN_KEY): per evidence key of IntegrityCheck (a rule, or a wave's provenance aspect)
+ * the run ids, or provenance values, already reported. A violation is new only when it brings an id or value
+ * not known for its key, so a changing message, a growing or capped run list or a flipped majority is not news.
+ * Known state only grows while a key keeps failing and is dropped once it passes. A violation becomes known only
+ * after the pause succeeded or the study is already paused by integrity: if the pause fails (a write error, a
+ * manual pause already active) the next run tries again. So a person can resume deliberately despite a finding
+ * that cannot be undone (e.g. runs started from a dirty checkout) and it does not pause again.
  */
 class VerifyStudy extends Command
 {
     public const CACHE_KEY = 'study.verify.last';
+
+    public const KNOWN_KEY = 'study.verify.known';
 
     protected $signature = 'study:verify
         {--study= : The study named in the manifest; default the newest}
@@ -34,10 +42,23 @@ class VerifyStudy extends Command
     public function handle(IntegrityCheck $check, AlertBook $book, Alerts $alerts, PauseFlag $pause): int
     {
         $result = $check->run($this->option('study') ?: null, (bool) $this->option('fresh'));
-        $known = array_map(self::key(...), Cache::get(self::CACHE_KEY)['violations'] ?? []);
+        $evidence = $check->evidence();
 
         Cache::forever(self::CACHE_KEY, $result);
 
+        // A key that passes again is forgotten.
+        $known = array_intersect_key(Cache::get(self::KNOWN_KEY, []), $evidence);
+        $new = array_keys(array_filter($evidence, fn (array $items, string $key) => array_diff($items, $known[$key] ?? []) !== [], ARRAY_FILTER_USE_BOTH));
+        $paused = $new !== [] && $this->pauseStudy($pause, $new);
+
+        foreach ($evidence as $key => $items) {
+            if ($paused || ! in_array($key, $new, true)) {
+                $known[$key] = array_values(array_unique([...($known[$key] ?? []), ...$items]));
+            }
+        }
+        Cache::forever(self::KNOWN_KEY, $known);
+
+        // After the pause: the alert text says whether the study is paused.
         $book->sync('integrity', ! $result['ok'], fn () => $alerts->integrity($result['violations']));
         $book->sync('integrity_warning', $result['warnings'] !== [], fn () => $alerts->integrityWarning($result['warnings']));
 
@@ -53,31 +74,26 @@ class VerifyStudy extends Command
             return self::SUCCESS;
         }
 
-        $new = array_values(array_filter($result['violations'], fn (array $finding) => ! in_array(self::key($finding), $known, true)));
-        if ($new !== []) {
-            $this->pauseStudy($pause, $new);
-        }
-
         return self::FAILURE;
     }
 
-    /** @param  array{rule: string, message: string, runs: list<int>}  $finding */
-    private static function key(array $finding): string
+    /**
+     * @param  list<string>  $keys  evidence keys of the new violations
+     * @return bool whether the study is now paused by the integrity check
+     */
+    private function pauseStudy(PauseFlag $pause, array $keys): bool
     {
-        return $finding['rule'].'|'.$finding['message'].'|'.implode(',', $finding['runs']);
-    }
-
-    /** @param  list<array{rule: string, message: string, runs: list<int>}>  $violations */
-    private function pauseStudy(PauseFlag $pause, array $violations): void
-    {
-        $rules = implode(', ', array_unique(array_column($violations, 'rule')));
+        $rules = implode(', ', array_unique(array_map(fn (string $key) => explode(':', $key)[0], $keys)));
 
         try {
-            $pause->pause("integrity: {$rules}", 'integrity', PauseSource::Integrity);
+            // false: a pause is already active; it only counts when it is ours, a manual one may be resumed before the next check.
+            return $pause->pause("integrity: {$rules}", 'integrity', PauseSource::Integrity) || $pause->state()?->source === PauseSource::Integrity;
         } catch (RuntimeException $e) {
-            // The alert has gone out and the exit code says it; a pause file that cannot be written must not hide the finding.
+            // The alert goes out and the exit code says it; a pause file that cannot be written must not hide the finding.
             Log::error('study:verify could not pause the study: '.$e->getMessage());
             $this->error($e->getMessage());
+
+            return false;
         }
     }
 }

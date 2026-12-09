@@ -8,6 +8,7 @@ use App\Models\StudyEvent;
 use App\Models\StudyWave;
 use App\Models\User;
 use App\Services\Study\Control\GiveUp;
+use App\Services\Study\Planning\PlanCheck;
 use App\Services\Study\Planning\Planner;
 use App\Services\Study\Planning\RunPlan;
 use App\Services\Study\Planning\WaveWriter;
@@ -67,6 +68,20 @@ class ReplaceStudyRunTest extends TestCase
         $this->assertSame([$this->original->id, 'warn'], [$event->project_id, $event->level]);
         $this->assertStringContainsString("project {$new->id}", $event->message);
         $this->assertStringContainsString($this->plan->key.':a2', $event->message);
+    }
+
+    public function test_a_replacement_is_not_reported_as_a_stray_but_a_real_stray_is(): void
+    {
+        app(GiveUp::class)->mark($this->original);
+        $this->artisan('study:replace', ['project' => $this->original->id])->assertSuccessful();
+        $study = StudyWave::sole()->study;
+
+        $this->assertNotContains('study project', array_column(app(PlanCheck::class)->run($study)['deviations'], 1));
+
+        $new = Project::where('uuid', $this->plan->attempt(2)->uuid)->firstOrFail();
+        $new->forceFill(['uuid' => (string) Str::uuid()])->save();
+
+        $this->assertContains('study project', array_column(app(PlanCheck::class)->run($study)['deviations'], 1));
     }
 
     public function test_it_refuses_a_run_that_is_not_given_up(): void

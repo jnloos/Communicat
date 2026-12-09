@@ -9,6 +9,7 @@ use App\Models\StudyWave;
 use App\Models\TagCategory;
 use App\Models\TagScope;
 use App\Models\User;
+use App\Services\Study\Planning\PlanCheck;
 use App\Services\Study\Planning\WavePlanning;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -93,6 +94,18 @@ class CheckStudyPlanTest extends TestCase
         StudyWave::query()->update(['study' => 'other']);
 
         $this->artisan('study:check', ['--study' => 'tiny'])->expectsOutputToContain('No wave')->assertFailed();
+    }
+
+    public function test_a_wave_not_applied_yet_is_judged_by_study_check_but_skipped_on_request(): void
+    {
+        StudyWave::query()->update(['applied_at' => null]);
+        Project::query()->whereKeyNot($this->project->id)->delete();
+
+        $check = app(PlanCheck::class);
+
+        $this->assertNotSame([], $check->run('tiny')['deviations']);
+        $skipped = $check->run('tiny', appliedOnly: true);
+        $this->assertSame([0, 0, []], [$skipped['waves'], $skipped['runs'], $skipped['deviations']]);
     }
 
     private function expectDeviation(string $what): void

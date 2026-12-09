@@ -2,6 +2,7 @@
 
 namespace App\Services\Study\Planning;
 
+use App\Console\Commands\Study\ReplaceStudyRun;
 use App\Models\Expert;
 use App\Models\PersonaAttribute;
 use App\Models\Project;
@@ -27,12 +28,15 @@ final class PlanCheck
     private array $deviations = [];
 
     /**
+     * @param  bool  $appliedOnly  skip the waves whose applied_at is still null (study:verify); study:check judges them all
      * @return array{waves: int, runs: int, deviations: list<array{0: string, 1: string, 2: string, 3: string}>, commits: list<array{0: string, 1: int, 2: int}>}
      */
-    public function run(string $study): array
+    public function run(string $study, bool $appliedOnly = false): array
     {
         $this->deviations = [];
-        $waves = StudyWave::where('study', $study)->orderBy('number')->get();
+        $all = StudyWave::where('study', $study)->orderBy('number')->get();
+        // A wave being applied has its row before its runs (WavePlanning::apply): not yet judged, its projects not strays.
+        $waves = $appliedOnly ? $all->whereNotNull('applied_at')->values() : $all;
         $planned = $this->plannedRuns($waves);
         $projects = $this->projects(array_keys($planned));
         $definitions = PersonaAttribute::ordered()->get();
@@ -44,7 +48,7 @@ final class PlanCheck
                 : $this->compare($run, $wave, $project, $definitions);
         }
 
-        $this->strays($study, $planned);
+        $this->strays($study, $planned + ($appliedOnly ? $this->pending($all->diff($waves)) : []));
 
         return [
             'waves' => $waves->count(),
@@ -52,6 +56,20 @@ final class PlanCheck
             'deviations' => $this->deviations,
             'commits' => $this->commits($projects),
         ];
+    }
+
+    /** @return array<string, true> uuids planned by waves that are not applied yet */
+    private function pending(Collection $waves): array
+    {
+        $uuids = [];
+
+        foreach ($waves as $wave) {
+            foreach ((new Planner)->plan($wave->manifest(), $wave->first_scenario, $wave->last_scenario) as $run) {
+                $uuids[$run->uuid] = true;
+            }
+        }
+
+        return $uuids;
     }
 
     /** @return array<string, array{0: RunPlan, 1: int}> uuid => [plan, wave number] */
@@ -149,9 +167,17 @@ final class PlanCheck
         return $definitions->mapWithKeys(fn (PersonaAttribute $definition) => [$definition->name => $levels[$definition->id]->value])->all();
     }
 
-    /** Projects tagged with this study that no wave planned. */
+    /** Projects tagged with this study that no wave planned. A replacement run (study:replace, key suffix :a2, :a3) is no stray. */
     private function strays(string $study, array $planned): void
     {
+        foreach ($planned as $run) {
+            if (is_array($run)) {
+                for ($attempt = 2; $attempt <= ReplaceStudyRun::MAX_ATTEMPT; $attempt++) {
+                    $planned[RunPlan::uuidOf("{$run[0]->key}:a{$attempt}")] = true;
+                }
+            }
+        }
+
         $categoryIds = StudyWave::projectCategoryIds(config('study.tags.study'));
 
         Project::whereHas('tagValues', fn ($query) => $query->whereIn('tag_values.tag_category_id', $categoryIds)->where('tag_values.name', $study))
