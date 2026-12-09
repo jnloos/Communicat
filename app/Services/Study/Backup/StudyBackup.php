@@ -118,10 +118,32 @@ class StudyBackup
     }
 
     /** The timestamp in the name sorts like time; only our own files are ever deleted. */
-    private function rotate(string $dir): void
+    /**
+     * The newest backup file in the backup folder, for when the cache entry is gone (cache:clear,
+     * a fresh deploy): its mtime stands in for the time of the last successful backup.
+     *
+     * @return array{at: int, path: string, bytes: int}|null
+     */
+    public static function newestOnDisk(): ?array
+    {
+        $files = self::files((string) config('study.backup.path'));
+        $newest = end($files);
+
+        return $newest === false ? null : ['at' => filemtime($newest), 'path' => $newest, 'bytes' => filesize($newest)];
+    }
+
+    /** @return list<string> the study backups in $dir, oldest first (the names sort by time) */
+    private static function files(string $dir): array
     {
         $files = [...(glob($dir.'/study-*.sqlite') ?: []), ...(glob($dir.'/study-*.sql.gz') ?: [])];
         sort($files);
+
+        return $files;
+    }
+
+    private function rotate(string $dir): void
+    {
+        $files = self::files($dir);
 
         // At least 1: keep=0 or an empty env value must not delete the copy just verified.
         foreach (array_slice($files, 0, max(0, count($files) - max(1, (int) config('study.backup.keep')))) as $old) {

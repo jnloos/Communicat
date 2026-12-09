@@ -8,6 +8,7 @@ use App\Services\Study\Control\PauseState;
 use App\Services\Study\Watch\WorkerHeartbeat;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
+use App\Services\Study\Backup\StudyBackup;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -45,8 +46,9 @@ final readonly class StudySnapshot
             StudyEvent::orderByDesc('id')->limit(self::EVENTS_SHOWN)->get(),
             $wave,
             app(HostSize::class)->freeBytes(),
-            app(HostSize::class)->dbBytes(),
-            Cache::get('study.backup.last'),
+            // information_schema is costly and only refreshed by MySQL now and then anyway.
+            Cache::remember('study.db_bytes', 300, fn () => app(HostSize::class)->dbBytes()),
+            Cache::get('study.backup.last') ?? StudyBackup::newestOnDisk(),
         );
     }
 

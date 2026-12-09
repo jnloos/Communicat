@@ -13,11 +13,15 @@ use Illuminate\Support\Facades\DB;
  */
 class HostSize
 {
+    /** The least free space of the storage disk and the backup folder's disk (they may be different mounts). */
     public function freeBytes(): ?int
     {
-        $free = @disk_free_space(storage_path());
+        $free = array_filter(
+            array_map(fn (string $dir) => is_dir($dir) ? @disk_free_space($dir) : false, [storage_path(), (string) config('study.backup.path')]),
+            fn (float|false $bytes) => $bytes !== false,
+        );
 
-        return $free === false ? null : (int) $free;
+        return $free === [] ? null : (int) min($free);
     }
 
     /** sqlite: the file; mysql/mariadb: data plus indexes of the current schema; else, or in memory: null. */

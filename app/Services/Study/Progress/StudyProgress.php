@@ -13,6 +13,7 @@ use App\Services\Study\Control\GiveUp;
 use App\Services\Study\Control\QueuedRuns;
 use App\Services\Tags\TagNames;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -139,22 +140,25 @@ class StudyProgress
      */
     private function tokens(array $projectIds): array
     {
-        $rows = DB::table('prompt_logs')->join('job_logs', 'job_logs.id', '=', 'prompt_logs.job_log_id')
+        // The page polls every 30 s and this sums every prompt log of the wave: a minute old is fresh enough.
+        $rows = collect(Cache::remember('study.tokens.'.md5(implode(',', $projectIds)), 60, fn () => DB::table('prompt_logs')
+            ->join('job_logs', 'job_logs.id', '=', 'prompt_logs.job_log_id')
             ->whereIn('job_logs.project_id', $projectIds)->groupBy('prompt_logs.model')
             ->selectRaw('prompt_logs.model as model, sum(prompt_logs.tokens_in) as tokens_in, sum(prompt_logs.tokens_out) as tokens_out')
-            ->get();
+            ->get()->map(fn (object $row) => (array) $row)->all()));
 
         $prices = config('study.cost') ?: [];
         $cost = null;
         $partial = false;
 
         foreach ($rows as $row) {
-            $price = $prices[$row->model] ?? null;
+            $price = $prices[$row['model']] ?? null;
 
-            if ($price === null) {
+            // A malformed entry counts as no price rather than breaking the page and study:watch.
+            if (! is_numeric($price['input'] ?? null) || ! is_numeric($price['output'] ?? null)) {
                 $partial = $prices !== [];
             } else {
-                $cost += ($row->tokens_in * $price['input'] + $row->tokens_out * $price['output']) / 1_000_000;
+                $cost += ($row['tokens_in'] * $price['input'] + $row['tokens_out'] * $price['output']) / 1_000_000;
             }
         }
 
