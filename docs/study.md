@@ -14,6 +14,7 @@ its pages off.
 | Texts | `lang/{de,en}/study.php` (`study.plan.…`, `study.progress.…`, `study.watch.…`) |
 | One queue job per turn, re-queues its run (spec `2026-11-15-studie-steuerung-design.md`) | `app/Jobs/RunStudyProject.php` |
 | `php artisan study:queue [ids…] [--group=ID] [--order-seed=N]` (skips `superseded` runs) | `app/Console/Commands/Study/QueueStudyRuns.php` |
+| `php artisan study:continue [ids…] [--group=ID]`, `study:replace ID [--attempt=N]` (given-up runs, see "Failed runs") | `app/Console/Commands/Study/{ContinueStudyRuns,ReplaceStudyRun}.php` |
 | `php artisan study:pause {reason?}`, `php artisan study:resume` | `app/Console/Commands/Study/PauseStudy.php`, `ResumeStudy.php` |
 | Pause flag, circuit breaker, per-run health, giving up a run, queued runs | `app/Services/Study/Control/` |
 | `BreakerTripped` (fired once per breaker pause, for alerting) | `app/Events/BreakerTripped.php` |
@@ -99,6 +100,31 @@ turns only set the backoff. A deleted project ends the chain quietly. A transien
 exception outside the turn retries with backoff 10/60/300 s; a bug (any other
 exception) fails the job and ends the chain; `study:queue` restores it and prints
 "Queued" / "Already queued" / "Already finished".
+
+**Failed runs: continue or replace.** A given-up run (tag `superseded: true`) is
+never queued by `study:queue`. Two commands bring it back, both only for given-up runs:
+
+- `study:continue ids… | --group=ID` is the normal way, after the cause is fixed. It
+  removes the tag, writes a `run_continued` event (info, with `project_id`) and queues the
+  run through the same `Control/RunQueue` as `study:queue`; the run goes on from its last
+  spoken turn to its `turn_budget` (finished runs and runs not given up are skipped).
+  The event also stores `job_log_id`, the newest `job_logs` id at that moment, and
+  `RunHealth::of` counts failed and abandoned turns only after the newest such id: the
+  run gets a fresh 10/20/30 budget instead of being given up again at its next failure
+  (the old 30 failed rows stay in `job_logs`). Same run, same project, no deviation in
+  the data.
+- `study:replace ID [--attempt=N]` is for emergencies only, when a run cannot get through
+  at all. It recomputes the run's `RunPlan` from the wave's stored manifest (the Planner
+  is pure and deterministic, so the plan is the one `study:plan` wrote) and writes it
+  again through `WaveWriter::writeInstance` with the key `…:a2` (then `:a3`, never
+  more; `RunPlan::attempt()`). Personas, seats, seed, topic, model, budget, pipeline and
+  all study tags are identical; the personas are the same expert records (found by content
+  uuid). The old run stays given up and in the export. The new project's title ends in
+  ` a2`/` a3` (the key itself is not stored; its uuid is `uuid5(key)`), and a
+  `run_replaced` event (warn, `project_id` = the old run) names the new project and key.
+  An earlier attempt must be given up first. `study:check` reports the replacement as a
+  project in no plan, which is right: **the paper treats a replacement as a noted
+  deviation; state each one.**
 
 **Pause.** `storage/app/study/pause.json` (`config('study.pause_file')`) pauses the
 whole study; a file because `cache:clear`/`optimize:clear` must not lift it. A

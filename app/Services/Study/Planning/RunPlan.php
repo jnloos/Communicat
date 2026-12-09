@@ -37,8 +37,10 @@ final class RunPlan
         public readonly string $topic,
         public readonly string $model,
         public readonly int $turnBudget,
+        /** 1 for the planned run, 2 or 3 for a replacement (study:replace). */
+        public readonly int $attempt = 1,
     ) {
-        $this->key = self::keyOf($study, $scenario, $block, $focusStatus.$duoStatus, $pipeline);
+        $this->key = self::keyOf($study, $scenario, $block, $focusStatus.$duoStatus, $pipeline).($attempt > 1 ? ":a{$attempt}" : '');
         $this->uuid = Uuid::uuid5(Uuid::uuid5(Uuid::NAMESPACE_URL, 'communicat:study:run'), $this->key)->toString();
     }
 
@@ -46,6 +48,13 @@ final class RunPlan
     public static function keyOf(string $study, int $scenario, int $block, string $statuses, string $pipeline): string
     {
         return sprintf('%s:s%02d:b%02d:%s:%s', $study, $scenario, $block, $statuses, $pipeline);
+    }
+
+    /** The same run again under the key `...:aN`: everything identical, only the key and so the uuid differ. */
+    public function attempt(int $attempt): self
+    {
+        return new self($this->study, $this->scenario, $this->block, $this->focusStatus, $this->duoStatus, $this->pipeline, $this->seed,
+            $this->seats, $this->personas, $this->topic, $this->model, $this->turnBudget, $attempt);
     }
 
     /** @return list<PersonaPlan> in seat order, as OpenProject seats them */
@@ -72,7 +81,8 @@ final class RunPlan
     /** The researcher's label; it reaches no prompt (partials/project shows the description only). */
     public function title(): string
     {
-        return sprintf('S%02d B%02d %s/%s %s', $this->scenario, $this->block, $this->focusProfile(), $this->duoProfile(), $this->pipeline);
+        // The suffix is the only place a replacement shows in the project row; the key itself is not stored.
+        return sprintf('S%02d B%02d %s/%s %s', $this->scenario, $this->block, $this->focusProfile(), $this->duoProfile(), $this->pipeline).($this->attempt > 1 ? " a{$this->attempt}" : '');
     }
 
     /** @return array<string, string> config('study.tags') key => value, without the wave */

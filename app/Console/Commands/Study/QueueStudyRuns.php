@@ -3,17 +3,13 @@
 namespace App\Console\Commands\Study;
 
 use App\Discussion\Metrics\SpokenTurns;
-use App\Jobs\RunStudyProject;
 use App\Models\Project;
-use App\Models\ProjectGroup;
 use App\Services\Study\Control\GiveUp;
 use App\Services\Study\Control\PauseFlag;
 use App\Services\Study\Control\QueuedRuns;
-use Illuminate\Bus\UniqueLock;
+use App\Services\Study\Control\RunQueue;
 use Illuminate\Console\Command;
-use Illuminate\Contracts\Cache\Repository as Cache;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Bus;
 use Random\Engine\Xoshiro256StarStar;
 use Random\Randomizer;
 
@@ -27,6 +23,8 @@ use Random\Randomizer;
  */
 class QueueStudyRuns extends Command
 {
+    use SelectsProjects;
+
     protected $signature = 'study:queue
         {projects?* : Project ids}
         {--group= : Every project in this sidebar group}
@@ -34,7 +32,7 @@ class QueueStudyRuns extends Command
 
     protected $description = 'Queue the unfinished study runs on the study queue.';
 
-    public function handle(SpokenTurns $spokenTurns, GiveUp $giveUp, PauseFlag $pause, QueuedRuns $queuedRuns): int
+    public function handle(SpokenTurns $spokenTurns, GiveUp $giveUp, PauseFlag $pause, QueuedRuns $queuedRuns, RunQueue $runQueue): int
     {
         $projects = $this->projects();
 
@@ -50,7 +48,7 @@ class QueueStudyRuns extends Command
             ->filter(fn (Project $project) => ($spoken[$project->id] ?? 0) < $project->turn_budget);
 
         $pending = $queuedRuns->ids();
-        $queued = count(array_filter($this->ordered($open), fn (Project $project) => $this->queue($project->id, $pending)));
+        $queued = count(array_filter($this->ordered($open), fn (Project $project) => $runQueue->queue($project->id, $pending, $this->warn(...))));
 
         foreach ($unbudgeted as $project) {
             $this->warn("Skipped project {$project->id}: no turn budget, a study job would never end.");
@@ -70,74 +68,6 @@ class QueueStudyRuns extends Command
         ]);
 
         return self::SUCCESS;
-    }
-
-    /**
-     * Takes the job's unique lock itself, which dispatch() would take silently, so the
-     * summary can tell a queued run from one whose chain is already queued or running.
-     * A lock without a job row is stale (its job failed while being reserved): released,
-     * so the run is queued again. A running job keeps its row until its successor is queued.
-     * shortcut: skips PendingDispatch's unique-job context, which only helps a job that cannot
-     * be unserialized (this one holds an int); use dispatch() again if the job ever holds a model.
-     */
-    /** @param  array<int, true>  $pending  runs with a job row */
-    private function queue(int $projectId, array $pending): bool
-    {
-        // A parked run waits as a delayed row, longer than a unique lock may live.
-        if (isset($pending[$projectId])) {
-            return false;
-        }
-
-        $job = new RunStudyProject($projectId);
-        $lock = new UniqueLock(app(Cache::class));
-
-        if (! $lock->acquire($job)) {
-            $this->warn("Run {$projectId}: released a stale unique lock (no job row).");
-            $lock->release($job);
-
-            if (! $lock->acquire($job)) {
-                return false;
-            }
-        }
-
-        Bus::dispatch($job);
-
-        return true;
-    }
-
-    /** @return Collection<int, Project>|null */
-    private function projects(): ?Collection
-    {
-        $ids = array_map('intval', $this->argument('projects'));
-        $groupId = $this->option('group');
-
-        if ($ids === [] && $groupId === null) {
-            $this->error('Name project ids or a --group.');
-
-            return null;
-        }
-
-        $projects = Project::whereKey($ids)->get();
-
-        if ($projects->count() !== count(array_unique($ids))) {
-            $this->error('Unknown project id: '.implode(', ', array_diff($ids, $projects->modelKeys())));
-
-            return null;
-        }
-
-        if ($groupId !== null) {
-            $group = ProjectGroup::find($groupId);
-
-            if ($group === null) {
-                $this->error("Unknown group {$groupId}.");
-
-                return null;
-            }
-
-            $projects = $projects->merge($group->projects()->get());
-        }
-
-        return $projects->unique('id')->sortBy('id')->values();
     }
 
     /** @param Collection<int, Project> $projects */

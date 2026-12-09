@@ -6,6 +6,7 @@ use App\Discussion\TurnRunner;
 use App\Discussion\Values\JobStatus;
 use App\Models\JobLog;
 use App\Models\Project;
+use App\Models\StudyEvent;
 use App\Services\Study\Control\RunHealth;
 use App\Services\Study\Control\RunVerdict;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -125,6 +126,32 @@ class RunHealthTest extends TestCase
 
         $this->assertSame(RunVerdict::Continue, RunHealth::of($project->id)->failedVerdict());
         $this->assertSame(RunVerdict::Continue, RunHealth::of($project->id)->abandonedVerdict());
+    }
+
+    /** study:continue records the newest job_logs id; the streak starts after it, so the run gets a fresh budget. */
+    public function test_a_continue_event_starts_the_streak_afresh(): void
+    {
+        $project = Project::factory()->create();
+        $other = Project::factory()->create();
+        foreach (range(1, 30) as $ignored) {
+            $this->log($project, 'f');
+        }
+        $this->assertSame(RunVerdict::GiveUp, RunHealth::of($project->id)->failedVerdict());
+
+        StudyEvent::create(['kind' => 'run_continued', 'level' => 'info', 'message' => 'x', 'project_id' => $project->id, 'job_log_id' => JobLog::max('id')]);
+        // An event of another run or kind moves nothing.
+        StudyEvent::create(['kind' => 'run_continued', 'level' => 'info', 'message' => 'x', 'project_id' => $other->id, 'job_log_id' => PHP_INT_MAX]);
+        StudyEvent::create(['kind' => 'run_parked', 'level' => 'info', 'message' => 'x', 'project_id' => $project->id, 'job_log_id' => PHP_INT_MAX]);
+
+        $this->assertSame(0, RunHealth::of($project->id)->failedInARow);
+
+        foreach (range(1, 10) as $ignored) {
+            $this->log($project, 'f');
+        }
+
+        $health = RunHealth::of($project->id);
+        $this->assertSame(10, $health->failedInARow);
+        $this->assertSame(RunVerdict::Park, $health->failedVerdict());
     }
 
     private function log(Project $project, string $kind): void

@@ -27,6 +27,16 @@ class GiveUp
         $project->setTag($category, $value);
     }
 
+    /** study:continue: the run may be queued again. The tag is the only record; the run_continued event keeps the history. */
+    public function unmark(Project $project): void
+    {
+        $category = $this->category();
+
+        if ($category !== null) {
+            $project->setTag($category, null);
+        }
+    }
+
     public function isMarked(Project $project): bool
     {
         return $this->markedAmong([$project->id]) !== [];

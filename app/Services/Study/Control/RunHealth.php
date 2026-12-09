@@ -4,6 +4,7 @@ namespace App\Services\Study\Control;
 
 use App\Discussion\Values\JobStatus;
 use App\Models\JobLog;
+use App\Models\StudyEvent;
 
 /**
  * How badly one run is stuck, read from its newest job_logs rows. Every turn is a job
@@ -27,7 +28,11 @@ final readonly class RunHealth
 
     public static function of(int $projectId): self
     {
+        // study:continue records the newest job_logs id; older rows belong to the budget the run used up.
+        $reset = (int) StudyEvent::where('project_id', $projectId)->where('kind', 'run_continued')->max('job_log_id');
+
         $rows = JobLog::where('project_id', $projectId)
+            ->where('id', '>', $reset)
             ->latest('id')
             ->limit(self::lookback())
             ->get(['status', 'words', 'error']);

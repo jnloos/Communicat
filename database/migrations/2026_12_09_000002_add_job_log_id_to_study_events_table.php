@@ -1,0 +1,25 @@
+<?php
+
+// Thesis study, see docs/study.md. The schema does not depend on STUDY_MODULE.
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::table('study_events', function (Blueprint $table) {
+            // run_continued: the newest job_logs id then; RunHealth counts failed turns after it only.
+            $table->unsignedBigInteger('job_log_id')->nullable();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::table('study_events', function (Blueprint $table) {
+            $table->dropColumn('job_log_id');
+        });
+    }
+};
