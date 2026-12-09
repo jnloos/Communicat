@@ -29,7 +29,7 @@ use Illuminate\Support\Facades\DB;
  * Only waves with applied_at are judged: WavePlanning::apply writes the wave row first and its runs after.
  *
  * Cost, so it can run every 10 minutes. The scan is incremental unless `$fresh` or without a stored state
- * (cache SCAN_KEY, per study). The state holds a cursor (the newest messages id, the time of the last scan)
+ * (cache SCAN_KEY:study). The state holds a cursor (the newest messages id, the time of the last scan)
  * and what the scans found so far: the run ids of overrun, foreign_speaker and duplicate_turn, and the
  * short and refusing message counts per run.
  * - messages: only ids above the cursor are read; their counts are added to the stored ones.
@@ -67,6 +67,8 @@ final class IntegrityCheck
     /** @var array<int, true>|null runs whose turn rules are judged again; null = all */
     private ?array $touched = null;
 
+    private ?string $study = null;
+
     private int $messagesFrom = 0;
 
     private int $messagesTo = 0;
@@ -96,17 +98,18 @@ final class IntegrityCheck
     {
         $this->reset();
         $study ??= StudyWave::latest('id')->value('study');
+        $this->study = $study;
 
         if ($study !== null) {
             $startedAt = now()->timestamp;
-            $this->beginScan($study, $fresh ? null : Cache::get(self::SCAN_KEY));
+            $this->beginScan($study, $fresh ? null : Cache::get(self::SCAN_KEY.':'.$study));
             $this->planConformance($study, $fresh);
 
             foreach ($this->appliedWaves($study)->get() as $wave) {
                 $this->scanWave($wave);
             }
 
-            Cache::forever(self::SCAN_KEY, [
+            Cache::forever(self::SCAN_KEY.':'.$study, [
                 'study' => $study, 'at' => $startedAt, 'messages' => $this->messagesTo,
                 'overrun' => array_keys($this->overrun), 'strangers' => array_keys($this->strangers), 'duplicates' => array_keys($this->duplicates),
                 'short' => $this->short, 'refusals' => $this->refusals,
@@ -125,10 +128,16 @@ final class IntegrityCheck
         return $this->evidence;
     }
 
+    /** The study the last run() judged (null: no wave yet); VerifyStudy keeps its known findings per study. */
+    public function study(): ?string
+    {
+        return $this->study;
+    }
+
     private function reset(): void
     {
         $this->overrun = $this->strangers = $this->duplicates = $this->short = $this->refusals = $this->selectors = $this->violations = $this->evidence = [];
-        $this->touched = null;
+        $this->touched = $this->study = null;
         $this->messagesFrom = $this->messagesTo = 0;
     }
 
@@ -163,19 +172,24 @@ final class IntegrityCheck
         // A wave applied (or removed) since the last plan check changes what is planned: do not reuse the result.
         $waves = $this->appliedWaves($study)->pluck('id')->map(fn ($id) => (int) $id)->all();
 
-        if ($fresh || $last === null || $last['study'] !== $study || ($last['waves'] ?? null) !== $waves || now()->timestamp - $last['at'] >= config('study.verify.plan_every_minutes') * 60) {
-            [$finding, $ids] = $this->planFinding($this->plan->run($study, appliedOnly: true));
-            $last = ['study' => $study, 'at' => now()->timestamp, 'waves' => $waves, 'finding' => $finding, 'ids' => $ids];
+        if ($fresh || $last === null || $last['study'] !== $study || ! isset($last['evidence']) || ($last['waves'] ?? null) !== $waves || now()->timestamp - $last['at'] >= config('study.verify.plan_every_minutes') * 60) {
+            [$finding, $evidence] = $this->planFinding($this->plan->run($study, appliedOnly: true));
+            $last = ['study' => $study, 'at' => now()->timestamp, 'waves' => $waves, 'finding' => $finding, 'evidence' => $evidence];
             Cache::forever(self::PLAN_KEY, $last);
         }
 
         if ($last['finding'] !== null) {
             $this->violations[] = $last['finding'];
-            $this->evidence['plan'] = $last['ids'];
+            $this->evidence['plan'] = $last['evidence'];
         }
     }
 
-    /** @return array{0: array{rule: string, message: string, runs: list<int>}|null, 1: list<int>} the finding and every run id behind it */
+    /**
+     * The evidence is the deviation keys (a planned run's key, "project N" for a stray), not project ids: a planned
+     * run that is missing resolves to no project, and would never be new. Internal only, a key encodes the profile.
+     *
+     * @return array{0: array{rule: string, message: string, runs: list<int>}|null, 1: list<string>} the finding and every deviation key behind it
+     */
     private function planFinding(array $report): array
     {
         if ($report['deviations'] === []) {
@@ -192,7 +206,7 @@ final class IntegrityCheck
             ->flatMap(fn (Collection $uuids) => Project::whereIn('uuid', $uuids->all())->pluck('id'));
         $ids = $strays->merge($planned)->map(fn ($id) => (int) $id)->unique()->sort()->values()->all();
 
-        return [$this->finding('plan', "{$deviations->count()} deviation(s) from the plan, e.g. {$whats}", $ids), $ids];
+        return [$this->finding('plan', "{$deviations->count()} deviation(s) from the plan, e.g. {$whats}", $ids), $keys->sort()->values()->all()];
     }
 
     /** One wave: provenance (rule 2) and, per chunk of its runs, the rules that read turns and messages. */

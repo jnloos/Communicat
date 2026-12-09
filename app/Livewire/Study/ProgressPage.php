@@ -2,9 +2,10 @@
 
 namespace App\Livewire\Study;
 
+use App\Console\Commands\Study\VerifyStudy;
 use App\Livewire\Concerns\NeedsConfirmation;
-use App\Models\StudyEvent;
 use App\Models\Project;
+use App\Models\StudyEvent;
 use App\Models\StudyWave;
 use App\Services\Study\Control\CircuitBreaker;
 use App\Services\Study\Control\ContinueReport;
@@ -16,7 +17,6 @@ use App\Services\Study\Control\PauseSource;
 use App\Services\Study\Control\ReplaceRun;
 use App\Services\Study\Control\ScenarioFeed;
 use App\Services\Study\Control\StartFeed;
-use App\Console\Commands\Study\VerifyStudy;
 use App\Services\Study\Progress\StudyProgress;
 use App\Services\Study\Progress\StudySnapshot;
 use App\Services\Study\Watch\AlertLevel;
@@ -60,6 +60,17 @@ class ProgressPage extends Component
 
     /** Seconds a control action holds its lock; released as soon as it is done. */
     private const LOCK_SECONDS = 60;
+
+    /** Start wave and stop feed exclude each other. */
+    private const FEED_LOCK = 'feed';
+
+    /** Continue (one or all) and replace exclude each other: both change the same runs. One key for all, shortcut: a second run waits for the first. */
+    private const RUNS_LOCK = 'runs';
+
+    /** Seconds the poll reuses the control data (startable waves read every run of every applied wave). */
+    private const CONTROL_CACHE_SECONDS = 30;
+
+    private const CONTROL_CACHE_KEY = 'study.ui.control';
 
     public function boot(): void
     {
@@ -152,7 +163,7 @@ class ProgressPage extends Component
     {
         Gate::authorize('admin');
 
-        $this->exclusive("start-wave:{$number}", function () use ($number) {
+        $this->exclusive(self::FEED_LOCK, function () use ($number) {
             $wave = StudyWave::resolve((string) $number);
 
             if ($wave === null) {
@@ -162,7 +173,7 @@ class ProgressPage extends Component
             }
 
             try {
-                $start = app(StartFeed::class)->start($wave, null, replace: false);
+                $start = app(StartFeed::class)->start($wave, null, $this->collectWarning(...), replace: false);
             } catch (ControlRefused $e) {
                 $this->refused($e);
 
@@ -177,11 +188,6 @@ class ProgressPage extends Component
                 'already' => $start->report->alreadyQueued,
             ]);
             $this->waveToStart = null;
-
-            if (app(PauseFlag::class)->active()) {
-                $this->notice .= ' '.__('study.control.notice.paused');
-                $this->noticeVariant = 'warning';
-            }
         });
     }
 
@@ -190,7 +196,7 @@ class ProgressPage extends Component
     {
         Gate::authorize('admin');
 
-        $this->exclusive('stop-feed', function () {
+        $this->exclusive(self::FEED_LOCK, function () {
             $feed = app(ScenarioFeed::class);
 
             if ($feed->state() === null) {
@@ -201,7 +207,7 @@ class ProgressPage extends Component
 
             try {
                 $feed->stop();
-            } catch (\RuntimeException $e) {
+            } catch (RuntimeException $e) {
                 $this->controlError = $e->getMessage();
 
                 return;
@@ -217,7 +223,7 @@ class ProgressPage extends Component
     {
         Gate::authorize('admin');
 
-        $this->exclusive('continue', function () use ($id) {
+        $this->exclusive(self::RUNS_LOCK, function () use ($id) {
             $projects = Project::whereKey($id)->get();
 
             if ($projects->isEmpty()) {
@@ -226,7 +232,7 @@ class ProgressPage extends Component
                 return;
             }
 
-            $report = app(ContinueRuns::class)->continue($projects);
+            $report = app(ContinueRuns::class)->continue($projects, $this->collectWarning(...));
 
             if ($report->outcomes[$id] !== ContinueReport::CONTINUED) {
                 $this->notify("not_continued.{$report->outcomes[$id]}", 'warning', ['id' => $id]);
@@ -243,7 +249,7 @@ class ProgressPage extends Component
     {
         Gate::authorize('admin');
 
-        $this->exclusive('continue', function () {
+        $this->exclusive(self::RUNS_LOCK, function () {
             $projects = Project::whereKey(app(ContinueRuns::class)->givenUp()->pluck('id')->all())->get();
 
             if ($projects->isEmpty()) {
@@ -252,7 +258,7 @@ class ProgressPage extends Component
                 return;
             }
 
-            $report = app(ContinueRuns::class)->continue($projects);
+            $report = app(ContinueRuns::class)->continue($projects, $this->collectWarning(...));
             $continued = $report->count(ContinueReport::CONTINUED);
 
             $this->notify($continued === 0 ? 'nothing_given_up' : 'continued_all', $continued === 0 ? 'warning' : 'success', [
@@ -268,7 +274,7 @@ class ProgressPage extends Component
     {
         Gate::authorize('admin');
 
-        $this->exclusive("replace:{$id}", function () use ($id) {
+        $this->exclusive(self::RUNS_LOCK, function () use ($id) {
             $project = Project::find($id);
 
             if ($project === null) {
@@ -278,7 +284,7 @@ class ProgressPage extends Component
             }
 
             try {
-                $replacement = app(ReplaceRun::class)->replace($project);
+                $replacement = app(ReplaceRun::class)->replace($project, warn: $this->collectWarning(...));
             } catch (ControlRefused $e) {
                 $this->refused($e);
 
@@ -296,9 +302,10 @@ class ProgressPage extends Component
         $control = [
             'feed' => $feed,
             'feedWave' => $feed === null ? null : StudyWave::find($feed['wave'])?->number,
+        ] + Cache::remember(self::CONTROL_CACHE_KEY, self::CONTROL_CACHE_SECONDS, fn () => [
             'startable' => app(StartFeed::class)->startable(),
             'givenUp' => app(ContinueRuns::class)->givenUp(),
-        ];
+        ]);
 
         return view('study.progress', ['snapshot' => $snapshot, 'report' => $snapshot->progress, 'control' => $control])
             ->title(__('study.progress.heading'));
@@ -343,14 +350,35 @@ class ProgressPage extends Component
         try {
             $action();
         } finally {
+            Cache::forget(self::CONTROL_CACHE_KEY);
             $lock->release();
         }
+    }
+
+    /** @var list<string> what RunQueue said during this action (a stale unique lock was released) */
+    private array $warnings = [];
+
+    private function collectWarning(string $message): void
+    {
+        $this->warnings[] = $message;
     }
 
     private function notify(string $key, string $variant, array $params = []): void
     {
         $this->notice = __("study.control.notice.{$key}", $params);
         $this->noticeVariant = $variant;
+
+        // Runs were queued but no worker takes them while the study is paused.
+        if (in_array($key, ['started', 'continued', 'continued_queued', 'continued_all', 'replaced'], true) && app(PauseFlag::class)->active()) {
+            $this->notice .= ' '.__('study.control.notice.paused');
+            $this->noticeVariant = 'warning';
+        }
+
+        if ($this->warnings !== []) {
+            $this->notice .= ' '.implode(' ', $this->warnings);
+            $this->noticeVariant = 'warning';
+            $this->warnings = [];
+        }
     }
 
     private function refused(ControlRefused $e): void

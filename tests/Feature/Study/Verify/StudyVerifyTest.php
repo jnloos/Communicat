@@ -10,6 +10,7 @@ use App\Models\StudyWave;
 use App\Models\User;
 use App\Services\Study\Control\PauseFlag;
 use App\Services\Study\Control\PauseSource;
+use App\Services\Study\Planning\PlanCheck;
 use App\Services\Study\Planning\WavePlanning;
 use App\Services\Study\Verify\IntegrityCheck;
 use Illuminate\Console\Scheduling\Schedule;
@@ -339,7 +340,7 @@ class StudyVerifyTest extends TestCase
     public function test_the_hourly_plan_result_is_dropped_when_the_applied_waves_change(): void
     {
         $this->runs[0]->update(['seed' => 7]);
-        Cache::forever(IntegrityCheck::PLAN_KEY, ['study' => 'tiny', 'at' => now()->timestamp, 'waves' => [], 'finding' => null, 'ids' => []]);
+        Cache::forever(IntegrityCheck::PLAN_KEY, ['study' => 'tiny', 'at' => now()->timestamp, 'waves' => [], 'finding' => null, 'evidence' => []]);
 
         $this->artisan('study:verify')->assertFailed();
     }
@@ -479,10 +480,60 @@ class StudyVerifyTest extends TestCase
         $this->assertFalse($event->filtersPass(app()));
     }
 
+    public function test_a_daily_fresh_run_is_scheduled_while_the_module_is_on(): void
+    {
+        $event = collect(app(Schedule::class)->events())->first(fn ($e) => str_contains($e->command, 'study:verify') && str_contains($e->command, '--fresh'));
+
+        $this->assertNotNull($event);
+        $this->assertSame('30 3 * * *', $event->expression);
+        $this->assertTrue($event->withoutOverlapping);
+        config(['study.enabled' => false]);
+        $this->assertFalse($event->filtersPass(app()));
+    }
+
+    /** The strays() replacement loop only runs with planned runs: a removed constant once went unnoticed. */
+    public function test_the_plan_check_runs_over_planned_runs_and_finds_no_deviation(): void
+    {
+        $report = app(PlanCheck::class)->run('tiny', appliedOnly: true);
+
+        $this->assertSame(count($this->runs), $report['runs']);
+        $this->assertSame([], $report['deviations']);
+        $this->artisan('study:verify', ['--fresh' => true])->assertSuccessful();
+    }
+
+    public function test_a_missing_planned_run_is_a_new_violation_that_pauses_once(): void
+    {
+        $this->runs[0]->delete();
+
+        $this->artisan('study:verify', ['--fresh' => true])->assertFailed();
+
+        $this->assertTrue(app(PauseFlag::class)->active());
+        $this->assertSame([], $this->finding('violations', 'plan')['runs']);
+        $this->assertStringNotContainsString('tiny:', json_encode(Cache::get('study.verify.last')));
+
+        app(PauseFlag::class)->resume();
+        $this->artisan('study:verify', ['--fresh' => true])->assertFailed();
+        $this->assertFalse(app(PauseFlag::class)->active());
+
+        $this->runs[1]->delete();
+        $this->artisan('study:verify', ['--fresh' => true])->assertFailed();
+        $this->assertTrue(app(PauseFlag::class)->active());
+    }
+
+    public function test_known_findings_are_kept_per_study(): void
+    {
+        $this->runs[0]->update(['seed' => 7]);
+        $this->artisan('study:verify')->assertFailed();
+
+        $this->assertNotNull(Cache::get('study.verify.known:tiny'));
+        $this->assertNotNull(Cache::get('study.verify.scan:tiny'));
+        $this->assertNull(Cache::get('study.verify.known:other'));
+    }
+
     /** Hands the plan check a clean, fresh result so the other rules are judged alone (the runs below carry no real run_config). */
     private function skipPlanCheck(): void
     {
-        Cache::forever(IntegrityCheck::PLAN_KEY, ['study' => 'tiny', 'at' => now()->timestamp, 'waves' => StudyWave::whereNotNull('applied_at')->orderBy('number')->pluck('id')->all(), 'finding' => null, 'ids' => []]);
+        Cache::forever(IntegrityCheck::PLAN_KEY, ['study' => 'tiny', 'at' => now()->timestamp, 'waves' => StudyWave::whereNotNull('applied_at')->orderBy('number')->pluck('id')->all(), 'finding' => null, 'evidence' => []]);
     }
 
     private function start(Project $run, string $commit = 'aaa', string $prompt = 'p1', string $model = 'm1', bool $dirty = false): void

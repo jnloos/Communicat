@@ -2,12 +2,12 @@
 
 namespace App\Services\Study\Planning;
 
-use App\Console\Commands\Study\ReplaceStudyRun;
 use App\Models\Expert;
 use App\Models\PersonaAttribute;
 use App\Models\Project;
 use App\Models\StudyWave;
 use App\Models\TagValue;
+use App\Services\Study\Control\ReplaceRun;
 use App\Services\Tags\TagNames;
 use Illuminate\Support\Collection;
 
@@ -172,7 +172,7 @@ final class PlanCheck
     {
         foreach ($planned as $run) {
             if (is_array($run)) {
-                for ($attempt = 2; $attempt <= ReplaceStudyRun::MAX_ATTEMPT; $attempt++) {
+                for ($attempt = 2; $attempt <= ReplaceRun::MAX_ATTEMPT; $attempt++) {
                     $planned[RunPlan::uuidOf("{$run[0]->key}:a{$attempt}")] = true;
                 }
             }

@@ -259,6 +259,8 @@ return [
         'refused' => [
             'feed_active' => 'A feed is already active (scenario :scenario). Stop it first.',
             'no_open_runs' => 'Wave :wave has no open runs; no feed started.',
+            'unknown_runs' => 'Run ids of the scenario were not found (:ids); no feed started.',
+            'not_startable' => 'Wave :wave is not startable (not applied, or already started); no feed started.',
             'not_given_up' => 'Run :id is not given up (any more); nothing was done.',
             'no_wave' => 'Run :id carries no study and wave tag of a planned wave.',
             'not_in_plan' => 'Run :id is not in the plan of wave :wave.',

@@ -19,7 +19,7 @@ use RuntimeException;
  * dashboard and the status text, raises or clears the `integrity` and `integrity_warning` alerts, and
  * pauses the study on a new hard violation. It never resumes: a person does, after the cause is fixed.
  *
- * What is "new" (cache KNOWN_KEY): per evidence key of IntegrityCheck (a rule, or a wave's provenance aspect)
+ * What is "new" (cache KNOWN_KEY:study): per evidence key of IntegrityCheck (a rule, or a wave's provenance aspect)
  * the run ids, or provenance values, already reported. A violation is new only when it brings an id or value
  * not known for its key, so a changing message, a growing or capped run list or a flipped majority is not news.
  * Known state only grows while a key keeps failing and is dropped once it passes. A violation becomes known only
@@ -43,11 +43,12 @@ class VerifyStudy extends Command
     {
         $result = $check->run($this->option('study') ?: null, (bool) $this->option('fresh'));
         $evidence = $check->evidence();
+        $knownKey = self::KNOWN_KEY.':'.$check->study();
 
         Cache::forever(self::CACHE_KEY, $result);
 
         // A key that passes again is forgotten.
-        $known = array_intersect_key(Cache::get(self::KNOWN_KEY, []), $evidence);
+        $known = array_intersect_key(Cache::get($knownKey, []), $evidence);
         $new = array_keys(array_filter($evidence, fn (array $items, string $key) => array_diff($items, $known[$key] ?? []) !== [], ARRAY_FILTER_USE_BOTH));
         $paused = $new !== [] && $this->pauseStudy($pause, $new);
 
@@ -56,7 +57,7 @@ class VerifyStudy extends Command
                 $known[$key] = array_values(array_unique([...($known[$key] ?? []), ...$items]));
             }
         }
-        Cache::forever(self::KNOWN_KEY, $known);
+        Cache::forever($knownKey, $known);
 
         // After the pause: the alert text says whether the study is paused.
         $book->sync('integrity', ! $result['ok'], fn () => $alerts->integrity($result['violations']));

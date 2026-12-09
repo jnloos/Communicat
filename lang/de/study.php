@@ -259,6 +259,8 @@ return [
         'refused' => [
             'feed_active' => 'Es ist schon ein Feed aktiv (Szenario :scenario). Zuerst stoppen.',
             'no_open_runs' => 'Welle :wave hat keine offenen Läufe; kein Feed gestartet.',
+            'unknown_runs' => 'Run-Ids des Szenarios nicht gefunden (:ids); kein Feed gestartet.',
+            'not_startable' => 'Welle :wave ist nicht startbar (nicht angewendet oder schon gestartet); kein Feed gestartet.',
             'not_given_up' => 'Lauf :id ist nicht (mehr) aufgegeben; es wurde nichts getan.',
             'no_wave' => 'Lauf :id trägt keinen Studien- und Wellen-Tag einer geplanten Welle.',
             'not_in_plan' => 'Lauf :id steht nicht im Plan von Welle :wave.',

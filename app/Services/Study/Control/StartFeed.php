@@ -40,6 +40,12 @@ final class StartFeed
             );
         }
 
+        // The dashboard offers only startable waves: a stale modal or a direct call must not start another one.
+        // The console may restart a started wave (replacing its feed), so it is not checked there.
+        if (! $replace && ! $this->startable()->contains('id', $wave->id)) {
+            throw new ControlRefused("Wave {$wave->number} is not startable (not applied, no open runs or already started).", 'not_startable', ['wave' => $wave->number]);
+        }
+
         $next = $this->scenarios->next($wave);
 
         if ($next === null) {
@@ -47,7 +53,16 @@ final class StartFeed
         }
 
         [$scenario, $ids] = $next;
-        $report = $this->queueRuns->queue(Project::whereKey($ids)->get(), $seed, $warn);
+        $projects = Project::whereKey($ids)->get();
+
+        // Like study:queue with explicit ids: an id that does not exist is a failure, and no feed state is written.
+        if ($projects->count() !== count($ids)) {
+            $missing = implode(', ', array_diff($ids, $projects->modelKeys()));
+
+            throw new ControlRefused("Runs not found: {$missing}; no feed started.", 'unknown_runs', ['ids' => $missing]);
+        }
+
+        $report = $this->queueRuns->queue($projects, $seed, $warn);
         $this->feed->start($wave->id, $scenario, $seed);
 
         return new FeedStart($scenario, $report);

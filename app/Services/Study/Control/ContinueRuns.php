@@ -33,7 +33,7 @@ final class ContinueRuns
     public function continue(Collection $projects, ?callable $warn = null): ContinueReport
     {
         $spoken = $this->spokenTurns->counts($projects);
-        $marked = $this->giveUp->markedAmong($projects->modelKeys());
+        $marked = $this->giveUp->markedAmong($projects->pluck('id')->all());
         $pending = $this->queuedRuns->ids();
         $outcomes = $turns = $already = [];
 
