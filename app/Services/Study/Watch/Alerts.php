@@ -67,7 +67,15 @@ class Alerts
     /** @param  list<array{rule: string, message: string, runs: list<int>}>  $findings */
     public function integrity(array $findings): Alert
     {
-        return new Alert('integrity', AlertLevel::Crit, __('study.watch.integrity.title', ['count' => count($findings)]), $this->findings($findings).' '.__($this->pause->active() ? 'study.watch.integrity.paused' : 'study.watch.integrity.not_paused'));
+        return new Alert('integrity', AlertLevel::Crit, __('study.watch.integrity.title', ['count' => count($findings)]), $this->findings($findings).' '.$this->integrityPauseNote());
+    }
+
+    /** Paused only counts when the integrity check paused it; a manual pause says nothing about these findings. */
+    private function integrityPauseNote(): string
+    {
+        return $this->pause->state()?->source === PauseSource::Integrity
+            ? __('study.watch.integrity.paused')
+            : __('study.watch.integrity.not_paused', ['rules' => implode(', ', config('study.verify.pause_rules'))]);
     }
 
     /** @param  list<array{rule: string, message: string, runs: list<int>}>  $findings */

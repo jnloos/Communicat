@@ -45,6 +45,13 @@ return [
         'failed' => 'Writing the wave failed after :done of :total runs; apply it again to continue.',
         'needs_preview' => 'Preview first: only what the preview shows is applied.',
         'has_problems' => 'The preview reports problems; fix them before applying.',
+        'confirm_override' => 'The wave rules are overridden; the reason is stored on the wave.',
+        'override' => 'Override wave rules',
+        'override_hint' => 'Only for a changed core or changed earlier scenarios. Stored on the wave and logged as an event; the numbering and range checks stay.',
+        'reason' => 'Reason',
+        'reason_hint' => 'Required. Why the wave may differ from the earlier ones; state it in the paper.',
+        'overridable_hint' => 'These problems can be overridden: --apply --force --reason="why". Numbering, range and manifest errors cannot.',
+        'force_usage' => '--force goes with --apply and needs --reason="..."; --reason needs --force.',
     ],
 
     'progress' => [
@@ -165,7 +172,7 @@ return [
         'integrity' => [
             'title' => 'Integrity violated: :count finding(s)',
             'paused' => 'The study is paused. Fix the cause, then resume it on /study.',
-            'not_paused' => 'The study is not paused by this check (a known finding, or the pause failed). Check /study.',
+            'not_paused' => 'The study is not paused by this check. Only new :rules findings pause it; otherwise the finding is known, the rule does not pause, or the pause failed. Check /study.',
         ],
         'integrity_warning' => [
             'title' => 'Integrity warning: :count finding(s)',

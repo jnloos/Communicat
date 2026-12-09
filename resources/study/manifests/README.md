@@ -26,7 +26,7 @@ out never matters.
 
 People, seats and seeds are not in the manifest: the planner derives them from `master_seed`, so
 the same parts always give the same study. A later wave may only append scenarios; changing one an
-earlier wave planned is refused (`WaveRules`). Keep the role template `You are :value.` as it is.
+earlier wave planned is refused (`WaveRules`), unless overridden with `study:plan --apply --force --reason="…"` (docs/study.md). Keep the role template `You are :value.` as it is.
 
 `probegptsix/` is the probe run of 24.11.2026; it assembles to the manifest its wave was applied
 with (pinned by `ManifestFolderTest`).

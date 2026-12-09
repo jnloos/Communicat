@@ -12,24 +12,44 @@ use App\Models\StudyWave;
  * scenarios it planned; scenarios not planned yet may
  * still change. Asking for a wave that exists continues an interrupted apply,
  * so only the very same file and range pass.
+ *
+ * Two checks of a later wave can be overridden explicitly (study:plan --force --reason, docs/study.md):
+ * the manifest's core differs from the previous wave's, and an earlier scenario differs from what that wave
+ * planned. Everything else stays hard, because it would corrupt the numbering or the planning itself: wave
+ * numbering and gaps, a previous wave missing or not applied, the start scenario, the range, a wave that
+ * exists with another range or manifest.
  */
 final class WaveRules
 {
-    /** @return list<string> why the wave is refused; empty = accepted */
+    /** @return list<string> why the wave is refused, overridable reasons included; empty = accepted */
     public function problems(Manifest $manifest, int $number, int $from, int $to): array
     {
+        $check = $this->check($manifest, $number, $from, $to);
+
+        return [...$check['hard'], ...$check['overridable']];
+    }
+
+    /**
+     * Why the wave is refused; the overridable ones may be waived, but never together with a hard one.
+     *
+     * @return array{hard: list<string>, overridable: list<string>}
+     */
+    public function check(Manifest $manifest, int $number, int $from, int $to): array
+    {
         if ($number < 1 || ! self::rangeFits($manifest, $from, $to)) {
-            return ["Wave {$number}, scenarios {$from} to {$to}: the wave is numbered from 1 and its range lies within scenarios 1 to ".count($manifest->scenarios()).'.'];
+            return ['hard' => ["Wave {$number}, scenarios {$from} to {$to}: the wave is numbered from 1 and its range lies within scenarios 1 to ".count($manifest->scenarios()).'.'], 'overridable' => []];
         }
 
         $existing = $this->wave($manifest->study(), $number);
         if ($existing !== null) {
-            return $this->sameWave($existing, $manifest, $from, $to);
+            return ['hard' => $this->sameWave($existing, $manifest, $from, $to), 'overridable' => []];
         }
 
-        return $number === 1
-            ? ($from === 1 ? [] : ['Wave 1 must start at scenario 1.'])
-            : $this->nextWave($manifest, $number, $from);
+        if ($number === 1) {
+            return ['hard' => $from === 1 ? [] : ['Wave 1 must start at scenario 1.'], 'overridable' => []];
+        }
+
+        return $this->nextWave($manifest, $number, $from);
     }
 
     /** Whether from..to is a non-empty range of the file's scenarios; the planner needs nothing more. */
@@ -52,33 +72,34 @@ final class WaveRules
         return $problems;
     }
 
-    /** @return list<string> */
+    /** @return array{hard: list<string>, overridable: list<string>} */
     private function nextWave(Manifest $manifest, int $number, int $from): array
     {
         $previous = $this->wave($manifest->study(), $number - 1);
         if ($previous === null) {
-            return ['Wave '.($number - 1).' does not exist.'];
+            return ['hard' => ['Wave '.($number - 1).' does not exist.'], 'overridable' => []];
         }
 
-        $problems = [];
+        $hard = [];
+        $overridable = [];
         if (! $previous->isApplied()) {
-            $problems[] = "Wave {$previous->number} is not applied yet.";
+            $hard[] = "Wave {$previous->number} is not applied yet.";
         }
         if ($from !== $previous->last_scenario + 1) {
-            $problems[] = "Wave {$number} must start at scenario ".($previous->last_scenario + 1).'.';
+            $hard[] = "Wave {$number} must start at scenario ".($previous->last_scenario + 1).'.';
         }
         if ($previous->core_sha256 !== $manifest->coreHash()) {
-            $problems[] = "The manifest's core differs from wave {$previous->number}'s.";
+            $overridable[] = "The manifest's core differs from wave {$previous->number}'s.";
         }
 
         $planned = $previous->manifest();
         for ($scenario = 1; $scenario <= $previous->last_scenario; $scenario++) {
             if ($planned->scenarioHash($scenario) !== $manifest->scenarioHash($scenario)) {
-                $problems[] = "Scenario {$scenario} differs from the one wave {$previous->number} planned.";
+                $overridable[] = "Scenario {$scenario} differs from the one wave {$previous->number} planned.";
             }
         }
 
-        return $problems;
+        return ['hard' => $hard, 'overridable' => $overridable];
     }
 
     private function wave(string $study, int $number): ?StudyWave

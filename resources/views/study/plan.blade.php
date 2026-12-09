@@ -49,7 +49,17 @@
             <flux:input type="number" min="1" wire:model="to" :label="__('study.plan.to')" />
         </div>
 
-        @php($blocked = $overview === [] ? 'needs_preview' : ($overview['problems'] !== [] ? 'has_problems' : null))
+        @php($canOverride = $overview !== [] && $overview['problems'] !== [] && $overview['can_override'])
+        @if ($canOverride)
+            <div class="space-y-3" data-override>
+                <flux:checkbox wire:model.live="override" :label="__('study.plan.override')" :description="__('study.plan.override_hint')" />
+                @if ($override)
+                    <flux:textarea wire:model="reason" rows="2" :label="__('study.plan.reason')" :description="__('study.plan.reason_hint')" required />
+                @endif
+            </div>
+        @endif
+
+        @php($blocked = $overview === [] ? 'needs_preview' : ($overview['problems'] !== [] && ! ($canOverride && $override) ? 'has_problems' : null))
         <div class="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
             @if ($blocked)
                 <flux:text size="sm" id="apply-hint" class="me-auto">{{ __("study.plan.{$blocked}") }}</flux:text>

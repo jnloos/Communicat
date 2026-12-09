@@ -17,14 +17,17 @@ use RuntimeException;
  *
  * Checks the integrity of the newest study (IntegrityCheck), keeps the result in the cache for the
  * dashboard and the status text, raises or clears the `integrity` and `integrity_warning` alerts, and
- * pauses the study on a new hard violation. It never resumes: a person does, after the cause is fixed.
+ * pauses the study on a new hard violation of a data error (config study.verify.pause_rules: duplicate_turn and
+ * overrun). The other hard rules (plan, provenance, foreign_speaker) alert and show on the panel but never pause.
+ * It never resumes: a person does, after the cause is fixed.
  *
  * What is "new" (cache KNOWN_KEY:study): per evidence key of IntegrityCheck (a rule, or a wave's provenance aspect)
  * the run ids, or provenance values, already reported. A violation is new only when it brings an id or value
  * not known for its key, so a changing message, a growing or capped run list or a flipped majority is not news.
- * Known state only grows while a key keeps failing and is dropped once it passes. A violation becomes known only
- * after the pause succeeded or the study is already paused by integrity: if the pause fails (a write error, a
- * manual pause already active) the next run tries again. So a person can resume deliberately despite a finding
+ * Known state only grows while a key keeps failing and is dropped once it passes. A violation of a pausing rule
+ * becomes known only after the pause succeeded or the study is already paused by integrity: if the pause fails (a
+ * write error, a manual pause already active) the next run tries again. A violation of any other rule has no pause
+ * to wait for and is known at once. So a person can resume deliberately despite a finding
  * that cannot be undone (e.g. runs started from a dirty checkout) and it does not pause again.
  */
 class VerifyStudy extends Command
@@ -37,7 +40,7 @@ class VerifyStudy extends Command
         {--study= : The study named in the manifest; default the newest}
         {--fresh : Plan every wave again now instead of reusing the last hourly plan check}';
 
-    protected $description = 'Check the study for integrity violations; exit FAILURE on a hard one and pause the study.';
+    protected $description = 'Check the study for integrity violations; exit FAILURE on a hard one and pause the study on a data error.';
 
     public function handle(IntegrityCheck $check, AlertBook $book, Alerts $alerts, PauseFlag $pause): int
     {
@@ -50,10 +53,11 @@ class VerifyStudy extends Command
         // A key that passes again is forgotten.
         $known = array_intersect_key(Cache::get($knownKey, []), $evidence);
         $new = array_keys(array_filter($evidence, fn (array $items, string $key) => array_diff($items, $known[$key] ?? []) !== [], ARRAY_FILTER_USE_BOTH));
-        $paused = $new !== [] && $this->pauseStudy($pause, $new);
+        $pausing = array_values(array_filter($new, fn (string $key) => in_array(explode(':', $key)[0], config('study.verify.pause_rules'), true)));
+        $paused = $pausing !== [] && $this->pauseStudy($pause, $pausing);
 
         foreach ($evidence as $key => $items) {
-            if ($paused || ! in_array($key, $new, true)) {
+            if ($paused || ! in_array($key, $pausing, true)) {
                 $known[$key] = array_values(array_unique([...($known[$key] ?? []), ...$items]));
             }
         }
@@ -79,7 +83,7 @@ class VerifyStudy extends Command
     }
 
     /**
-     * @param  list<string>  $keys  evidence keys of the new violations
+     * @param  list<string>  $keys  evidence keys of the new violations of pausing rules
      * @return bool whether the study is now paused by the integrity check
      */
     private function pauseStudy(PauseFlag $pause, array $keys): bool

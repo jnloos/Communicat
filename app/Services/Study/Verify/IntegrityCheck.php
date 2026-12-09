@@ -19,8 +19,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * Thesis study, see docs/study.md.
  *
- * The integrity rules of study:verify over the newest study. Hard rules (a violation pauses the
- * study): plan conformance, one provenance per wave, complete turns, no duplicate turn index.
+ * The integrity rules of study:verify over the newest study. Hard rules (a violation alerts; a
+ * new duplicate_turn or overrun also pauses the study, see study.verify.pause_rules): plan conformance, one provenance per wave, complete turns, no duplicate turn index.
  * Warnings: odd message text, a selector that fails to parse. Blind like all monitoring: counts,
  * rule keys and run ids only, never a share of speaking, a profile or a pipeline's outcome.
  *

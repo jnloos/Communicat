@@ -26,7 +26,7 @@ final class PlanPreview
         private readonly PromptRenderer $prompts,
     ) {}
 
-    /** @return array{problems: list<string>, runs: array, personas: array, seats: array, subgroups: array, names: array, duplicate_full_names: int, prompts: array<int, string>} */
+    /** @return array{problems: list<string>, can_override: bool, runs: array, personas: array, seats: array, subgroups: array, names: array, duplicate_full_names: int, prompts: array<int, string>} */
     public function of(PreparedWave $wave, User $owner, bool $withPrompts = true): array
     {
         $plans = collect($wave->plans);
@@ -34,6 +34,7 @@ final class PlanPreview
 
         return [
             'problems' => $wave->problems,
+            'can_override' => $wave->canOverride(),
             'runs' => $this->runs($plans),
             'personas' => $this->present($personas->pluck('uuid')->all(), Expert::class),
             'seats' => $this->seats($plans),

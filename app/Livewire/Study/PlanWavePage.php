@@ -30,6 +30,8 @@ class PlanWavePage extends Component
 {
     use NeedsConfirmation, WithFileUploads;
 
+    private const REASON_RULES = 'required|string|min:3|max:2000';
+
     /** Where the manifest comes from: a study folder in the repository, or an uploaded file. */
     public string $source = 'folder';
 
@@ -42,6 +44,11 @@ class PlanWavePage extends Component
     public ?int $from = 1;
 
     public ?int $to = null;
+
+    /** Override the wave rules a changed core or earlier scenario breaks (only offered when the preview says it can). */
+    public bool $override = false;
+
+    public string $reason = '';
 
     /** PlanPreview::of() of the last preview; empty before one. */
     #[Locked]
@@ -75,12 +82,18 @@ class PlanWavePage extends Component
 
     public function confirmApply(): void
     {
-        if ($this->overview === [] || $this->overview['problems'] !== []) {
+        $forced = $this->overview !== [] && $this->overview['problems'] !== [] && $this->overview['can_override'] && $this->override;
+
+        if ($this->overview === [] || ($this->overview['problems'] !== [] && ! $forced)) {
             return;
         }
 
+        if ($forced) {
+            $this->validate(['reason' => self::REASON_RULES]);
+        }
+
         $this->confirmTitle = __('study.plan.confirm_title');
-        $this->confirmMessage = __('study.plan.confirm_message', ['runs' => $this->overview['runs']['total']]);
+        $this->confirmMessage = __('study.plan.confirm_message', ['runs' => $this->overview['runs']['total']]).($forced ? ' '.__('study.plan.confirm_override') : '');
         $this->confirmLabel = __('study.plan.apply');
         $this->needsConfirmation('apply');
     }
@@ -98,16 +111,24 @@ class PlanWavePage extends Component
             return;
         }
 
-        if (! $prepared->isAcceptable()) {
+        $force = ! $prepared->isAcceptable() && $prepared->canOverride() && $this->override;
+
+        if (! $prepared->isAcceptable() && ! $force) {
             $this->overview = app(WavePlanning::class)->preview($prepared, auth()->user(), withPrompts: false);
 
             return;
         }
 
-        $wave = app(WavePlanning::class)->record($prepared, auth()->user());
+        if ($force) {
+            $this->validate(['reason' => self::REASON_RULES]);
+        }
+
+        $wave = app(WavePlanning::class)->record($prepared, auth()->user(), $force ? $this->reason : null);
         ApplyWave::dispatch($wave->id);
         $this->applying = $wave->id;
         $this->overview = [];
+        $this->override = false;
+        $this->reason = '';
     }
 
     private function prepare(): PreparedWave

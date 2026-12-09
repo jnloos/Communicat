@@ -22,7 +22,21 @@ final class PreparedWave
         public readonly int $to,
         public readonly array $plans,
         public readonly array $problems,
+        /** @var list<string> the part of $problems that an explicit override may waive (WaveRules::check()) */
+        public readonly array $overridable = [],
     ) {}
+
+    /** @return list<string> */
+    public function hardProblems(): array
+    {
+        return array_values(array_diff($this->problems, $this->overridable));
+    }
+
+    /** Whether every problem is one that study:plan --force (or the page's override) may waive. */
+    public function canOverride(): bool
+    {
+        return $this->overridable !== [] && $this->hardProblems() === [];
+    }
 
     public function isAcceptable(): bool
     {

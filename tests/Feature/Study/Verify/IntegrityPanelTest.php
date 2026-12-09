@@ -97,7 +97,7 @@ class IntegrityPanelTest extends TestCase
         $this->assertSame(['integrity', AlertLevel::Crit], [$crit->kind, $crit->level]);
         $this->assertSame(['integrity_warning', AlertLevel::Warn], [$warn->kind, $warn->level]);
         $this->assertStringContainsString('duplicate_turn: 1 duplicate pair (runs 7, 8)', $crit->body);
-        $this->assertStringContainsString(__('study.watch.integrity.not_paused'), $crit->body);
+        $this->assertStringContainsString(__('study.watch.integrity.not_paused', ['rules' => 'duplicate_turn, overrun']), $crit->body);
 
         app(PauseFlag::class)->pause('integrity: duplicate_turn', 'integrity', PauseSource::Integrity);
         $this->assertStringContainsString(__('study.watch.integrity.paused'), $alerts->integrity($finding)->body);

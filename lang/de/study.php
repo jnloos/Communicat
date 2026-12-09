@@ -45,6 +45,13 @@ return [
         'failed' => 'Das Anlegen der Welle ist nach :done von :total Läufen fehlgeschlagen. Erneut anwenden, um fortzusetzen.',
         'needs_preview' => 'Erst die Vorschau erzeugen: angelegt wird nur, was sie zeigt.',
         'has_problems' => 'Die Vorschau meldet Probleme; erst beheben, dann anlegen.',
+        'confirm_override' => 'Die Wellenregeln werden übergangen; der Grund wird an der Welle gespeichert.',
+        'override' => 'Wellenregeln übergehen',
+        'override_hint' => 'Nur bei geändertem Kern oder geänderten früheren Szenarien. Wird an der Welle gespeichert und als Ereignis protokolliert; die Prüfungen zu Nummerierung und Bereich bleiben.',
+        'reason' => 'Grund',
+        'reason_hint' => 'Pflicht. Warum die Welle von den früheren abweichen darf; in der Arbeit nennen.',
+        'overridable_hint' => 'Diese Probleme lassen sich übergehen: --apply --force --reason="Grund". Fehler bei Nummerierung, Bereich und Manifest nicht.',
+        'force_usage' => '--force gehört zu --apply und braucht --reason="..."; --reason braucht --force.',
     ],
 
     'progress' => [
@@ -165,7 +172,7 @@ return [
         'integrity' => [
             'title' => 'Integrität verletzt: :count Befund(e)',
             'paused' => 'Die Studie ist pausiert. Ursache beheben, dann auf /study fortsetzen.',
-            'not_paused' => 'Die Studie wird von dieser Prüfung nicht pausiert (bekannter Befund oder Pause fehlgeschlagen). /study prüfen.',
+            'not_paused' => 'Die Studie wird von dieser Prüfung nicht pausiert. Nur neue Befunde zu :rules pausieren sie; sonst ist der Befund bekannt, die Regel pausiert nicht oder die Pause ist fehlgeschlagen. /study prüfen.',
         ],
         'integrity_warning' => [
             'title' => 'Integritätswarnung: :count Befund(e)',

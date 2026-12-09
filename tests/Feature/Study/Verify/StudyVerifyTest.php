@@ -65,7 +65,7 @@ class StudyVerifyTest extends TestCase
         $this->assertTrue(Cache::get('study.verify.last')['ok']);
     }
 
-    public function test_a_deviation_from_the_plan_is_a_violation_that_pauses_the_study_and_alerts_once(): void
+    public function test_a_deviation_from_the_plan_alerts_once_and_never_pauses(): void
     {
         $this->runs[0]->update(['seed' => 7]);
 
@@ -76,11 +76,85 @@ class StudyVerifyTest extends TestCase
         $this->assertSame([$this->runs[0]->id], $finding['runs']);
         $this->assertStringContainsString('seed', $finding['message']);
 
+        $this->assertFalse(app(PauseFlag::class)->active());
+        $this->assertSame(['crit'], StudyEvent::where('kind', 'integrity')->pluck('level')->all());
+        $this->assertStringContainsString(__('study.watch.integrity.not_paused', ['rules' => 'duplicate_turn, overrun']), StudyEvent::where('kind', 'integrity')->value('message'));
+    }
+
+    public function test_a_duplicate_turn_pauses_the_study_and_alerts_once(): void
+    {
+        $this->skipPlanCheck();
+        $this->duplicate($this->runs[0]);
+
+        $this->artisan('study:verify')->assertFailed();
+        $this->artisan('study:verify')->assertFailed();
+
         $state = app(PauseFlag::class)->state();
         $this->assertSame(PauseSource::Integrity, $state->source);
-        $this->assertStringContainsString('plan', $state->reason);
-
+        $this->assertStringContainsString('duplicate_turn', $state->reason);
         $this->assertSame(['crit'], StudyEvent::where('kind', 'integrity')->pluck('level')->all());
+        $this->assertStringContainsString(__('study.watch.integrity.paused'), StudyEvent::where('kind', 'integrity')->value('message'));
+    }
+
+    public function test_an_overrun_pauses_the_study(): void
+    {
+        $this->skipPlanCheck();
+        $this->runs[0]->update(['turn_budget' => 1]);
+        $this->speak($this->runs[0], 1);
+        $this->speak($this->runs[0], 2);
+
+        $this->artisan('study:verify')->assertFailed();
+
+        $this->assertSame(PauseSource::Integrity, app(PauseFlag::class)->state()->source);
+        $this->assertStringContainsString('overrun', app(PauseFlag::class)->state()->reason);
+    }
+
+    public function test_provenance_and_foreign_speaker_alert_without_pausing_and_are_known_at_once(): void
+    {
+        $this->skipPlanCheck();
+        foreach ($this->runs as $index => $run) {
+            $this->start($run, commit: $index === 0 ? 'bbb' : 'aaa', dirty: $index === 1);
+        }
+        $this->speak($this->runs[2], 1, Expert::factory()->create()->id);
+
+        $this->artisan('study:verify')->assertFailed();
+        $this->artisan('study:verify')->assertFailed();
+
+        $rules = collect(Cache::get('study.verify.last')['violations'])->pluck('rule')->unique()->sort()->values()->all();
+        $this->assertSame(['foreign_speaker', 'provenance'], $rules);
+        $this->assertFalse(app(PauseFlag::class)->active());
+        $this->assertSame(['crit'], StudyEvent::where('kind', 'integrity')->pluck('level')->all());
+
+        $known = Cache::get('study.verify.known:tiny');
+        $this->assertSame([$this->runs[2]->id], $known['foreign_speaker']);
+        $this->assertEqualsCanonicalizing(['aaa', 'bbb'], $known['provenance:1:commit']);
+        $this->assertSame(['dirty'], $known['provenance:1:dirty']);
+    }
+
+    public function test_the_pausing_rules_come_from_the_config(): void
+    {
+        $this->skipPlanCheck();
+        config(['study.verify.pause_rules' => ['foreign_speaker']]);
+        $this->duplicate($this->runs[0]);
+
+        $this->artisan('study:verify')->assertFailed();
+        $this->assertFalse(app(PauseFlag::class)->active());
+
+        $this->speak($this->runs[1], 1, Expert::factory()->create()->id);
+        $this->artisan('study:verify', ['--fresh' => true])->assertFailed();
+        $this->assertStringContainsString('foreign_speaker', app(PauseFlag::class)->state()->reason);
+    }
+
+    public function test_the_pause_reason_names_only_the_pausing_rules(): void
+    {
+        $this->runs[0]->update(['seed' => 7]);
+        $this->duplicate($this->runs[1]);
+
+        $this->artisan('study:verify')->assertFailed();
+
+        $reason = app(PauseFlag::class)->state()->reason;
+        $this->assertStringContainsString('duplicate_turn', $reason);
+        $this->assertStringNotContainsString('plan', $reason);
     }
 
     public function test_the_plan_check_runs_at_most_hourly_unless_forced(): void
@@ -101,11 +175,10 @@ class StudyVerifyTest extends TestCase
 
     public function test_a_resolved_violation_clears_the_alert_but_never_resumes_the_study(): void
     {
-        $seed = $this->runs[0]->seed;
-        $this->runs[0]->update(['seed' => 7]);
+        $this->duplicate($this->runs[0]);
         $this->artisan('study:verify')->assertFailed();
 
-        $this->runs[0]->update(['seed' => $seed]);
+        JobLog::query()->delete();
         $this->artisan('study:verify', ['--fresh' => true])->assertSuccessful();
 
         $this->assertSame(['crit', 'ok'], StudyEvent::where('kind', 'integrity')->orderBy('id')->pluck('level')->all());
@@ -114,14 +187,14 @@ class StudyVerifyTest extends TestCase
 
     public function test_a_known_violation_does_not_pause_again_after_a_manual_resume_but_a_new_one_does(): void
     {
-        $this->runs[0]->update(['seed' => 7]);
+        $this->duplicate($this->runs[0]);
         $this->artisan('study:verify')->assertFailed();
         app(PauseFlag::class)->resume();
 
         $this->artisan('study:verify')->assertFailed();
         $this->assertFalse(app(PauseFlag::class)->active());
 
-        $this->runs[1]->update(['seed' => 7]);
+        $this->duplicate($this->runs[1]);
         $this->artisan('study:verify', ['--fresh' => true])->assertFailed();
         $this->assertTrue(app(PauseFlag::class)->active());
     }
@@ -347,22 +420,23 @@ class StudyVerifyTest extends TestCase
 
     public function test_a_changing_message_or_run_list_of_a_known_violation_is_not_new(): void
     {
-        $this->runs[0]->update(['seed' => 7]);
+        $this->duplicate($this->runs[0]);
         $this->artisan('study:verify')->assertFailed();
         app(PauseFlag::class)->resume();
 
-        $this->runs[0]->update(['turn_budget' => 99]);
+        $this->duplicate($this->runs[0], 2);
         $this->artisan('study:verify', ['--fresh' => true])->assertFailed();
 
         $this->assertFalse(app(PauseFlag::class)->active());
     }
 
-    public function test_a_violation_is_only_known_after_the_pause_worked(): void
+    public function test_a_pausing_violation_is_only_known_after_the_pause_worked(): void
     {
         app(PauseFlag::class)->pause('by hand', 'manual', PauseSource::Manual);
-        $this->runs[0]->update(['seed' => 7]);
+        $this->duplicate($this->runs[0]);
         $this->artisan('study:verify')->assertFailed();
         $this->assertSame(PauseSource::Manual, app(PauseFlag::class)->state()->source);
+        $this->assertArrayNotHasKey('duplicate_turn', Cache::get('study.verify.known:tiny'));
 
         app(PauseFlag::class)->resume();
         $this->artisan('study:verify')->assertFailed();
@@ -372,37 +446,34 @@ class StudyVerifyTest extends TestCase
 
     public function test_a_violation_that_passed_in_between_is_new_again(): void
     {
-        $seed = $this->runs[0]->seed;
-        $this->runs[0]->update(['seed' => 7]);
+        $this->duplicate($this->runs[0]);
         $this->artisan('study:verify')->assertFailed();
         app(PauseFlag::class)->resume();
-        $this->runs[0]->update(['seed' => $seed]);
+        JobLog::query()->delete();
         $this->artisan('study:verify', ['--fresh' => true])->assertSuccessful();
 
-        $this->runs[0]->update(['seed' => 7]);
+        $this->duplicate($this->runs[0]);
         $this->artisan('study:verify', ['--fresh' => true])->assertFailed();
 
         $this->assertTrue(app(PauseFlag::class)->active());
     }
 
-    public function test_a_flipped_majority_is_not_new_but_a_third_commit_is(): void
+    public function test_a_flipped_provenance_majority_keeps_every_value_known(): void
     {
         $this->skipPlanCheck();
         foreach ($this->runs as $index => $run) {
             $this->start($run, commit: $index === 0 ? 'bbb' : 'aaa');
         }
         $this->artisan('study:verify')->assertFailed();
-        app(PauseFlag::class)->resume();
 
         foreach ($this->runs as $index => $run) {
             $this->start($run, commit: $index === 1 ? 'aaa' : 'bbb');
         }
-        $this->artisan('study:verify')->assertFailed();
-        $this->assertFalse(app(PauseFlag::class)->active());
-
         $this->start($this->runs[2], commit: 'ccc');
         $this->artisan('study:verify')->assertFailed();
-        $this->assertTrue(app(PauseFlag::class)->active());
+
+        $this->assertEqualsCanonicalizing(['aaa', 'bbb', 'ccc'], Cache::get('study.verify.known:tiny')['provenance:1:commit']);
+        $this->assertFalse(app(PauseFlag::class)->active());
     }
 
     public function test_a_speaker_who_sat_in_the_recorded_cast_but_left_is_no_stranger(): void
@@ -504,23 +575,16 @@ class StudyVerifyTest extends TestCase
         $this->artisan('study:verify', ['--fresh' => true])->assertSuccessful();
     }
 
-    public function test_a_missing_planned_run_is_a_new_violation_that_pauses_once(): void
+    public function test_a_missing_planned_run_is_a_plan_violation_without_pause(): void
     {
         $this->runs[0]->delete();
 
         $this->artisan('study:verify', ['--fresh' => true])->assertFailed();
 
-        $this->assertTrue(app(PauseFlag::class)->active());
+        $this->assertFalse(app(PauseFlag::class)->active());
         $this->assertSame([], $this->finding('violations', 'plan')['runs']);
         $this->assertStringNotContainsString('tiny:', json_encode(Cache::get('study.verify.last')));
-
-        app(PauseFlag::class)->resume();
-        $this->artisan('study:verify', ['--fresh' => true])->assertFailed();
-        $this->assertFalse(app(PauseFlag::class)->active());
-
-        $this->runs[1]->delete();
-        $this->artisan('study:verify', ['--fresh' => true])->assertFailed();
-        $this->assertTrue(app(PauseFlag::class)->active());
+        $this->assertNotSame([], Cache::get('study.verify.known:tiny')['plan']);
     }
 
     public function test_known_findings_are_kept_per_study(): void
@@ -550,6 +614,16 @@ class StudyVerifyTest extends TestCase
             'job_class' => 'x', 'project_id' => $run->id, 'status' => 'success', 'started_at' => now(), 'finished_at' => now(),
             'turn_index' => $turn, 'expert_id' => $expert ?? $run->contributingExperts()->first()->id, 'words' => 10,
         ]);
+    }
+
+    /** Two job_logs rows of one turn index, which only exists with the unique index dropped. */
+    private function duplicate(Project $run, int $turn = 1): void
+    {
+        if (Schema::hasIndex('job_logs', 'job_logs_project_turn_unique')) {
+            Schema::table('job_logs', fn ($table) => $table->dropUnique('job_logs_project_turn_unique'));
+        }
+        $this->speak($run, $turn);
+        $this->speak($run, $turn);
     }
 
     private function fail_(Project $run, int $turn, string $error): void

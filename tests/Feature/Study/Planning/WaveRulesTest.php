@@ -70,6 +70,43 @@ class WaveRulesTest extends TestCase
         $this->assertSame([], $this->problems($fifth, 2, 4, 6));
     }
 
+    public function test_only_a_changed_core_or_earlier_scenario_is_overridable(): void
+    {
+        $first = $this->record($this->manifest(), 1, 1, 3);
+        $rules = new WaveRules;
+
+        $core = $this->manifest(fn (array $m) => ['turn_budget' => 40] + $m);
+        $scenario = $this->manifest(function (array $m) {
+            $m['scenarios'][1]['topic'] = 'Something else?';
+
+            return $m;
+        });
+
+        // Not applied yet: hard, whatever else is wrong.
+        $check = $rules->check($core, 2, 4, 6);
+        $this->assertCount(1, $check['hard']);
+        $this->assertStringContainsString('not applied yet', $check['hard'][0]);
+        $this->assertCount(1, $check['overridable']);
+
+        $first->update(['applied_at' => now()]);
+        $check = $rules->check($core, 2, 4, 6);
+        $this->assertSame([], $check['hard']);
+        $this->assertStringContainsString('core differs', $check['overridable'][0]);
+        $this->assertStringContainsString('Scenario 2 differs', $rules->check($scenario, 2, 4, 6)['overridable'][0]);
+        $this->assertSame([], $rules->check($scenario, 2, 4, 6)['hard']);
+
+        // Start, gap, range and numbering are hard.
+        $this->assertStringContainsString('must start at scenario 4', $rules->check($core, 2, 5, 6)['hard'][0]);
+        $this->assertStringContainsString('Wave 2 does not exist', $rules->check($core, 3, 4, 6)['hard'][0]);
+        $this->assertNotSame([], $rules->check($core, 2, 4, 7)['hard']);
+        $this->assertNotSame([], $rules->check($core, 0, 4, 6)['hard']);
+        // The same wave over another file or range exists already: hard.
+        $this->assertNotSame([], $rules->check($core, 1, 1, 3)['hard']);
+        $this->assertNotSame([], $rules->check($core, 1, 1, 2)['hard']);
+        // problems() is both lists together.
+        $this->assertSame($rules->problems($core, 2, 5, 6), [...$rules->check($core, 2, 5, 6)['hard'], ...$rules->check($core, 2, 5, 6)['overridable']]);
+    }
+
     public function test_the_same_wave_again_is_accepted_only_with_the_same_file_and_range(): void
     {
         $manifest = $this->manifest();

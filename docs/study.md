@@ -15,18 +15,18 @@ its pages off.
 | One queue job per turn, re-queues its run (spec `2026-11-15-studie-steuerung-design.md`) | `app/Jobs/RunStudyProject.php` |
 | `php artisan study:queue [ids…] [--group=ID] [--order-seed=N]` (skips `superseded` runs) | `app/Console/Commands/Study/QueueStudyRuns.php` |
 | `study:queue --wave=N --by-scenario [--order-seed=…]`, `php artisan study:feed [--stop\|--status]` (scenario feed, see "Scenario by scenario") | `QueueStudyRuns.php`, `FeedStudy.php`, `app/Services/Study/Control/{ScenarioFeed,OpenScenarios}.php` |
-| `php artisan study:continue [ids…] [--group=ID]`, `study:replace ID [--attempt=N]` (given-up runs, see "Failed runs") | `app/Console/Commands/Study/{ContinueStudyRuns,ReplaceStudyRun}.php` |
+| `php artisan study:continue [ids…] [--group=ID]`, `study:replace ID [--attempt=N] [--force]` (given-up runs, see "Failed runs") | `app/Console/Commands/Study/{ContinueStudyRuns,ReplaceStudyRun}.php` |
 | The work behind `study:queue`, `study:continue`, `study:replace` and the dashboard buttons (one code path, so they cannot drift) | `app/Services/Study/Control/{QueueRuns,StartFeed,ContinueRuns,ReplaceRun}.php` (+ `ControlRefused`, report classes) |
 | `php artisan study:pause {reason?}`, `php artisan study:resume` | `app/Console/Commands/Study/PauseStudy.php`, `ResumeStudy.php` |
 | Pause flag, circuit breaker, per-run health, giving up a run, queued runs | `app/Services/Study/Control/` |
 | `BreakerTripped` (fired once per breaker pause, for alerting) | `app/Events/BreakerTripped.php` |
 | Planning: manifest, pure planner (`"seating": "block"`: focus seat drawn per scenario and block; `"name_draw": "reuse"`: names come back across scenarios, unique within one), idempotent writer, check (spec `2026-11-15-studie-planung-design.md`) | `app/Services/Study/Planning/` |
 | Manifests: one folder per study (`study.json`, `names.json`, `scenarios/sNN.json`), read directly by `study:plan` and the plan page; `study:manifest` / `build.sh` write the joined file | `resources/study/manifests/`, `app/Services/Study/Planning/ManifestFolder.php`, `app/Console/Commands/Study/BuildStudyManifest.php` |
-| `php artisan study:plan {manifest} --wave=N --scenarios=FROM-TO [--user=ID] (--dry-run \| --apply)` | `app/Console/Commands/Study/PlanStudyWave.php` |
+| `php artisan study:plan {manifest} --wave=N --scenarios=FROM-TO [--user=ID] (--dry-run \| --apply [--force --reason="…"])` | `app/Console/Commands/Study/PlanStudyWave.php` |
 | `php artisan study:check [--study=main]` (exit FAILURE on any deviation) | `app/Console/Commands/Study/CheckStudyPlan.php` |
 | Planning page `/study/plan` (admins: study folder or upload, preview, apply) | `app/Livewire/Study/PlanWavePage.php`, `resources/views/study/plan.blade.php` |
 | Writes a confirmed wave, on the app's **default** queue | `app/Jobs/ApplyWave.php` |
-| Table `study_waves` (one row per wave: range, manifest copy, hashes, group, `applied_at`) | `app/Models/StudyWave.php`, `database/migrations/2026_11_15_*` |
+| Table `study_waves` (one row per wave: range, manifest copy, hashes, group, `applied_at`, `override_reason` and `overridden` of a forced wave) | `app/Models/StudyWave.php`, `database/migrations/2026_11_15_*` |
 | Table `study_events` (monitoring log: kind, level, message; the dashboard's "Latest messages") | `app/Models/StudyEvent.php`, `database/migrations/2026_11_15_*` |
 | Read model for dashboard, watcher and `/status` and its text form | `app/Services/Study/Progress/StudySnapshot.php`, `StatusText.php` |
 | `php artisan study:watch` (scheduled every minute in `routes/console.php` while on): standstill, pause, finished wave, report, then the healthchecks ping | `app/Console/Commands/Study/WatchStudy.php`, `app/Services/Study/Watch/` |
@@ -46,7 +46,7 @@ experts get uuid5s from run key and persona content, so `WaveWriter` finds them
 again: writing twice changes nothing, an abort resumes, one transaction per
 instance (scenario × block). Wave N > 1 needs wave N−1 applied, the same core
 hash, unchanged earlier scenarios, and the next scenario
-(`WaveRules`). Tags it sets: project `study`, `wave`, `scenario`, `block`,
+(`WaveRules`); see "Overriding the wave rules" for the two checks that can be waived. Tags it sets: project `study`, `wave`, `scenario`, `block`,
 `focus profile`, `duo profile`, `focus seat`; persona `study`, `first name`,
 `subgroup`, `focus persona` (`true` on the focus place, `false` on the duo; a wave
 applied before 25.11.2026 gets it by applying it again), `description` (the letter
@@ -56,6 +56,31 @@ attribute `none`. Each wave files its runs in the owner's sidebar group
 `Studie {study} · Welle {n}`, so `study:queue --group=<id>` takes them; queue
 only after `applied_at` is set (the page shows it). It shows operations only, never a share or an effect: looking at it
 during a batch must not be able to steer when to stop.
+
+**Overriding the wave rules (`study:plan --apply --force --reason="…"`).** A deliberate change of the
+core (everything but the scenarios, `names.json` included) or of a scenario an earlier wave already planned is
+refused by default. Two checks of `WaveRules` can be overridden, because they describe a decision and not a
+corrupt state; every other check stays hard, with or without `--force`:
+
+| Check | Overridable |
+|---|---|
+| The manifest's core differs from the previous wave's | yes |
+| Scenario N differs from the one the previous wave planned | yes |
+| Wave numbering (from 1), a gap (the previous wave does not exist), the previous wave not applied yet | no |
+| The wave does not start at the previous wave's last scenario + 1, wave 1 not at scenario 1, a range outside the file | no |
+| The wave exists already with another range or another manifest | no |
+| An invalid manifest (`ManifestProblems`, including the `NameDraw` capacity), the catalog and attribute template checks, a planned name that belongs to another persona, a persona edited by hand | no |
+
+`--force` needs `--apply` and a non-blank `--reason` (both refused otherwise, and `--reason` without `--force`
+too). It waives the overridable problems only when no hard one is left. The wave row stores
+`override_reason` (text) and `overridden` (json, the waived problems); a `wave_forced` event (warn) names wave,
+problems and reason. On `/study/plan`, when the preview reports only overridable problems, an "Override wave
+rules" checkbox appears with a required reason field; ticking it enables "Apply wave". The paper must state
+every forced wave: it breaks "the core and the earlier scenarios stay as planned".
+`study:check` and `study:verify` (rule `plan`) judge each wave against its own manifest copy as always. They
+**skip the cross-check of older scenarios against the newest manifest for every wave before the newest forced
+wave** (a forced core change would otherwise be reported for every older run forever); from the forced wave
+on, the cross-check applies as before, so a later wave that leaves the forced wave's core is still caught.
 
 **Seats, descriptions and tokens (since 03.12.2026, decision of 26.11.2026).**
 With `"seating": "block"` two independent draws per scenario and block, each over
@@ -133,17 +158,18 @@ never queued by `study:queue`. Two commands bring it back, both only for given-u
   run gets a fresh 10/20/30 budget instead of being given up again at its next failure
   (the old 30 failed rows stay in `job_logs`). Same run, same project, no deviation in
   the data.
-- `study:replace ID [--attempt=N]` is for emergencies only, when a run cannot get through
+- `study:replace ID [--attempt=N] [--force]` is for emergencies only, when a run cannot get through
   at all. It recomputes the run's `RunPlan` from the wave's stored manifest (the Planner
   is pure and deterministic, so the plan is the one `study:plan` wrote) and writes it
-  again through `WaveWriter::writeInstance` with the key `…:a2` (then `:a3`, never
-  more; `RunPlan::attempt()`). Personas, seats, seed, topic, model, budget, pipeline and
+  again through `WaveWriter::writeInstance` with the key `…:a2` (then `:a3`; without `--force`
+  never more, with `--force` up to `:a9`, the hard ceiling `ReplaceRun::HARD_MAX_ATTEMPT`; `RunPlan::attempt()`).
+  `--force` is console only, the dashboard button never forces; `--attempt` takes up to the ceiling with it. Personas, seats, seed, topic, model, budget, pipeline and
   all study tags are identical; the personas are the same expert records (found by content
   uuid). The old run stays given up and in the export. The new project's title ends in
   ` a2`/` a3` (the key itself is not stored; its uuid is `uuid5(key)`), and a
   `run_replaced` event (warn, `project_id` = the old run) names the new project and key.
   An earlier attempt must be given up first. `study:check` and `study:verify` do not
-  report the replacement as a stray (a project whose uuid is the `:a2`/`:a3` uuid of a planned run is
+  report the replacement as a stray (a project whose uuid is the `:a2` to `:a9` uuid of a planned run is
   accepted); a project that matches no attempt of any run still is one. **The paper treats a
   replacement as a noted deviation; state each one.**
 
@@ -263,11 +289,11 @@ kept with `Cache::forever('study.verify.last', ['at' => ts, 'ok' => bool, 'viola
 most 20 project ids]`. **Blind:** counts, rule keys and run ids only; no speaking share, no breakdown by focus or duo
 profile, no comparison of outcomes between pipelines. Exit code is FAILURE on any hard violation.
 
-Hard rules (a violation pauses the study, see below):
+Hard rules (a violation raises the `integrity` alert and shows on the panel; only a new `duplicate_turn` or `overrun` also pauses the study, see below):
 
 | Key | Rule |
 |---|---|
-| `plan` | `PlanCheck` (the same as `study:check`) finds no deviation. It replans every wave and loads every run with its personas and tags, too heavy every 10 minutes on thousands of runs, so it runs **at most hourly** (`STUDY_VERIFY_PLAN_EVERY_MINUTES`, 60); in between the last result, deviations included, is reused (cache `study.verify.plan`), but not once the set of applied waves changed. Waves without `applied_at` (being written by `WavePlanning::apply`) are ignored, and so are their projects. A replacement run (`:a2`, `:a3`) is not a stray. A fixed plan therefore clears within the hour; `study:verify --fresh` replans now. Run keys are mapped to project ids for the findings (a key encodes the profile, so it is not shown); newness (`study.verify.known`) uses the deviation keys themselves (run key, `project N` for a stray), internally only, so a planned run that is missing (no project) still counts as new. |
+| `plan` | `PlanCheck` (the same as `study:check`) finds no deviation. It replans every wave and loads every run with its personas and tags, too heavy every 10 minutes on thousands of runs, so it runs **at most hourly** (`STUDY_VERIFY_PLAN_EVERY_MINUTES`, 60); in between the last result, deviations included, is reused (cache `study.verify.plan`), but not once the set of applied waves changed. Waves without `applied_at` (being written by `WavePlanning::apply`) are ignored, and so are their projects. A replacement run (`:a2` to `:a9`) is not a stray. A fixed plan therefore clears within the hour; `study:verify --fresh` replans now. Run keys are mapped to project ids for the findings (a key encodes the profile, so it is not shown); newness (`study.verify.known`) uses the deviation keys themselves (run key, `project N` for a stray), internally only, so a planned run that is missing (no project) still counts as new. |
 | `provenance` | All started runs of one wave share one commit, one prompt hash (`run_config.provenance`) and one model (`run_config.model.key` and `.model`), and none has `dirty: true`. The runs outside the most common value are listed. |
 | `overrun` | No run has more spoken turns (`SpokenTurns`) than its `turn_budget`. A run is done at its budget (`StudyProgress`), so "done means exactly the budget" is the same rule. |
 | `foreign_speaker` | Every spoken turn's speaker is in the run's recorded cast (`run_config.cast`, written at the start), so a persona who spoke and left stays legitimate, as in `SpokenTurns`. A run without a cast falls back to its seated experts. |
@@ -285,8 +311,10 @@ Warnings (never pause, never block; alert `integrity_warning`):
 through `AlertBook::sync` like `disk_low`: sent once, reminded after `STUDY_ALERT_REPEAT_MINUTES`, one all clear when the
 rule passes again.
 
-**Auto pause.** A hard violation sets the pause flag with source `integrity` (`PauseSource::Integrity`, reason
-`integrity: <rule keys>`), so the usual `paused` alert follows. Verify **never resumes**: resume by hand (`/study` or
+**Auto pause.** Only data errors pause: a new hard violation of a rule in `study.verify.pause_rules` (default
+`duplicate_turn`, `overrun`) sets the pause flag with source `integrity` (`PauseSource::Integrity`, reason
+`integrity: <pausing rule keys>`), so the usual `paused` alert follows. The other hard rules (`plan`, `provenance`,
+`foreign_speaker`) alert (`integrity`, Crit) and show on the panel, but never pause. Verify **never resumes**: resume by hand (`/study` or
 `study:resume`) after the cause is fixed, or deliberately despite it: only a **new** violation pauses again, so a finding that cannot be undone (runs started from a dirty checkout) does not block the study
 for good. The panel and the `integrity` alert keep showing it.
 
@@ -294,9 +322,10 @@ for good. The panel and the `integrity` alert keep showing it.
 (for provenance the distinct commits, prompt hashes, models, or `dirty`) already reported. A violation is new only
 if it brings an id or value not known for its rule: a changed message, a longer or capped run list, or a majority
 that flips is not new. The known set only grows while the rule keeps failing and is dropped once it passes. A
-violation becomes known only after the pause worked, or when the study is already paused by `integrity`; if the
-pause fails or a manual pause is active, the next check tries again. The `integrity` alert text says whether the
-study is paused.
+violation of a pausing rule becomes known only after the pause worked, or when the study is already paused by
+`integrity`; if the pause fails or a manual pause is active, the next check tries again. A violation of a rule that
+does not pause has no pause to wait for and is known at once. The `integrity` alert text says whether the study is
+paused by the integrity check, or that it is not (and which rules pause).
 
 **Incremental scan.** The scheduled run reads only what is new (cache `study.verify.scan:{study}`): messages above the last
 seen id, and the turn rules (`overrun`, `foreign_speaker`, `duplicate_turn`) only for runs with a `job_logs` row
