@@ -6,28 +6,39 @@ use App\Models\StudyEvent;
 use App\Services\Study\Backup\BackupFailed;
 use App\Services\Study\Backup\BackupVerifier;
 use App\Services\Study\Watch\AlertLevel;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
 /**
- * RefreshDatabase without its transaction: VACUUM cannot run inside one. The test database is the
- * in-memory sqlite of phpunit.xml, migrated fresh per test anyway; VACUUM INTO copies it to a real file.
+ * Its own sqlite file, migrated per test, instead of RefreshDatabase: VACUUM cannot run inside the
+ * test transaction, and RefreshDatabase without one leaves the shared in-memory database empty for
+ * every later test in the process.
  */
 class BackupStudyTest extends TestCase
 {
-    use RefreshDatabase;
-
-    /** @var list<string> */
-    protected $connectionsToTransact = [];
+    private const CONNECTION = 'backup_test';
 
     private string $dir;
+
+    private string $database;
 
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->database = tempnam(sys_get_temp_dir(), 'study-backup-db-');
+        config([
+            'database.connections.'.self::CONNECTION => ['driver' => 'sqlite', 'database' => $this->database, 'prefix' => '', 'foreign_key_constraints' => true],
+            'database.default' => self::CONNECTION,
+        ]);
+        $this->artisan('migrate', ['--database' => self::CONNECTION, '--force' => true]);
+        $this->beforeApplicationDestroyed(function () {
+            config(['database.default' => 'sqlite']);
+            DB::purge(self::CONNECTION);
+            @unlink($this->database);
+        });
 
         $this->dir = sys_get_temp_dir().'/study-backup-'.uniqid();
         config(['study.backup.path' => $this->dir, 'study.backup.keep' => 48, 'study.alerts.mail' => null, 'study.discord.token' => null]);
