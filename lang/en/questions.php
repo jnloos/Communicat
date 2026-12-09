@@ -28,6 +28,7 @@ return [
         'save_as_template' => 'Save as template',
         'export_raw' => "Export the runs' data as ZIP",
         'export_raw_hint' => 'All turns and agents of these runs.',
+        'export_integrity_warning' => 'The last integrity check failed: the ZIP lists the findings in INTEGRITY_WARNING.txt.',
         'copy_to_adjust' => 'Copy to adjust',
         'delete' => 'Delete',
     ],

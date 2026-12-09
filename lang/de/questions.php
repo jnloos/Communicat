@@ -28,6 +28,7 @@ return [
         'save_as_template' => 'Als Vorlage speichern',
         'export_raw' => 'Daten der Läufe als ZIP exportieren',
         'export_raw_hint' => 'Alle Turns und Agenten dieser Läufe.',
+        'export_integrity_warning' => 'Die letzte Integritätsprüfung ist rot: Die ZIP listet die Befunde in INTEGRITY_WARNING.txt.',
         'copy_to_adjust' => 'Kopieren und anpassen',
         'delete' => 'Löschen',
     ],
