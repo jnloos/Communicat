@@ -141,6 +141,7 @@ return [
         ],
         'backup_stale' => [
             'title' => 'No successful backup for :ago',
+            'none' => 'No successful backup recorded yet',
             'body' => 'Limit :hours h. Check the hourly study:backup and the backup_failed alerts.',
         ],
         'run_parked' => [

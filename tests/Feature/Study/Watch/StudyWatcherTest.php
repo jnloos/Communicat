@@ -31,7 +31,7 @@ class StudyWatcherTest extends TestCase
 
         Http::preventStrayRequests();
         Http::fake(['discord.com/*' => Http::response([], 200)]);
-        config(['study.discord.token' => 't', 'study.discord.channel_id' => 'c', 'study.alerts.mail' => 'me@example.test', 'study.watch.report_every_hours' => 0, 'study.watch.min_free_gb' => 0]);
+        config(['study.discord.token' => 't', 'study.discord.channel_id' => 'c', 'study.alerts.mail' => 'me@example.test', 'study.watch.report_every_hours' => 0, 'study.watch.min_free_gb' => 0, 'study.watch.backup_max_age_hours' => 0]);
         $this->travelTo('2026-11-16 10:00:00');
     }
 
@@ -200,7 +200,7 @@ class StudyWatcherTest extends TestCase
 
     public function test_backup_stale_is_raised_for_an_old_backup_and_cleared_by_a_new_one(): void
     {
-        config(['study.enabled' => true]);
+        config(['study.enabled' => true, 'study.watch.backup_max_age_hours' => 3]);
         $this->cell(spoken: 1);
         Cache::forever('study.backup.last', ['at' => now()->subHours(4)->timestamp, 'path' => '/x', 'bytes' => 1]);
 
@@ -215,9 +215,23 @@ class StudyWatcherTest extends TestCase
         $this->assertSame(['warn', 'ok'], StudyEvent::where('kind', 'backup_stale')->orderBy('id')->pluck('level')->all());
     }
 
+    public function test_backup_stale_without_any_recorded_backup_says_so_and_a_limit_of_zero_turns_it_off(): void
+    {
+        config(['study.enabled' => true, 'study.watch.backup_max_age_hours' => 0]);
+        $this->cell(spoken: 1);
+        $this->watch();
+
+        $this->assertSame(0, StudyEvent::where('kind', 'backup_stale')->count());
+
+        config(['study.watch.backup_max_age_hours' => 3]);
+        $this->watch();
+
+        $this->assertStringContainsString('No successful backup recorded yet', StudyEvent::where('kind', 'backup_stale')->sole()->message);
+    }
+
     public function test_a_backup_within_the_age_limit_is_fine_and_so_is_a_stale_one_when_the_module_is_off_or_nothing_remains(): void
     {
-        config(['study.enabled' => true]);
+        config(['study.enabled' => true, 'study.watch.backup_max_age_hours' => 3]);
         $this->cell(spoken: 1);
         Cache::forever('study.backup.last', ['at' => now()->subHours(2)->timestamp, 'path' => '/x', 'bytes' => 1]);
         $this->watch();

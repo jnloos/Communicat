@@ -78,10 +78,11 @@ final readonly class StudySnapshot
         return $this->freeBytes !== null && $this->freeBytes < config('study.watch.min_free_gb') * 1024 ** 3;
     }
 
-    /** No successful backup for too long while runs remain (none recorded counts as too long). */
+    /** No successful backup for too long while runs remain (none recorded counts as too long; a limit of 0 turns the check off). */
     public function backupStale(): bool
     {
-        return $this->remaining() > 0
+        return config('study.watch.backup_max_age_hours') > 0
+            && $this->remaining() > 0
             && ($this->backup === null || now()->timestamp - $this->backup['at'] > config('study.watch.backup_max_age_hours') * 3600);
     }
 

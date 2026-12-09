@@ -141,6 +141,7 @@ return [
         ],
         'backup_stale' => [
             'title' => 'Seit :ago kein erfolgreiches Backup',
+            'none' => 'Noch kein erfolgreiches Backup aufgezeichnet',
             'body' => 'Grenze :hours h. Das stündliche study:backup und die backup_failed-Alarme prüfen.',
         ],
         'run_parked' => [

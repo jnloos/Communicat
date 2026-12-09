@@ -32,7 +32,7 @@ class HostSizeTest extends TestCase
         file_put_contents($file, str_repeat('x', 4096));
 
         try {
-            $connection = new SQLiteConnection(new PDO('sqlite:'.$file), $file);
+            $connection = new SQLiteConnection(new PDO('sqlite:'.$file), $file, '', ['driver' => 'sqlite']);
 
             $this->assertSame(4096, (new HostSize)->dbBytes($connection));
         } finally {
@@ -42,7 +42,7 @@ class HostSizeTest extends TestCase
 
     public function test_an_in_memory_sqlite_database_has_no_size(): void
     {
-        $this->assertNull((new HostSize)->dbBytes(new SQLiteConnection(new PDO('sqlite::memory:'), ':memory:')));
+        $this->assertNull((new HostSize)->dbBytes(new SQLiteConnection(new PDO('sqlite::memory:'), ':memory:', '', ['driver' => 'sqlite'])));
     }
 
     /** The query itself needs a real MySQL (information_schema), which this suite has not: the connection is mocked, so only the SQL shape and the schema binding are pinned. */

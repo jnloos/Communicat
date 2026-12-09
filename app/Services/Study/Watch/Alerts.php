@@ -56,7 +56,9 @@ class Alerts
     public function backupStale(StudySnapshot $snapshot): Alert
     {
         return new Alert('backup_stale', AlertLevel::Warn,
-            __('study.watch.backup_stale.title', ['ago' => $snapshot->backup === null ? __('study.watch.never') : Carbon::createFromTimestamp($snapshot->backup['at'])->diffForHumans(syntax: Carbon::DIFF_ABSOLUTE)]),
+            $snapshot->backup === null
+                ? __('study.watch.backup_stale.none')
+                : __('study.watch.backup_stale.title', ['ago' => Carbon::createFromTimestamp($snapshot->backup['at'])->diffForHumans(syntax: Carbon::DIFF_ABSOLUTE)]),
             __('study.watch.backup_stale.body', ['hours' => config('study.watch.backup_max_age_hours')]));
     }
 

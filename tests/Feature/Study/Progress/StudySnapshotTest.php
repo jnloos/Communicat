@@ -113,7 +113,8 @@ class StudySnapshotTest extends TestCase
         $this->cell(spoken: 0);
         $this->cell(spoken: 2);
         app(GiveUp::class)->mark($this->cell(spoken: 1));
-        // The oldest run speaks again: it is now the most recently active.
+        // The oldest run speaks again: it is now the most recently active (budget 3, so it is still running).
+        $started->first()->update(['turn_budget' => 3]);
         $this->spokenTurn($started->first(), 2);
 
         $current = StudySnapshot::read()->progress['current'];
@@ -121,7 +122,7 @@ class StudySnapshotTest extends TestCase
         $this->assertCount(10, $current);
         $this->assertSame($started->first()->id, $current[0]['id']);
         $this->assertSame($started[11]->id, $current[1]['id']);
-        $this->assertSame(['id' => $started->first()->id, 'pipeline' => 'ScorePipeline', 'spoken' => 2, 'budget' => 2], $current[0]);
+        $this->assertSame(['id' => $started->first()->id, 'pipeline' => 'ScorePipeline', 'spoken' => 2, 'budget' => 3], $current[0]);
         $this->assertSame(1, $current[1]['spoken']);
         $this->assertSame($started->only(range(3, 11))->pluck('id')->reverse()->values()->all(), array_column(array_slice($current, 1), 'id'), 'the two least recently active runs fall off');
     }
@@ -131,7 +132,7 @@ class StudySnapshotTest extends TestCase
         config(['study.cost' => ['model-a' => ['input' => 2.0, 'output' => 10.0], 'model-b' => ['input' => 1.0, 'output' => 4.0]]]);
         $run = $this->cell(spoken: 1);
         $other = $this->cell(spoken: 1);
-        $outside = JobLog::create(['job_class' => 'x', 'project_id' => $run->id + 1000, 'status' => 'success', 'started_at' => now(), 'turn_index' => 1]);
+        $outside = JobLog::create(['job_class' => 'x', 'project_id' => Project::factory()->create()->id, 'status' => 'success', 'started_at' => now(), 'turn_index' => 1]);
         $this->promptLog($run, 'model-a', 1_000_000, 500_000);
         $this->promptLog($run, 'model-a', 1_000_000, 0);
         $this->promptLog($other, 'model-b', 2_000_000, 1_000_000);

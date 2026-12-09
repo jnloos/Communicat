@@ -48,7 +48,7 @@ return [
         'report_every_hours' => (float) env('STUDY_REPORT_EVERY_HOURS', 6),
         // Alert (disk_low) when the storage disk has less free space than this.
         'min_free_gb' => (float) env('STUDY_MIN_FREE_GB', 2),
-        // Alert (backup_stale) when the last successful backup is older than this while runs remain.
+        // Alert (backup_stale) when the last successful backup is older than this while runs remain; 0 turns it off.
         'backup_max_age_hours' => (float) env('STUDY_BACKUP_MAX_AGE_HOURS', 3),
     ],
 
