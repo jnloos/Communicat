@@ -4,6 +4,7 @@ namespace App\Services\Study\Control;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
 /**
@@ -11,16 +12,30 @@ use RuntimeException;
  *
  * Whether the study is fed scenario by scenario, and which scenario is queued now: a file,
  * storage/app/study/feed.json by default, for the same reason as the pause flag (cache:clear
- * must not end a feed). study:queue --by-scenario starts it, study:feed advances it.
+ * must not end a feed). No lock: start, advance and stop racing is not guarded (hand commands and
+ * a one-minute tick; the last write wins). study:queue --by-scenario starts it, study:feed advances it.
  */
 class ScenarioFeed
 {
     /** @return array{wave: int, scenario: string, order_seed: string|null, started_at: string}|null wave is the StudyWave id */
     public function state(): ?array
     {
-        $state = json_decode((string) @file_get_contents($this->path()), true);
+        $json = @file_get_contents($this->path());
 
-        return is_array($state) ? $state : null;
+        if ($json === false) {
+            return null;
+        }
+
+        $state = json_decode($json, true);
+
+        if (! is_array($state) || ! is_int($state['wave'] ?? null) || ! is_string($state['scenario'] ?? null)
+            || ! is_string($state['started_at'] ?? null) || ! (($state['order_seed'] ?? null) === null || is_string($state['order_seed']))) {
+            Log::warning("Study feed: {$this->path()} is corrupt; treated as no feed.");
+
+            return null;
+        }
+
+        return $state;
     }
 
     public function start(int $waveId, string $scenario, ?string $orderSeed): void

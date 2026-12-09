@@ -13,7 +13,7 @@ use App\Models\TagValue;
  * The runs of a wave by scenario tag, for the scenario feed. Open means what study:queue
  * queues: budgeted, not finished, not superseded.
  */
-final class OpenScenarios
+class OpenScenarios
 {
     public function __construct(private readonly SpokenTurns $spokenTurns, private readonly GiveUp $giveUp) {}
 
@@ -34,6 +34,20 @@ final class OpenScenarios
         }
 
         return null;
+    }
+
+    /** @return list<int> ids of the open runs of every scenario up to and including $scenario */
+    public function openUpTo(StudyWave $wave, string $scenario): array
+    {
+        $ids = [];
+
+        foreach ($this->open($wave) as $of => $open) {
+            if (strnatcmp((string) $of, $scenario) <= 0) {
+                array_push($ids, ...$open);
+            }
+        }
+
+        return $ids;
     }
 
     /** @return list<int> every run of the scenario, finished or not */

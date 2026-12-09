@@ -38,12 +38,12 @@ class StudyWave extends Model
         ]);
     }
 
-    /** A wave by its number (the newest one of that number), else by its id. */
-    public static function resolve(string $numberOrId): ?self
+    /** A wave by its number within the newest study (the study of the newest wave); numbers repeat across studies. */
+    public static function resolve(string $number): ?self
     {
-        return ctype_digit($numberOrId)
-            ? static::where('number', $numberOrId)->latest('id')->first() ?? static::find($numberOrId)
-            : null;
+        $study = static::latest('id')->value('study');
+
+        return $study === null || ! ctype_digit($number) ? null : static::where('study', $study)->where('number', $number)->first();
     }
 
     public function manifest(): Manifest

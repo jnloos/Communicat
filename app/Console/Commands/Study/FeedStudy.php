@@ -56,6 +56,22 @@ class FeedStudy extends Command
             return self::SUCCESS;
         }
 
+        $all = $queuedRuns->ids();
+
+        // A run of this or an earlier scenario with no job row at all lost its chain (a bug ended it,
+        // or it was written later): nothing else would queue it, so queue it now and look again next tick.
+        $orphans = array_values(array_filter($scenarios->openUpTo($wave, $state['scenario']), fn (int $id) => ! isset($all[$id])));
+
+        if ($orphans !== []) {
+            if ($this->queue($orphans, $state['order_seed']) !== self::SUCCESS) {
+                return self::FAILURE;
+            }
+
+            $this->record('feed_requeued', 'Feed: queued '.count($orphans).' open runs without a job row again: '.implode(', ', $orphans).'.', 'warn');
+
+            return self::SUCCESS;
+        }
+
         $next = $scenarios->next($wave, $state['scenario']);
 
         if ($next === null) {
@@ -66,16 +82,31 @@ class FeedStudy extends Command
         }
 
         [$scenario, $ids] = $next;
-        $options = $state['order_seed'] === null ? [] : ['--order-seed' => $state['order_seed']];
-        $this->callSilently('study:queue', ['projects' => $ids] + $options);
+
+        if ($this->queue($ids, $state['order_seed']) !== self::SUCCESS) {
+            return self::FAILURE;
+        }
+
         $feed->advance($scenario);
         $this->record('feed_scenario', "Feed: scenario {$state['scenario']} done, queued scenario {$scenario} of wave {$wave->number} (".count($ids).' open runs).');
 
         return self::SUCCESS;
     }
 
-    private function record(string $kind, string $message): void
+    /** @param list<int> $ids */
+    private function queue(array $ids, ?string $seed): int
     {
-        StudyEvent::create(['kind' => $kind, 'level' => 'info', 'message' => $message]);
+        $code = $this->callSilently('study:queue', ['projects' => $ids] + ($seed === null ? [] : ['--order-seed' => $seed]));
+
+        if ($code !== self::SUCCESS) {
+            $this->error('study:queue failed for '.implode(', ', $ids).'; the feed stays where it is.');
+        }
+
+        return $code;
+    }
+
+    private function record(string $kind, string $message, string $level = 'info'): void
+    {
+        StudyEvent::create(['kind' => $kind, 'level' => $level, 'message' => $message]);
     }
 }

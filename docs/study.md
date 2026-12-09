@@ -105,13 +105,13 @@ exception) fails the job and ends the chain; `study:queue` restores it and print
 **Scenario by scenario.** Every turn re-queues its run at the back of the queue, so all
 queued runs interleave round-robin. To finish one scenario after the other, run 2 workers
 (`queue:work study --queue=study` twice under supervisor) and start the study with
-`study:queue --wave=N --by-scenario --order-seed=…` (`N` is the wave's number, else its id;
-without `--wave` the command fails). That queues only the open runs (unfinished, not
+`study:queue --wave=N --by-scenario --order-seed=…` (`N` is the wave's number within the newest study,
+not its id; without `--wave`, or together with project ids or `--group`, the command fails). That queues only the open runs (unfinished, not
 superseded) of the lowest scenario of the wave and writes the feed state to
 `storage/app/study/feed.json` (`config('study.feed_file')`, a file like the pause flag).
 `study:feed` (scheduled every minute while the module is on) advances it: the current
 scenario is done when none of its runs has a job row that is available now or reserved.
-Then it queues the next scenario with open runs (same order seed), writes a `feed_scenario`
+Before that it queues again any open run of the current or an earlier scenario that has no job row at all (its chain ended; event `feed_requeued`, warn) and waits a tick. Then it queues the next scenario with open runs (same order seed), writes a `feed_scenario`
 event (info, no Discord) and, after the last, ends the feed with `feed_done`. **Parked runs
 wait as delayed rows and do not hold up the next scenario**; they go on by themselves, as
 do finished and superseded runs. It does nothing while the study is paused.

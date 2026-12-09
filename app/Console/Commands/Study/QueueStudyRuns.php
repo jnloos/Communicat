@@ -35,7 +35,7 @@ class QueueStudyRuns extends Command
         {projects?* : Project ids}
         {--group= : Every project in this sidebar group}
         {--order-seed= : Shuffle the queue order with this seed; without it, by id}
-        {--wave= : With --by-scenario: the wave, by number or id}
+        {--wave= : With --by-scenario: the wave NUMBER, within the newest study}
         {--by-scenario : Start the scenario feed: queue the wave one scenario at a time, study:feed queues the next}';
 
     protected $description = 'Queue the unfinished study runs on the study queue.';
@@ -43,7 +43,19 @@ class QueueStudyRuns extends Command
     public function handle(SpokenTurns $spokenTurns, GiveUp $giveUp, PauseFlag $pause, QueuedRuns $queuedRuns, RunQueue $runQueue): int
     {
         if ($this->option('by-scenario')) {
+            if ($this->argument('projects') !== [] || $this->option('group') !== null) {
+                $this->error('--by-scenario takes a --wave, not project ids or a --group.');
+
+                return self::FAILURE;
+            }
+
             return $this->startFeed();
+        }
+
+        if ($this->option('wave') !== null) {
+            $this->error('--wave only goes with --by-scenario.');
+
+            return self::FAILURE;
         }
 
         $projects = $this->projects();
@@ -88,7 +100,7 @@ class QueueStudyRuns extends Command
         $wave = $waveOption === null ? null : StudyWave::resolve((string) $waveOption);
 
         if ($wave === null) {
-            $this->error($waveOption === null ? '--by-scenario needs --wave=<number or id>.' : "Unknown wave {$waveOption}.");
+            $this->error($waveOption === null ? '--by-scenario needs --wave=<number>.' : "Unknown wave number {$waveOption} in the newest study.");
 
             return self::FAILURE;
         }
@@ -104,9 +116,14 @@ class QueueStudyRuns extends Command
         [$scenario, $ids] = $next;
         $seed = $this->option('order-seed');
         // Queued before the feed exists, so no study:feed tick sees the scenario without job rows.
-        $this->call('study:queue', ['projects' => $ids] + ($seed === null ? [] : ['--order-seed' => $seed]));
+        if ($this->call('study:queue', ['projects' => $ids] + ($seed === null ? [] : ['--order-seed' => $seed])) !== self::SUCCESS) {
+            $this->error('study:queue failed; no feed started.');
+
+            return self::FAILURE;
+        }
+
         app(ScenarioFeed::class)->start($wave->id, $scenario, $seed === null ? null : (string) $seed);
-        $this->info("Feed started on wave {$wave->number}, scenario {$scenario}; study:feed queues the next scenario when this one is done.");
+        $this->info("Feed started on wave id {$wave->id} (number {$wave->number}, study {$wave->study}), scenario {$scenario}; study:feed queues the next scenario when this one is done.");
 
         return self::SUCCESS;
     }
