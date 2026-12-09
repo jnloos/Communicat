@@ -57,7 +57,7 @@ class ControlServicesTest extends TestCase
         $pushed = Queue::pushed(RunStudyProject::class)->map->projectId->all();
 
         $this->assertCount(6, $pushed);
-        $this->assertEqualsCanonicalizing($projects->modelKeys(), $pushed);
+        $this->assertEqualsCanonicalizing($projects->pluck('id')->all(), $pushed);
     }
 
     public function test_start_feed_refuses_an_active_feed_only_when_not_replacing(): void

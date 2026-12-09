@@ -456,6 +456,7 @@ class StudyVerifyTest extends TestCase
     public function test_a_fresh_scan_recomputes_the_findings_of_untouched_runs(): void
     {
         $this->skipPlanCheck();
+        $budget = $this->runs[0]->turn_budget;
         $this->runs[0]->update(['turn_budget' => 1]);
         foreach ([1, 2] as $turn) {
             $this->speak($this->runs[0], $turn);
@@ -466,6 +467,8 @@ class StudyVerifyTest extends TestCase
         $this->travel(10)->minutes();
         $this->skipPlanCheck();
         $this->artisan('study:verify')->assertFailed();
+        // --fresh also replans: the budget must match the plan again, or the plan rule fails instead.
+        $this->runs[0]->update(['turn_budget' => $budget]);
         $this->artisan('study:verify', ['--fresh' => true])->assertSuccessful();
     }
 
