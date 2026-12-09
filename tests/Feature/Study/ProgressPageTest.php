@@ -100,6 +100,29 @@ class ProgressPageTest extends TestCase
         $this->assertSame($project->id, $report['failedJobs'][0]['project']);
     }
 
+    /** A replacement (:a2) carries the cell tags of the run it replaces: the given-up run no longer counts. */
+    public function test_a_given_up_run_with_a_replacement_counts_as_replaced(): void
+    {
+        $this->asAdmin();
+        $focus = $this->value('focus profile', 'S+G+E+');
+        $duo = $this->value('duo profile', 'S+G+E+');
+        $place = fn (Project $project) => tap($project, function (Project $project) {
+            $project->setTag($this->categories['scenario'], $this->value('scenario', '1'));
+            $project->setTag($this->categories['block'], $this->value('block', '1'));
+        });
+
+        app(GiveUp::class)->mark($place($this->cell('ScorePipeline', $focus, $duo, spoken: 1)));
+        $place($this->cell('ScorePipeline', $focus, $duo, spoken: 0));
+        $place($this->cell('OrchestratorPipeline', $focus, $duo, spoken: 0));
+        app(GiveUp::class)->mark($place($this->cell('BlindQualityPipeline', $focus, $duo, spoken: 0)));
+
+        $report = Livewire::test(ProgressPage::class)->viewData('report');
+
+        $this->assertSame(1, $report['replaced']);
+        $this->assertSame(['total' => 3, 'done' => 0, 'started' => 0, 'open' => 2, 'given_up' => 1], $report['totals']);
+        $this->assertSame(['total' => 1, 'done' => 0, 'started' => 0, 'open' => 1, 'given_up' => 0], $report['grids']['ScorePipeline'][$focus->id][$duo->id]);
+    }
+
     /** DatabaseQueue::pop leaves a failed_jobs row for a run whose chain goes on: only the tag gives up. */
     public function test_a_failed_job_alone_does_not_give_up_a_run(): void
     {

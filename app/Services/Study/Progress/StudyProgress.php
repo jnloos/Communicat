@@ -57,7 +57,16 @@ class StudyProgress
             'duo' => $tags[$project->id]['duo'] ?? null,
             'remaining' => max(0, (int) $project->turn_budget - ($spoken[$project->id] ?? 0)),
             'state' => $this->state($spoken[$project->id] ?? 0, (int) $project->turn_budget, isset($givenUp[$project->id])),
+            // Only a cell placed by scenario and block can be told apart from its neighbours.
+            'cell' => isset($tags[$project->id]['scenario'], $tags[$project->id]['block'])
+                ? implode('|', [$project->pipeline, ...array_map(fn (string $key) => $tags[$project->id][$key] ?? '', ['wave', 'scenario', 'block', 'focus', 'duo'])])
+                : null,
         ]);
+
+        // A given-up run with a replacement (:a2/:a3, same cell tags) is no run of its cell any more.
+        $replacedCells = $runs->where('state', '!=', 'given_up')->pluck('cell')->filter()->flip();
+        $replaced = $runs->filter(fn (array $run) => $run['state'] === 'given_up' && $run['cell'] !== null && isset($replacedCells[$run['cell']]));
+        $runs = $runs->diffKeys($replaced);
 
         $ids = $projects->modelKeys();
         $turnsLastHour = JobLog::whereIn('project_id', $ids)->whereNotNull('words')->where('finished_at', '>=', now()->subHour())->count();
@@ -75,6 +84,7 @@ class StudyProgress
             'hoursLeft' => $turnsLastHour > 0 ? $remaining / $turnsLastHour : null,
             'lastTurnAt' => $lastTurnAt,
             'remaining' => $remaining,
+            'replaced' => $replaced->count(),
             'stale' => $remaining > 0 && ($lastTurnAt === null || now()->diffInMinutes($lastTurnAt, true) > config('study.stale_after_minutes')),
             'disruptions' => $this->disruptions($ids),
             'queued' => DB::table('jobs')->where('queue', RunStudyProject::CONNECTION)->count(),
