@@ -14,6 +14,7 @@ its pages off.
 | Texts | `lang/{de,en}/study.php` (`study.plan.…`, `study.progress.…`, `study.watch.…`) |
 | One queue job per turn, re-queues its run (spec `2026-11-15-studie-steuerung-design.md`) | `app/Jobs/RunStudyProject.php` |
 | `php artisan study:queue [ids…] [--group=ID] [--order-seed=N]` (skips `superseded` runs) | `app/Console/Commands/Study/QueueStudyRuns.php` |
+| `study:queue --wave=N --by-scenario [--order-seed=…]`, `php artisan study:feed [--stop\|--status]` (scenario feed, see "Scenario by scenario") | `QueueStudyRuns.php`, `FeedStudy.php`, `app/Services/Study/Control/{ScenarioFeed,OpenScenarios}.php` |
 | `php artisan study:continue [ids…] [--group=ID]`, `study:replace ID [--attempt=N]` (given-up runs, see "Failed runs") | `app/Console/Commands/Study/{ContinueStudyRuns,ReplaceStudyRun}.php` |
 | `php artisan study:pause {reason?}`, `php artisan study:resume` | `app/Console/Commands/Study/PauseStudy.php`, `ResumeStudy.php` |
 | Pause flag, circuit breaker, per-run health, giving up a run, queued runs | `app/Services/Study/Control/` |
@@ -100,6 +101,23 @@ turns only set the backoff. A deleted project ends the chain quietly. A transien
 exception outside the turn retries with backoff 10/60/300 s; a bug (any other
 exception) fails the job and ends the chain; `study:queue` restores it and prints
 "Queued" / "Already queued" / "Already finished".
+
+**Scenario by scenario.** Every turn re-queues its run at the back of the queue, so all
+queued runs interleave round-robin. To finish one scenario after the other, run 2 workers
+(`queue:work study --queue=study` twice under supervisor) and start the study with
+`study:queue --wave=N --by-scenario --order-seed=…` (`N` is the wave's number, else its id;
+without `--wave` the command fails). That queues only the open runs (unfinished, not
+superseded) of the lowest scenario of the wave and writes the feed state to
+`storage/app/study/feed.json` (`config('study.feed_file')`, a file like the pause flag).
+`study:feed` (scheduled every minute while the module is on) advances it: the current
+scenario is done when none of its runs has a job row that is available now or reserved.
+Then it queues the next scenario with open runs (same order seed), writes a `feed_scenario`
+event (info, no Discord) and, after the last, ends the feed with `feed_done`. **Parked runs
+wait as delayed rows and do not hold up the next scenario**; they go on by themselves, as
+do finished and superseded runs. It does nothing while the study is paused.
+`study:feed --status` prints the state, `study:feed --stop` ends the feed (queued runs go on).
+Within a scenario the runs interleave. Runs added later by `study:continue` or
+`study:replace` are queued directly, not through the feed.
 
 **Failed runs: continue or replace.** A given-up run (tag `superseded: true`) is
 never queued by `study:queue`. Two commands bring it back, both only for given-up runs:

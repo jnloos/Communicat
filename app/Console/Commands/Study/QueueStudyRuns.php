@@ -4,10 +4,13 @@ namespace App\Console\Commands\Study;
 
 use App\Discussion\Metrics\SpokenTurns;
 use App\Models\Project;
+use App\Models\StudyWave;
 use App\Services\Study\Control\GiveUp;
+use App\Services\Study\Control\OpenScenarios;
 use App\Services\Study\Control\PauseFlag;
 use App\Services\Study\Control\QueuedRuns;
 use App\Services\Study\Control\RunQueue;
+use App\Services\Study\Control\ScenarioFeed;
 use Illuminate\Console\Command;
 use Illuminate\Support\Collection;
 use Random\Engine\Xoshiro256StarStar;
@@ -20,6 +23,9 @@ use Random\Randomizer;
  *
  * --order-seed mixes the order reproducibly, so time on the clock is not tied to
  * a condition; record the seed with the batch.
+ *
+ * --by-scenario --wave=N starts the scenario feed (ScenarioFeed): only the lowest scenario of
+ * the wave that has open runs is queued now; study:feed queues the next one when it is done.
  */
 class QueueStudyRuns extends Command
 {
@@ -28,12 +34,18 @@ class QueueStudyRuns extends Command
     protected $signature = 'study:queue
         {projects?* : Project ids}
         {--group= : Every project in this sidebar group}
-        {--order-seed= : Shuffle the queue order with this seed; without it, by id}';
+        {--order-seed= : Shuffle the queue order with this seed; without it, by id}
+        {--wave= : With --by-scenario: the wave, by number or id}
+        {--by-scenario : Start the scenario feed: queue the wave one scenario at a time, study:feed queues the next}';
 
     protected $description = 'Queue the unfinished study runs on the study queue.';
 
     public function handle(SpokenTurns $spokenTurns, GiveUp $giveUp, PauseFlag $pause, QueuedRuns $queuedRuns, RunQueue $runQueue): int
     {
+        if ($this->option('by-scenario')) {
+            return $this->startFeed();
+        }
+
         $projects = $this->projects();
 
         if ($projects === null) {
@@ -66,6 +78,35 @@ class QueueStudyRuns extends Command
             ['Skipped, no budget', $unbudgeted->count()],
             ['Order', $this->option('order-seed') === null ? 'by id' : 'shuffled, seed '.$this->option('order-seed')],
         ]);
+
+        return self::SUCCESS;
+    }
+
+    private function startFeed(): int
+    {
+        $waveOption = $this->option('wave');
+        $wave = $waveOption === null ? null : StudyWave::resolve((string) $waveOption);
+
+        if ($wave === null) {
+            $this->error($waveOption === null ? '--by-scenario needs --wave=<number or id>.' : "Unknown wave {$waveOption}.");
+
+            return self::FAILURE;
+        }
+
+        $next = app(OpenScenarios::class)->next($wave);
+
+        if ($next === null) {
+            $this->error("Wave {$wave->number} has no open runs; no feed started.");
+
+            return self::FAILURE;
+        }
+
+        [$scenario, $ids] = $next;
+        $seed = $this->option('order-seed');
+        // Queued before the feed exists, so no study:feed tick sees the scenario without job rows.
+        $this->call('study:queue', ['projects' => $ids] + ($seed === null ? [] : ['--order-seed' => $seed]));
+        app(ScenarioFeed::class)->start($wave->id, $scenario, $seed === null ? null : (string) $seed);
+        $this->info("Feed started on wave {$wave->number}, scenario {$scenario}; study:feed queues the next scenario when this one is done.");
 
         return self::SUCCESS;
     }

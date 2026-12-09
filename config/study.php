@@ -101,6 +101,9 @@ return [
     // Shared by all workers and the web app on the one host; survives cache:clear.
     'pause_file' => storage_path('app/study/pause.json'),
 
+    // The scenario feed's state (study:queue --by-scenario, study:feed); a file for the same reason.
+    'feed_file' => storage_path('app/study/feed.json'),
+
     // The queue connection of RunStudyProject. retry_after stays above the per-run lock (and so
     // above the turn timeout), or a second worker takes over a live turn.
     'queue' => [

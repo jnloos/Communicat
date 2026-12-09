@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Services\Study\Planning\Manifest;
 use App\Services\Tags\TagNames;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -37,6 +38,14 @@ class StudyWave extends Model
         ]);
     }
 
+    /** A wave by its number (the newest one of that number), else by its id. */
+    public static function resolve(string $numberOrId): ?self
+    {
+        return ctype_digit($numberOrId)
+            ? static::where('number', $numberOrId)->latest('id')->first() ?? static::find($numberOrId)
+            : null;
+    }
+
     public function manifest(): Manifest
     {
         return Manifest::fromStored($this->manifest);
@@ -51,6 +60,12 @@ class StudyWave extends Model
     /** How many of its runs exist so far: projects tagged with this study and this wave. */
     public function writtenRuns(): int
     {
+        return $this->runs()->count();
+    }
+
+    /** @return Builder<Project> the runs written so far: projects tagged with this study and this wave */
+    public function runs(): Builder
+    {
         $query = Project::query();
 
         foreach (['study' => $this->study, 'wave' => (string) $this->number] as $key => $value) {
@@ -58,7 +73,7 @@ class StudyWave extends Model
             $query->whereHas('tagValues', fn ($tagged) => $tagged->whereIn('tag_values.id', $valueIds));
         }
 
-        return $query->count();
+        return $query;
     }
 
     /** @return list<int> the project tag categories of this name, matched like everywhere else */

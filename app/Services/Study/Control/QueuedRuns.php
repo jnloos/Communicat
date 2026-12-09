@@ -19,10 +19,30 @@ final class QueuedRuns
     /** @return array<int, true> project id => true */
     public function ids(): array
     {
+        return $this->read(fn ($rows) => $rows);
+    }
+
+    /**
+     * Runs whose job row a worker can take now or has taken: available, or reserved. A parked
+     * run waits as a delayed row and is not among them.
+     *
+     * @return array<int, true> project id => true
+     */
+    public function active(): array
+    {
+        // A backoff (at most 15 min, RunHealth) still counts as active; only a park waits longer.
+        $horizon = now()->addSeconds(900 + 60)->timestamp;
+
+        return $this->read(fn ($rows) => $rows->where(fn ($row) => $row->where('available_at', '<=', $horizon)->orWhereNotNull('reserved_at')));
+    }
+
+    /** @param  callable(\Illuminate\Database\Query\Builder): \Illuminate\Database\Query\Builder  $filter */
+    private function read(callable $filter): array
+    {
         $config = config('queue.connections.'.RunStudyProject::CONNECTION);
 
-        return DB::connection($config['connection'] ?? null)->table($config['table'])
-            ->where('queue', $config['queue'])
+        return $filter(DB::connection($config['connection'] ?? null)->table($config['table'])
+            ->where('queue', $config['queue']))
             ->pluck('payload')
             ->map(fn (string $payload) => self::projectIdIn($payload))
             ->filter()
