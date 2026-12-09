@@ -98,7 +98,8 @@ class StudyBackup
         $written = true;
         try {
             // Chunk by chunk: the dump is never held in memory.
-            $result = Process::env(['MYSQL_PWD' => $password])->timeout(3600)->run($command, function (string $type, string $output) use ($gz, &$written) {
+            // start()->wait(): unlike run(), a faked process also replays its output to the handler.
+            $result = Process::env(['MYSQL_PWD' => $password])->timeout(3600)->start($command)->wait(function (string $type, string $output) use ($gz, &$written) {
                 if ($type === 'out') {
                     $written = $written && gzwrite($gz, $output) !== false;
                 }

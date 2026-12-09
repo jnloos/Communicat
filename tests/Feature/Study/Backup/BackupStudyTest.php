@@ -309,7 +309,7 @@ class BackupStudyTest extends TestCase
         $this->expectException(BackupFailed::class);
         $this->expectExceptionMessage('job_logs');
 
-        (new BackupVerifier)->verifyDump($this->gz(self::DUMP), ['projects', 'job_logs']);
+        (new BackupVerifier)->verifyDump($this->gz(str_replace('CREATE TABLE `job_logs`', 'CREATE TABLE `other`', self::DUMP)), ['projects', 'job_logs']);
     }
 
     public function test_the_dump_verifier_rejects_an_empty_or_missing_file(): void
