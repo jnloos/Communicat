@@ -214,3 +214,97 @@ def test_run_all_writes_csvs(export_dir, tmp_path, capsys):
     for f in ["h1_h2", "h3", "h3_pairwise", "equivalence", "leave_one_out", "exclusions"]:
         assert (out / f"{f}.csv").exists()
     assert "H1" in capsys.readouterr().out
+
+
+# ---- review fixes ----
+def _write_tmp(r, p):
+    import tempfile, pathlib
+    return write_export(r, p, pathlib.Path(tempfile.mkdtemp()) / "e")
+
+
+def test_dropped_scenario_reported_and_warned():
+    r, p = make_export(k=4, seed=9, reps=1)
+    # scenario 2: Score has no focus_S == -1 runs left
+    bad = r[(r.scenario == "s02") & (r.pipeline == SCORE) & r["focus profile"].str.startswith("S" + "−")].run_uuid
+    r = r[~r.run_uuid.isin(bad)]
+    runs = c.load_export(_write_tmp(r, p[p.run_uuid.isin(r.run_uuid)]))
+    kept, _, warns = c.select_runs(runs)
+    res = c.analyze(kept)
+    t = res["h1h2"].set_index(["hypothesis", "pipeline", "attribute"])
+    assert t.loc[("H1", SCORE, "S"), "k"] == 3
+    assert t.loc[("H1", SCORE, "S"), "dropped_scenarios"] == "2"
+    assert t.loc[("H1", SCORE, "G"), "k"] == 4 and t.loc[("H1", SCORE, "G"), "dropped_scenarios"] == ""
+    h3 = res["h3"].set_index("attribute")
+    assert h3.loc["S", "k"] == 3 and h3.loc["S", "dropped_scenarios"] == "2"
+    assert any("K <" in w and "scenario 2" in w for w in res["warnings"])
+
+
+def test_balance_table_and_warning():
+    r, p = make_export(k=3, seed=9, reps=1)
+    runs = c.load_export(_write_tmp(r, p))
+    kept, _, _ = c.select_runs(runs)
+    bal = c.balance_table(kept)
+    assert {"scenario", "pipeline", "attribute", "n_plus", "n_minus"} <= set(bal.columns)
+    assert len(bal) == 3 * 3 * 6
+    assert (bal.n_plus == bal.n_minus)[bal.attribute.str.startswith("focus")].all()
+    kept2 = kept.drop(kept[(kept.scenario == 1) & (kept.pipeline == SCORE) & (kept.focus_S == 1)].index[0])
+    assert any("unbalanced" in w.lower() and "focus_S" in w for w in c.balance_warnings(c.balance_table(kept2)))
+
+
+@pytest.mark.parametrize("col,val", [("superseded", "yes"), ("superseded", "1"), ("focus persona", "maybe")])
+def test_bad_boolean_raises(col, val):
+    r, p = make_export(k=2, seed=1, reps=1)
+    if col == "superseded":
+        r.loc[0, col] = val
+    else:
+        p.loc[0, col] = val
+    with pytest.raises(ValueError, match=col):
+        c.load_export(_write_tmp(r, p))
+
+
+def test_booleans_case_insensitive():
+    r, p = make_export(k=2, seed=1, reps=1)
+    r["superseded"] = "False"
+    r.loc[0, "superseded"] = "TRUE"
+    runs = c.load_export(_write_tmp(r, p))
+    assert runs.is_superseded.sum() == 1
+
+
+@pytest.mark.parametrize("ch", ["–", "‐", "−", "-"])
+def test_all_minus_variants(ch):
+    assert c.parse_profile(f"S+G{ch}E+") == {"S": 1, "G": -1, "E": 1}
+
+
+def test_unparsable_profiles_counted_and_warned():
+    r, p = make_export(k=2, seed=1, reps=1)
+    r.loc[0, "focus profile"] = "???"
+    r.loc[1, "duo profile"] = "S+G+"
+    kept, excl, warns = c.select_runs(c.load_export(_write_tmp(r, p)))
+    n = excl.set_index("reason")["n"]
+    assert n["unparsable focus profile"] == 1 and n["unparsable duo profile"] == 1
+    assert any("unparsable" in w.lower() for w in warns)
+
+
+def test_two_focus_personas_give_nan():
+    r, p = make_export(k=2, seed=1, reps=1)
+    uid = r.run_uuid[0]
+    p.loc[(p.run_uuid == uid) & (p["focus persona"] == "false"), "focus persona"] = "true"
+    runs = c.load_export(_write_tmp(r, p)).set_index("run_uuid")
+    assert np.isnan(runs.loc[uid, "focus_share_pp"])
+
+
+def test_hotelling_singular_returns_nan():
+    x = np.random.default_rng(1).normal(0, 1, 10)
+    r = c.hotelling_t2(np.column_stack([x, x]))
+    assert np.isnan(r["T2"]) and np.isnan(r["p"])
+
+
+def test_tost_zero_variance():
+    import warnings
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        r = c.tost(np.full(10, 3.0))
+        assert r["equivalent"] and r["p_tost"] == 0.0
+        r = c.tost(np.full(10, 11.0))
+        assert not r["equivalent"] and r["p_tost"] == 1.0
+        assert not c.tost(np.full(10, -10.0))["equivalent"]  # boundary is not inside

@@ -10,7 +10,10 @@ Script for the confirmatory tests of the thesis study (design: handout 26.11.).
 
 Input: the frozen study export (`runs.csv`, `participants.csv`). Output: a printed summary and
 `h1_h2.csv`, `h3.csv`, `h3_pairwise.csv`, `equivalence.csv`, `leave_one_out.csv`, `exclusions.csv`
-(plus warnings about an unbalanced design in the summary).
+and `balance.csv` (runs at + and - per scenario, pipeline and attribute). Every test reports `k`, the
+scenarios it used, and `dropped_scenarios`; the summary warns when a test runs on fewer scenarios
+than the data holds, when + and - cells are unequal (no reweighting is applied) and when profiles
+could not be parsed.
 
 ## Data rules
 

@@ -27,8 +27,8 @@ EQ_BOUND = 10.0
 
 # ---------- parsing / loading ----------
 def parse_profile(text) -> dict:
-    """'S+G−E+' (or ASCII '-') -> {'S': 1, 'G': -1, 'E': 1}."""
-    found = re.findall(r"([SGE])\s*([+\-−])", str(text))
+    """'S+G−E+' (minus: U+2212, ASCII '-', U+2013, U+2010) -> {'S': 1, 'G': -1, 'E': 1}."""
+    found = re.findall(r"([SGE])\s*([+\-−–‐])", str(text))
     out = {k: (1 if v == "+" else -1) for k, v in found}
     if set(out) != set(ATTRS):
         raise ValueError(f"cannot parse profile: {text!r}")
@@ -40,6 +40,15 @@ def parse_scenario(value) -> int:
     if not m:
         raise ValueError(f"cannot parse scenario: {value!r}")
     return int(m.group())
+
+
+def _parse_bool(series: pd.Series, column: str, allowed: tuple) -> pd.Series:
+    """True for 'true'; any value outside `allowed` (case-insensitive, trimmed) raises."""
+    v = series.str.strip().str.lower()
+    bad = v[~v.isin(allowed)]
+    if len(bad):
+        raise ValueError(f"column {column!r}: unexpected value {bad.iloc[0]!r} (allowed: {allowed})")
+    return v == "true"
 
 
 def _read_csv(path: Path | str, name: str) -> pd.DataFrame:
@@ -60,7 +69,7 @@ def load_export(path) -> pd.DataFrame:
     runs["turns_spoken"] = pd.to_numeric(runs["turns_spoken"], errors="coerce")
     runs["turn_budget"] = pd.to_numeric(runs["turn_budget"], errors="coerce")
     runs["scenario"] = runs[COL_SCENARIO].map(parse_scenario)
-    runs["is_superseded"] = runs[COL_SUPERSEDED].str.strip().str.lower() == "true"
+    runs["is_superseded"] = _parse_bool(runs[COL_SUPERSEDED], COL_SUPERSEDED, ("true", "false", ""))
     for prefix, col in (("focus", COL_FOCUS), ("duo", COL_DUO)):
         # unparsable profile -> NaN (run drops out of that contrast only)
         for a in ATTRS:
@@ -71,10 +80,10 @@ def load_export(path) -> pd.DataFrame:
                     runs.loc[i, f"{prefix}_{a}"] = v
             except ValueError:
                 pass
-    foc = parts[parts[COL_FOCUS_PERSONA].str.strip().str.lower() == "true"].copy()
+    foc = parts[_parse_bool(parts[COL_FOCUS_PERSONA], COL_FOCUS_PERSONA, ("true", "false"))].copy()
     foc["share"] = pd.to_numeric(foc["turn_share"], errors="coerce") * 100
-    one = foc.groupby("run_uuid").share.agg(["count", "first"])
-    share = one["first"].where(one["count"] == 1)  # exactly one focus persona, else unusable
+    one = foc.groupby("run_uuid").share.agg(["size", "first"])
+    share = one["first"].where(one["size"] == 1)  # exactly one focus persona, else unusable
     runs["focus_share_pp"] = runs["run_uuid"].map(share)
     return runs
 
@@ -94,6 +103,12 @@ def select_runs(runs: pd.DataFrame):
         left = left[~bad]
     rows.append({"reason": "kept", "n": len(left)})
     warns = []
+    for who in ("focus", "duo"):  # kept, but drop out of that contrast
+        n = int(left[f"{who}_S"].isna().sum())
+        rows.append({"reason": f"unparsable {who} profile", "n": n})
+        if n:
+            warns.append(f"{n} kept run(s) with unparsable {who} profile: they are missing from all {who} tests")
+    warns += balance_warnings(balance_table(left))
     cells = left.groupby(["scenario", "pipeline"]).size()
     full = pd.MultiIndex.from_product([sorted(runs.scenario.unique()), PIPELINES])
     missing = [(s, SHORT[p]) for s, p in full if (s, p) not in cells.index]
@@ -101,6 +116,30 @@ def select_runs(runs: pd.DataFrame):
         warns.append("Unbalanced design, cells (scenario, pipeline) without runs: "
                      + ", ".join(f"scenario {s}/{p}" for s, p in missing))
     return left.copy(), pd.DataFrame(rows), warns
+
+
+def balance_table(runs) -> pd.DataFrame:
+    """Run counts at + and - per scenario x pipeline x attribute (focus_S ... duo_E)."""
+    rows = []
+    for (sc, pl), d in runs.groupby(["scenario", "pipeline"]):
+        for who in ("focus", "duo"):
+            for a in ATTRS:
+                col = d[f"{who}_{a}"]
+                rows.append(dict(scenario=sc, pipeline=pl, attribute=f"{who}_{a}",
+                                 n_plus=int((col == 1).sum()), n_minus=int((col == -1).sum())))
+    return pd.DataFrame(rows, columns=["scenario", "pipeline", "attribute", "n_plus", "n_minus"])
+
+
+def balance_warnings(bal) -> list:
+    bad = bal[bal.n_plus != bal.n_minus]
+    if bad.empty:
+        return []
+    return [f"Unbalanced design: {len(bad)} (scenario, pipeline, attribute) cell(s) with different run counts at + and -; "
+            "no reweighting is applied. First: "
+            + ", ".join(f"scenario {r.scenario}/{SHORT[r.pipeline]}/{r.attribute} ({r.n_plus}+/{r.n_minus}-)"
+                        for r in bad.head(5).itertuples())
+            + (f" ... and {len(bad) - 5} more (see balance.csv); attributes: {', '.join(sorted(bad.attribute.unique()))}"
+               if len(bad) > 5 else f"; attributes: {', '.join(sorted(bad.attribute.unique()))}")]
 
 
 # ---------- statistics ----------
@@ -118,14 +157,14 @@ def paired_t(x, conf=0.95) -> dict:
     """Two-sided one-sample t-test of the differences against 0."""
     x = np.asarray(x, float)
     k = len(x)
-    nan = dict(n=k, mean_diff_pp=np.nan, ci_low=np.nan, ci_high=np.nan, t=np.nan, df=k - 1, p=np.nan)
+    nan = dict(k=k, mean_diff_pp=np.nan, ci_low=np.nan, ci_high=np.nan, t=np.nan, df=k - 1, p=np.nan)
     if k < 2:
         return nan
     m, se = x.mean(), x.std(ddof=1) / np.sqrt(k)
     q = stats.t.ppf(1 - (1 - conf) / 2, k - 1)
     t = m / se if se > 0 else (np.inf * np.sign(m) if m != 0 else np.nan)
     p = 2 * stats.t.sf(abs(t), k - 1) if np.isfinite(t) or m != 0 else np.nan
-    return dict(n=k, mean_diff_pp=m, ci_low=m - q * se, ci_high=m + q * se, t=t, df=k - 1, p=p)
+    return dict(k=k, mean_diff_pp=m, ci_low=m - q * se, ci_high=m + q * se, t=t, df=k - 1, p=p)
 
 
 def holm(pvals, alpha=ALPHA) -> list:
@@ -150,7 +189,10 @@ def hotelling_t2(d) -> dict:
         return dict(T2=np.nan, F=np.nan, df1=p, df2=k - p, p=np.nan)
     m = d.mean(0)
     s = np.atleast_2d(np.cov(d.T))
-    t2 = float(k * m @ np.linalg.solve(s, m))
+    try:
+        t2 = float(k * m @ np.linalg.solve(s, m))
+    except np.linalg.LinAlgError:  # singular covariance
+        return dict(T2=np.nan, F=np.nan, df1=p, df2=k - p, p=np.nan)
     f = (k - p) / (p * (k - 1)) * t2
     return dict(T2=t2, F=f, df1=p, df2=k - p, p=float(stats.f.sf(f, p, k - p)))
 
@@ -160,6 +202,11 @@ def tost(x, bound=EQ_BOUND, alpha=ALPHA) -> dict:
     x = np.asarray(x, float)
     k = len(x)
     m, se = x.mean(), x.std(ddof=1) / np.sqrt(k)
+    if se == 0:  # no sampling variance: the point estimate decides
+        eq = bool(abs(m) < bound)
+        pv = 0.0 if eq else 1.0
+        return dict(mean_diff_pp=m, ci90_low=m, ci90_high=m, bound=bound, p_lower=pv, p_upper=pv,
+                    p_tost=pv, equivalent=eq)
     p_lower = float(stats.t.sf((m + bound) / se, k - 1))  # H0: mean <= -bound
     p_upper = float(stats.t.cdf((m - bound) / se, k - 1))  # H0: mean >= +bound
     q = stats.t.ppf(1 - alpha, k - 1)
@@ -174,15 +221,24 @@ def _effects(runs, who) -> dict:
 
 def analyze(runs: pd.DataFrame) -> dict:
     """All confirmatory tests on already selected runs."""
-    rows, eq_rows = [], []
+    rows, eq_rows, warns = [], [], []
     eff = {}
+    all_sc = sorted(runs.scenario.unique())
+
+    def dropped(idx, label):
+        miss = [x for x in all_sc if x not in set(idx)]
+        if miss:
+            warns.append(f"K < {len(all_sc)} for {label}: dropped scenario {','.join(map(str, miss))}")
+        return ",".join(map(str, miss))
+
     for hyp, who in (("H1", "focus"), ("H2", "duo")):
         for pl in PIPELINES:
             fam = []
             for a in ATTRS:
                 d = scenario_differences(runs, pl, who, a)
                 eff[(hyp, pl, a)] = d
-                fam.append(dict(hypothesis=hyp, pipeline=pl, attribute=a, **paired_t(d.values)))
+                fam.append(dict(hypothesis=hyp, pipeline=pl, attribute=a, **paired_t(d.values),
+                                dropped_scenarios=dropped(d.index, f"{hyp} {SHORT[pl]} {a}")))
             dec = holm([r["p"] for r in fam])
             order = np.argsort([r["p"] if not np.isnan(r["p"]) else np.inf for r in fam], kind="stable")
             for rank, i in enumerate(order):
@@ -191,7 +247,7 @@ def analyze(runs: pd.DataFrame) -> dict:
                 r["confirmed"] = ok
             rows += fam
             if len(eff[(hyp, pl, "E")]) >= 2:
-                eq_rows.append(dict(hypothesis=hyp, pipeline=pl, attribute="E", n=len(eff[(hyp, pl, "E")]),
+                eq_rows.append(dict(hypothesis=hyp, pipeline=pl, attribute="E", k=len(eff[(hyp, pl, "E")]),
                                     **tost(eff[(hyp, pl, "E")].values)))
     h1h2 = pd.DataFrame(rows)
     # H3: scenarios present in all three pipelines
@@ -200,13 +256,14 @@ def analyze(runs: pd.DataFrame) -> dict:
         m = pd.DataFrame({pl: eff[("H1", pl, a)] for pl in PIPELINES}).dropna()
         s, o, b = (m[p] for p in PIPELINES)
         contrasts = np.column_stack([s - o, b - (s + o) / 2])
-        h3_rows.append(dict(attribute=a, K=len(m), mean_d1=contrasts[:, 0].mean() if len(m) else np.nan,
+        drop = dropped(m.index, f"H3 {a}")
+        h3_rows.append(dict(attribute=a, k=len(m), dropped_scenarios=drop, mean_d1=contrasts[:, 0].mean() if len(m) else np.nan,
                             mean_d2=contrasts[:, 1].mean() if len(m) else np.nan, **hotelling_t2(contrasts)))
         for (n1, x), (n2, y) in combinations([(SHORT[p], m[p]) for p in PIPELINES], 2):
-            pw_rows.append(dict(attribute=a, contrast=f"{n1} - {n2}", **paired_t(x - y)))
+            pw_rows.append(dict(attribute=a, contrast=f"{n1} - {n2}", **paired_t(x - y), dropped_scenarios=drop))
     h3 = pd.DataFrame(h3_rows)
     h3["confirmed"] = holm(h3["p"].tolist())
-    return dict(h1h2=h1h2, h3=h3, pairwise=pd.DataFrame(pw_rows), equivalence=pd.DataFrame(eq_rows))
+    return dict(h1h2=h1h2, h3=h3, pairwise=pd.DataFrame(pw_rows), equivalence=pd.DataFrame(eq_rows), warnings=warns)
 
 
 def _flat(res) -> pd.DataFrame:
@@ -237,13 +294,15 @@ def run_all(path, out=None, echo=True) -> dict:
     runs, excl, warns = select_runs(raw)
     res = analyze(runs)
     long, summ = leave_one_out(runs, res)
-    res.update(exclusions=excl, leave_one_out=summ, leave_one_out_long=long, warnings=warns)
+    bal = balance_table(runs)
+    res.update(exclusions=excl, leave_one_out=summ, leave_one_out_long=long, balance=bal,
+               warnings=warns + res["warnings"])
     if out:
         out = Path(out)
         out.mkdir(parents=True, exist_ok=True)
         for name, key in (("h1_h2", "h1h2"), ("h3", "h3"), ("h3_pairwise", "pairwise"),
                           ("equivalence", "equivalence"), ("leave_one_out", "leave_one_out"),
-                          ("exclusions", "exclusions")):
+                          ("exclusions", "exclusions"), ("balance", "balance")):
             res[key].to_csv(out / f"{name}.csv", index=False)
     if echo:
         print(summary(res))
@@ -252,7 +311,7 @@ def run_all(path, out=None, echo=True) -> dict:
 
 def summary(res) -> str:
     f = lambda d: d.to_string(index=False, float_format=lambda v: f"{v:.4g}")
-    cols = ["hypothesis", "pipeline", "attribute", "n", "mean_diff_pp", "ci_low", "ci_high", "t", "p", "confirmed"]
+    cols = ["hypothesis", "pipeline", "attribute", "k", "dropped_scenarios", "mean_diff_pp", "ci_low", "ci_high", "t", "p", "confirmed"]
     parts = ["== Runs ==", f(res["exclusions"])]
     parts += [f"WARNING: {w}" for w in res["warnings"]]
     parts += ["== H1 / H2 (per pipeline, Holm within 3 tests) ==", f(res["h1h2"][cols]),
