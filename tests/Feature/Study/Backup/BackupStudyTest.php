@@ -6,6 +6,7 @@ use App\Models\StudyEvent;
 use App\Services\Study\Backup\BackupFailed;
 use App\Services\Study\Backup\BackupVerifier;
 use App\Services\Study\Watch\AlertLevel;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -47,11 +48,12 @@ class BackupStudyTest extends TestCase
 
     public function test_it_writes_a_verified_copy_and_reports_path_size_and_counts(): void
     {
-        $this->artisan('study:backup')
-            ->expectsOutputToContain('study-')
-            ->expectsOutputToContain('projects=')
-            ->expectsOutputToContain('job_logs=')
-            ->assertSuccessful();
+        // One info line: expectsOutputToContain matches each expectation against a separate write.
+        $this->assertSame(0, Artisan::call('study:backup'));
+        $output = Artisan::output();
+        $this->assertStringContainsString('study-', $output);
+        $this->assertStringContainsString('projects=', $output);
+        $this->assertStringContainsString('job_logs=', $output);
 
         $files = glob($this->dir.'/study-*.sqlite');
         $this->assertCount(1, $files);
