@@ -155,6 +155,22 @@ answers `/status` only in `DISCORD_CHANNEL_ID`. Without it, messages and reports
 Stays in core on purpose (useful for every run): `App\Discussion\TransientFailure`
 and `JobStatus::Interrupted`.
 
+## Backup
+
+`study:backup` runs hourly on the scheduler (while `STUDY_MODULE` is on) and works for the sqlite
+connection only. It copies the database with `VACUUM INTO` (one consistent snapshot while workers write)
+to `STUDY_BACKUP_PATH` (default `storage/app/study/backups/study-<date>-<time>.sqlite`), then opens the
+copy on its own, runs `PRAGMA integrity_check` and checks that `projects`, `messages` and `job_logs` have
+at least the rows the source had before the copy. A failing copy is deleted and raises a `backup_failed`
+alert (dashboard, Discord, mail); a good one is silent, and only the newest `STUDY_BACKUP_KEEP` (48)
+`study-*.sqlite` files stay. The last success is in the cache key `study.backup.last`.
+
+**Restore:** stop all workers and the web app, copy the chosen file over `database/study.sqlite`
+(remove a leftover `study.sqlite-wal`/`-shm` next to it), start again.
+
+**Off-host copy:** the backups sit on the same VM and do not survive losing it. Ship the folder
+elsewhere too, for example a cron job running `rclone copy storage/app/study/backups remote:study-backups`.
+
 ## Switch off
 
 `STUDY_MODULE=false` in `.env`, then `php artisan optimize:clear`. Pages, sidebar

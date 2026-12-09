@@ -100,6 +100,7 @@ return [
             'wave_finished' => 'Wave finished',
             'report' => 'Status report',
             'discord_rejected' => 'Discord',
+            'backup_failed' => 'Backup',
             'manual' => 'Admin',
         ],
         'standstill' => [
@@ -115,6 +116,10 @@ return [
         'wave_finished' => [
             'title' => 'All runs finished',
             'body' => ':total runs are done.',
+        ],
+        'backup_failed' => [
+            'title' => 'Backup failed',
+            'body' => ':reason',
         ],
         'report' => 'Status report',
         'discord_rejected' => 'Discord rejected (:status)',

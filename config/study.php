@@ -43,6 +43,12 @@ return [
         'report_every_hours' => (float) env('STUDY_REPORT_EVERY_HOURS', 6),
     ],
 
+    // study:backup (hourly): where the sqlite copies go and how many of the newest stay.
+    'backup' => [
+        'path' => env('STUDY_BACKUP_PATH', storage_path('app/study/backups')),
+        'keep' => (int) env('STUDY_BACKUP_KEEP', 48),
+    ],
+
     'discord' => [
         'token' => env('DISCORD_BOT_TOKEN'),
         'channel_id' => env('DISCORD_CHANNEL_ID'),

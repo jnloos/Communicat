@@ -39,6 +39,11 @@ class Alerts
             __('study.watch.wave_finished.body', ['total' => $snapshot->progress['totals']['total']]));
     }
 
+    public function backupFailed(string $reason): Alert
+    {
+        return new Alert('backup_failed', AlertLevel::Crit, __('study.watch.backup_failed.title'), __('study.watch.backup_failed.body', ['reason' => $reason]));
+    }
+
     public function report(StudySnapshot $snapshot): Alert
     {
         return new Alert(Notifier::REPORT, AlertLevel::Info, __('study.watch.report'), $this->statusText->summary($snapshot));
