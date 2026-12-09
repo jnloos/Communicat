@@ -50,6 +50,8 @@ return [
     ],
 
     'discord' => [
+        // Set = alerts and reports go to this webhook instead of the bot's channel. A secret: .env only.
+        'webhook_url' => env('DISCORD_WEBHOOK_URL'),
         'token' => env('DISCORD_BOT_TOKEN'),
         'channel_id' => env('DISCORD_CHANNEL_ID'),
         'application_id' => env('DISCORD_APPLICATION_ID'),

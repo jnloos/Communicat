@@ -6,7 +6,10 @@ use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 
-/** Discord over plain REST: no gateway, no library, the bot is never "online". */
+/**
+ * Discord over plain REST: no gateway, no library, the bot is never "online". Alerts go to a
+ * webhook when one is set (no bot needed), otherwise to the bot's channel; /status needs the bot.
+ */
 class DiscordClient
 {
     private const BASE_URL = 'https://discord.com/api/v10';
@@ -17,12 +20,14 @@ class DiscordClient
 
     public function configured(): bool
     {
-        return (bool) (config('study.discord.token') && config('study.discord.channel_id'));
+        return (bool) (config('study.discord.webhook_url') || (config('study.discord.token') && config('study.discord.channel_id')));
     }
 
     public function post(string $content): void
     {
-        $this->send('POST', '/channels/'.config('study.discord.channel_id').'/messages', [
+        $webhook = config('study.discord.webhook_url');
+
+        $this->send('POST', $webhook ?: self::BASE_URL.'/channels/'.config('study.discord.channel_id').'/messages', [
             'content' => mb_substr($content, 0, self::MAX_CONTENT),
             'allowed_mentions' => ['parse' => []],
         ]);
@@ -34,15 +39,15 @@ class DiscordClient
         $application = config('study.discord.application_id');
         $guild = config('study.discord.guild_id');
 
-        $this->send('PUT', $guild ? "/applications/{$application}/guilds/{$guild}/commands" : "/applications/{$application}/commands", [
+        $this->send('PUT', self::BASE_URL.($guild ? "/applications/{$application}/guilds/{$guild}/commands" : "/applications/{$application}/commands"), [
             ['name' => 'status', 'type' => 1, 'description' => __('study.watch.discord.command_description')],
         ]);
     }
 
     /** One retry after a short rate limit; a long one or a second one is not worth waiting for. */
-    private function send(string $method, string $path, array $body): void
+    private function send(string $method, string $url, array $body): void
     {
-        $response = $this->request($method, $path, $body);
+        $response = $this->request($method, $url, $body);
 
         if ($response->status() === 429) {
             $wait = (float) $response->json('retry_after', self::MAX_WAIT_SECONDS + 1);
@@ -52,7 +57,7 @@ class DiscordClient
             }
 
             Sleep::for($wait)->seconds();
-            $response = $this->request($method, $path, $body);
+            $response = $this->request($method, $url, $body);
         }
 
         if (in_array($response->status(), [401, 403], true)) {
@@ -64,11 +69,13 @@ class DiscordClient
         }
     }
 
-    private function request(string $method, string $path, array $body): Response
+    /** The webhook URL carries its own secret: the bot token is sent to the API only. */
+    private function request(string $method, string $url, array $body): Response
     {
-        return Http::withToken(config('study.discord.token'), 'Bot')
-            ->withUserAgent('DiscordBot (https://communicat.example, 1.0)')
+        $http = str_starts_with($url, self::BASE_URL.'/') ? Http::withToken(config('study.discord.token'), 'Bot') : Http::asJson();
+
+        return $http->withUserAgent('DiscordBot (https://communicat.example, 1.0)')
             ->timeout(5)->connectTimeout(3)
-            ->send($method, self::BASE_URL.$path, ['json' => $body]);
+            ->send($method, $url, ['json' => $body]);
     }
 }

@@ -152,6 +152,11 @@ throw (healthchecks.io: period 1 min, grace 10 min). The worker signal
 most every 15 s per process, **one shared signal**: it shows that some worker lives, not
 how many.
 
+**Discord without a bot.** Alerts and reports only need a channel webhook (channel settings,
+Integrations, Webhooks): put its URL in `DISCORD_WEBHOOK_URL` in the server's `.env`. The URL is
+a secret, never commit it. With it set, messages go there instead of the bot's channel;
+`/status` still needs the bot below.
+
 **Discord setup.** Developer Portal: create application, add bot, copy token; invite the
 bot (scopes `bot` + `applications.commands`, right "Send messages" in the channel); fill
 `DISCORD_BOT_TOKEN`, `DISCORD_CHANNEL_ID`, `DISCORD_APPLICATION_ID`, `DISCORD_GUILD_ID`

@@ -27,6 +27,7 @@
         <env name="CACHE_STORE" value="array"/>
         <env name="CONCURRENCY_DRIVER" value="sync"/>
         <env name="STUDY_MODULE" value="true"/>
+        <env name="DISCORD_WEBHOOK_URL" value=""/>
         <env name="DISCORD_BOT_TOKEN" value=""/>
         <env name="DISCORD_CHANNEL_ID" value=""/>
         <env name="DISCORD_APPLICATION_ID" value=""/>
