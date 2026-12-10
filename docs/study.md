@@ -230,8 +230,8 @@ counts a run as given up by its `superseded` tag, not by a `failed_jobs` row. St
 workers write no Pail file (`StudyServiceProvider::silencePail()`): concurrent workers raced
 on unlinking a stale one and failed turns.
 
-**Monitoring** (spec `2026-11-15-studie-ueberwachung-design.md`). The bot reports and
-answers `/status`; it controls nothing (pause and resume: dashboard buttons, which go
+**Monitoring** (spec `2026-11-15-studie-ueberwachung-design.md`). Discord gets the alerts and
+reports over the webhook; it controls nothing (pause and resume: dashboard buttons, which go
 through the confirm modal, and `study:pause`/`study:resume`). `StudySnapshot` is the one source; the standstill rule exists once, in
 `StudyProgress` (`stale`). `study:watch` runs on the scheduler (`schedule:work` in
 `composer dev`, the scheduler unit in production; the cache must be persistent, not
@@ -336,10 +336,10 @@ such an export with a warning and copies the file next to its results.
 per run, `study:verify`, `/study`, export and the analysis script. It says nothing about the model.
 The switch refuses any database but SQLite, so fake turns never reach the study database; tidying
 up is deleting the file. Real environment variables win over `.env`, so the study `.env` stays as it is.
-Run it in a separate checkout, never next to a running study: the feed and pause flags live in
-`storage/app/study/` and would be shared. `BROADCAST_CONNECTION=log` keeps turns from failing when no
-Reverb server runs. A paused study (circuit breaker) makes `--stop-when-empty` return at once; read
-`storage/app/study/pause.json` then. One scenario takes about 20 minutes:
+Run it in a separate checkout, never next to a running study: the feed file lives in
+`storage/app/study/` and would be shared (the pause sits in the cache, here the smoke database). `BROADCAST_CONNECTION=log` keeps turns from failing when no
+Reverb server runs. A paused study (circuit breaker) makes `--stop-when-empty` return at once; `php artisan study:pause`
+then prints why. One scenario takes about 20 minutes:
 
 ```bash
 export DB_CONNECTION=sqlite DB_DATABASE="$PWD/database/smoke.sqlite" STUDY_FAKE_LLM=true STUDY_MODULE=true BROADCAST_CONNECTION=log
@@ -351,7 +351,7 @@ php artisan queue:work study --queue=study --stop-when-empty
 php artisan study:verify
 php artisan study:export-turns storage/app/smoke.zip             # runs.csv lists every run: the matrix to check
 python3 analysis/confirmatory.py storage/app/smoke.zip --out storage/app/smoke-results
-rm -rf database/smoke.sqlite storage/app/smoke.zip storage/app/smoke-results storage/app/study/feed.json storage/app/study/pause.json
+rm -rf database/smoke.sqlite storage/app/smoke.zip storage/app/smoke-results storage/app/study/feed.json
 ```
 
 ## Backup
