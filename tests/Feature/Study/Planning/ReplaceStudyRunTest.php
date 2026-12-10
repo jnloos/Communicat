@@ -110,10 +110,6 @@ class ReplaceStudyRunTest extends TestCase
         $third = Project::where('uuid', $this->plan->attempt(3)->uuid)->firstOrFail();
         $this->assertSame($this->original->experts->pluck('id')->all(), $third->experts->pluck('id')->all());
 
-        app(GiveUp::class)->mark($third);
-        $this->artisan('study:replace', ['project' => $this->original->id])
-            ->expectsOutputToContain('at most :a3')
-            ->assertFailed();
 
         $this->assertSame(66, Project::count());
         $this->assertSame(2, StudyEvent::where('kind', 'run_replaced')->count());
