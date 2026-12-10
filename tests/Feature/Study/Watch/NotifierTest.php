@@ -22,7 +22,7 @@ class NotifierTest extends TestCase
         parent::setUp();
 
         Http::preventStrayRequests();
-        config(['study.discord.token' => 't', 'study.discord.channel_id' => 'c', 'study.alerts.mail' => 'me@example.test']);
+        config(['study.discord.webhook_url' => 'https://discord.com/api/webhooks/1/secret', 'study.alerts.mail' => 'me@example.test']);
     }
 
     public function test_it_writes_the_event_and_sends_to_both_channels(): void
@@ -74,7 +74,7 @@ class NotifierTest extends TestCase
 
     public function test_without_channels_only_the_event_is_written(): void
     {
-        config(['study.discord.token' => null, 'study.alerts.mail' => null]);
+        config(['study.discord.webhook_url' => null, 'study.alerts.mail' => null]);
 
         $this->notify();
 

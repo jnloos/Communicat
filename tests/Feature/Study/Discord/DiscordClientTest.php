@@ -18,21 +18,7 @@ class DiscordClientTest extends TestCase
 
         Http::preventStrayRequests();
         Sleep::fake();
-        config(['study.discord' => ['webhook_url' => null, 'token' => 'tok', 'channel_id' => '42', 'application_id' => 'app', 'guild_id' => null, 'public_key' => null]]);
-    }
-
-    public function test_post_sends_bot_auth_channel_path_and_no_mentions(): void
-    {
-        Http::fake();
-
-        app(DiscordClient::class)->post('hello @everyone');
-
-        Http::assertSent(fn (Request $request) => $request->method() === 'POST'
-            && $request->url() === 'https://discord.com/api/v10/channels/42/messages'
-            && $request->hasHeader('Authorization', 'Bot tok')
-            && str_starts_with($request->header('User-Agent')[0], 'DiscordBot (')
-            && $request['content'] === 'hello @everyone'
-            && $request['allowed_mentions'] === ['parse' => []]);
+        config(['study.discord' => ['webhook_url' => 'https://discord.com/api/webhooks/1/secret']]);
     }
 
     public function test_long_content_is_cut_to_two_thousand_characters(): void
@@ -100,30 +86,8 @@ class DiscordClientTest extends TestCase
         app(DiscordClient::class)->post('x');
     }
 
-    public function test_commands_register_on_the_guild_when_there_is_one(): void
+    public function test_the_webhook_takes_the_alerts_without_mentions(): void
     {
-        config(['study.discord.guild_id' => 'g1']);
-        Http::fake();
-
-        app(DiscordClient::class)->registerCommands();
-
-        Http::assertSent(fn (Request $request) => $request->method() === 'PUT'
-            && $request->url() === 'https://discord.com/api/v10/applications/app/guilds/g1/commands'
-            && $request->data()[0]['name'] === 'status');
-    }
-
-    public function test_commands_register_globally_without_a_guild(): void
-    {
-        Http::fake();
-
-        app(DiscordClient::class)->registerCommands();
-
-        Http::assertSent(fn (Request $request) => $request->url() === 'https://discord.com/api/v10/applications/app/commands');
-    }
-
-    public function test_a_webhook_takes_the_alerts_without_the_bot_token(): void
-    {
-        config(['study.discord.webhook_url' => 'https://discord.com/api/webhooks/1/secret', 'study.discord.token' => null, 'study.discord.channel_id' => null]);
         Http::fake();
 
         $client = app(DiscordClient::class);
@@ -137,9 +101,9 @@ class DiscordClientTest extends TestCase
             && $request['allowed_mentions'] === ['parse' => []]);
     }
 
-    public function test_without_webhook_and_bot_it_is_not_configured(): void
+    public function test_without_webhook_it_is_not_configured(): void
     {
-        config(['study.discord.token' => null]);
+        config(['study.discord.webhook_url' => null]);
 
         $this->assertFalse(app(DiscordClient::class)->configured());
     }

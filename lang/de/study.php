@@ -186,10 +186,6 @@ return [
         'report' => 'Lagebericht',
         'discord_rejected' => 'Discord abgelehnt (:status)',
         'source' => ['breaker' => 'Circuit Breaker', 'manual' => 'manuell', 'integrity' => 'Integritätsprüfung', 'unknown' => 'unbekannt'],
-        'discord' => [
-            'wrong_channel' => 'Nur im Studienkanal.',
-            'command_description' => 'Stand der Studie',
-        ],
         'status' => [
             'no_cells' => 'Noch keine Studienzellen. Es fehlen die Projekt-Tag-Kategorien: :categories.',
             'running' => 'läuft',

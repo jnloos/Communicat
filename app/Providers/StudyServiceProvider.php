@@ -3,7 +3,6 @@
 namespace App\Providers;
 
 use App\Events\BreakerTripped;
-use App\Http\Controllers\DiscordInteractionController;
 use App\Jobs\RunStudyProject;
 use App\Livewire\Study\PlanWavePage;
 use App\Livewire\Study\ProgressPage;
@@ -23,8 +22,8 @@ use Livewire\Livewire;
 
 /**
  * Thesis study, see docs/study.md. What Laravel does not find by itself: the `study`
- * queue connection, the worker hooks, and, while STUDY_MODULE is on, the pages, the
- * Discord endpoint and the alert listener. Config, views, translations, migrations and
+ * queue connection, the worker hooks, and, while STUDY_MODULE is on, the pages and
+ * the alert listener. Config, views, translations, migrations and
  * commands sit in Laravel's own places; study:watch is scheduled in routes/console.php.
  */
 class StudyServiceProvider extends ServiceProvider
@@ -89,12 +88,5 @@ class StudyServiceProvider extends ServiceProvider
             ->group(base_path('routes/study.php'));
 
         Event::listen(BreakerTripped::class, [AnnounceHalt::class, 'handle']);
-
-        // Outside the web stack: no session, no CSRF; the Ed25519 signature is the protection.
-        if (config('study.discord.public_key')) {
-            Route::post('discord/interactions', DiscordInteractionController::class)
-                ->middleware('throttle:60,1')
-                ->name('study.discord.interactions');
-        }
     }
 }

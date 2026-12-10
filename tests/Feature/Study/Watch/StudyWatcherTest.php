@@ -31,7 +31,7 @@ class StudyWatcherTest extends TestCase
 
         Http::preventStrayRequests();
         Http::fake(['discord.com/*' => Http::response([], 200)]);
-        config(['study.discord.token' => 't', 'study.discord.channel_id' => 'c', 'study.alerts.mail' => 'me@example.test', 'study.watch.report_every_hours' => 0, 'study.watch.min_free_gb' => 0, 'study.watch.backup_max_age_hours' => 0]);
+        config(['study.discord.webhook_url' => 'https://discord.com/api/webhooks/1/secret', 'study.alerts.mail' => 'me@example.test', 'study.watch.report_every_hours' => 0, 'study.watch.min_free_gb' => 0, 'study.watch.backup_max_age_hours' => 0]);
         $this->travelTo('2026-11-16 10:00:00');
     }
 
@@ -281,7 +281,7 @@ class StudyWatcherTest extends TestCase
 
     private function posts(): int
     {
-        return Http::recorded()->filter(fn (array $pair) => str_contains($pair[0]->url(), '/messages'))->count();
+        return Http::recorded()->filter(fn (array $pair) => str_contains($pair[0]->url(), '/webhooks/'))->count();
     }
 
     private function lastPost(): string

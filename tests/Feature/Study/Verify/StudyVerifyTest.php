@@ -35,7 +35,7 @@ class StudyVerifyTest extends TestCase
         parent::setUp();
 
         Http::preventStrayRequests();
-        config(['study.discord.token' => null, 'study.discord.channel_id' => null, 'study.discord.webhook_url' => null, 'study.alerts.mail' => null]);
+        config(['study.discord.webhook_url' => null, 'study.alerts.mail' => null]);
         $this->travelTo('2026-12-09 10:00:00');
 
         $planning = app(WavePlanning::class);

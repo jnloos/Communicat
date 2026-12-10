@@ -186,10 +186,6 @@ return [
         'report' => 'Status report',
         'discord_rejected' => 'Discord rejected (:status)',
         'source' => ['breaker' => 'circuit breaker', 'manual' => 'manual', 'integrity' => 'integrity check', 'unknown' => 'unknown'],
-        'discord' => [
-            'wrong_channel' => 'Only in the study channel.',
-            'command_description' => 'State of the study',
-        ],
         'status' => [
             'no_cells' => 'No study cells yet. Missing project tag categories: :categories.',
             'running' => 'running',

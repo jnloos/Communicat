@@ -7,7 +7,7 @@ its pages off.
 
 | What | Where |
 |---|---|
-| What Laravel does not find by itself: queue connection `study`, worker hooks, and while on: pages, Discord endpoint, alert listener | `app/Providers/StudyServiceProvider.php` |
+| What Laravel does not find by itself: queue connection `study`, worker hooks, and while on: pages, alert listener | `app/Providers/StudyServiceProvider.php` |
 | Switch, tag names, queue connection `study` | `config/study.php` (`STUDY_MODULE`, default off) |
 | Progress page `/study` (admins, polls 30 s; controls: pause/resume, start wave, stop feed, continue, replace, see "Dashboard controls") | `app/Livewire/Study/ProgressPage.php`, `app/Services/Study/Progress/StudyProgress.php`, `resources/views/study/` |
 | Routes `/study`, `/study/plan` (named `study.*`, admins) | `routes/study.php` |
@@ -31,7 +31,7 @@ its pages off.
 | Read model for dashboard, watcher and `/status` and its text form | `app/Services/Study/Progress/StudySnapshot.php`, `StatusText.php` |
 | `php artisan study:watch` (scheduled every minute in `routes/console.php` while on): standstill, pause, finished wave, report, then the healthchecks ping | `app/Console/Commands/Study/WatchStudy.php`, `app/Services/Study/Watch/` |
 | `php artisan study:verify [--study=NAME] [--fresh]` (scheduled every 10 minutes while on): integrity rules, `integrity` alert, auto pause, panel on `/study` (see "Integrity check") | `app/Console/Commands/Study/VerifyStudy.php`, `app/Services/Study/Verify/IntegrityCheck.php` |
-| Discord over REST, Ed25519 interactions endpoint `POST /discord/interactions` (PING, `/status`), `php artisan study:discord-register` | `app/Services/Discord/`, `app/Http/Controllers/DiscordInteractionController.php`, `app/Console/Commands/Study/RegisterDiscordCommands.php` |
+| Discord over a channel webhook | `app/Services/Discord/` |
 | Worker unit | `deploy/systemd/communicat-study@.service` |
 | Tests | `tests/Feature/Study/` |
 
@@ -261,21 +261,9 @@ mail: `disk_low` (Crit) below `STUDY_MIN_FREE_GB` (2) and `backup_stale` (Warn) 
 successful backup is older than `STUDY_BACKUP_MAX_AGE_HOURS` (3) while the module is on and
 runs remain; with no backup recorded yet it counts as stale.
 
-**Discord without a bot.** Alerts and reports only need a channel webhook (channel settings,
-Integrations, Webhooks): put its URL in `DISCORD_WEBHOOK_URL` in the server's `.env`. The URL is
-a secret, never commit it. With it set, messages go there instead of the bot's channel;
-`/status` still needs the bot below.
-
-**Discord setup.** Developer Portal: create application, add bot, copy token; invite the
-bot (scopes `bot` + `applications.commands`, right "Send messages" in the channel); fill
-`DISCORD_BOT_TOKEN`, `DISCORD_CHANNEL_ID`, `DISCORD_APPLICATION_ID`, `DISCORD_GUILD_ID`
-(optional, makes the command appear at once) and `DISCORD_PUBLIC_KEY` in `.env`;
-`php artisan study:discord-register` (prints the URL); enter that URL as "Interactions
-Endpoint URL" (Discord pings it and sends bad signatures, expecting 401); try `/status`
-in the channel. The endpoint needs public HTTPS and exists only while
-`DISCORD_PUBLIC_KEY` is set (route list read at boot: `optimize:clear` after changing
-it); it is outside the `web` stack, so the signature is its only protection, and it
-answers `/status` only in `DISCORD_CHANNEL_ID`. Without it, messages and reports still work.
+**Discord.** Alerts and reports go to a channel webhook (channel settings, Integrations,
+Webhooks): put its URL in `DISCORD_WEBHOOK_URL` in the server's `.env`. The URL is a secret,
+never commit it. The status itself is on `/study`.
 `STUDY_ALERT_MAIL` adds mail for alerts and all clears (the app's `MAIL_*` settings).
 
 Stays in core on purpose (useful for every run): `App\Discussion\TransientFailure`
@@ -329,8 +317,8 @@ pause).
 clears at the next check. Only the plan check is cached (hourly, see `plan`); `--fresh` replans now.
 
 **Panel and status text.** `/study` has an "Integrity" card: the time of the last check, green when clean, amber with
-warnings, red with violations (rule key, message, run ids), "Never checked" without a cache entry. `StatusText` (Discord
-`/status`, the report) carries one line with the counts and rule keys, never a percentage.
+warnings, red with violations (rule key, message, run ids), "Never checked" without a cache entry. `StatusText` (the
+Discord report) carries one line with the counts and rule keys, never a percentage.
 
 **Duplicate turns, hard guard.** `job_logs` has a unique index `(project_id, turn_index)` (migration
 `2026_12_09_000003`, replacing the plain `job_logs_project_turn_index`; NULL turn indexes stay allowed). The migration
@@ -406,7 +394,7 @@ elsewhere too, for example a cron job running `rclone copy storage/app/study/bac
 ## Switch off
 
 `STUDY_MODULE=false` in `.env`, then `php artisan optimize:clear`. Pages, sidebar
-link, Discord endpoint and the `study:watch` schedule (and with it the alerts) are
+link and the `study:watch` schedule (and with it the alerts) are
 gone; the `study:*` commands stay available. The `study` queue connection, the pause
 hook, the worker heartbeat and the tables stay, so jobs already queued do not break.
 

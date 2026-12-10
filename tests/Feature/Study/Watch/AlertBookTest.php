@@ -22,7 +22,7 @@ class AlertBookTest extends TestCase
         parent::setUp();
 
         Http::preventStrayRequests();
-        config(['study.discord.token' => null, 'study.discord.channel_id' => null, 'study.alerts.mail' => null]);
+        config(['study.discord.webhook_url' => null, 'study.alerts.mail' => null]);
         $this->travelTo('2026-11-16 10:00:00');
     }
 
