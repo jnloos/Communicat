@@ -27,7 +27,7 @@ its pages off.
 | Writes a confirmed wave, on the app's **default** queue | `app/Jobs/ApplyWave.php` |
 | Table `study_waves` (one row per wave: range, manifest copy, hashes, group, `applied_at`, `override_reason` of a forced wave) | `app/Models/StudyWave.php`, `database/migrations/2026_11_15_*` |
 | Table `study_events` (monitoring log: kind, level, message; the dashboard's "Latest messages") | `app/Models/StudyEvent.php`, `database/migrations/2026_11_15_*` |
-| Read model for dashboard, watcher and `/status` and its text form | `app/Services/Study/Progress/StudySnapshot.php`, `StatusText.php` |
+| Read model for dashboard and watcher and its text form | `app/Services/Study/Progress/StudySnapshot.php`, `StatusText.php` |
 | `php artisan study:watch` (scheduled every minute in `routes/console.php` while on): standstill, pause, finished wave, report, then the healthchecks ping | `app/Console/Commands/Study/WatchStudy.php`, `app/Services/Study/Watch/` |
 | `php artisan study:verify [--study=NAME] [--fresh]` (scheduled every 10 minutes while on): integrity rules, `integrity` alert, auto pause, panel on `/study` (see "Integrity check") | `app/Console/Commands/Study/VerifyStudy.php`, `app/Services/Study/Verify/IntegrityCheck.php` |
 | Discord over a channel webhook | `app/Services/Discord/` |

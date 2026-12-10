@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Cache;
 /**
  * Thesis study, see docs/study.md.
  *
- * Everything the dashboard, the watcher and /status show, read once: StudyProgress's report
+ * Everything the dashboard and the watcher show, read once: StudyProgress's report
  * plus pause, worker signal and latest events. The one source for all three, so none of them
  * builds its own standstill rule.
  */
