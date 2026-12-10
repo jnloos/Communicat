@@ -45,9 +45,16 @@ class FakeLlmTest extends TestCase
 
     public function test_it_refuses_any_database_but_sqlite(): void
     {
+        $default = config('database.default');
         config(['database.default' => 'mysql']);
 
-        $this->expectException(RuntimeException::class);
-        FakeLlm::arm();
+        try {
+            FakeLlm::arm();
+            $this->fail('FakeLlm armed on MySQL.');
+        } catch (RuntimeException) {
+            $this->addToAssertionCount(1);
+        } finally {
+            config(['database.default' => $default]); // RefreshDatabase rolls back on the default connection
+        }
     }
 }

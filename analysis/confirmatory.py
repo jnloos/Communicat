@@ -90,7 +90,9 @@ def load_export(path) -> pd.DataFrame:
     runs["turns_spoken"] = pd.to_numeric(runs["turns_spoken"], errors="coerce")
     runs["turn_budget"] = pd.to_numeric(runs["turn_budget"], errors="coerce")
     runs["scenario"] = runs[COL_SCENARIO].map(parse_scenario)
-    runs["is_superseded"] = _parse_bool(runs[COL_SUPERSEDED], COL_SUPERSEDED, ("true", "false", ""))
+    # the app creates the superseded tag on the first give-up, so a clean wave has no such column
+    superseded = runs[COL_SUPERSEDED] if COL_SUPERSEDED in runs else pd.Series("", index=runs.index)
+    runs["is_superseded"] = _parse_bool(superseded, COL_SUPERSEDED, ("true", "false", ""))
     for prefix, col in (("focus", COL_FOCUS), ("duo", COL_DUO)):
         # unparsable profile -> NaN (run drops out of that contrast only)
         profiles = pd.DataFrame(runs[col].map(_profile_or_none).tolist(), index=runs.index, columns=ATTRS, dtype=float)

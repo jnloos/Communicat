@@ -350,10 +350,14 @@ such an export with a warning and copies the file next to its results.
 (`App\Services\Study\Smoke\FakeLlm`). A wave then runs end to end at no cost: planning, 30 turns
 per run, `study:verify`, `/study`, export and the analysis script. It says nothing about the model.
 The switch refuses any database but SQLite, so fake turns never reach the study database; tidying
-up is deleting the file. Real environment variables win over `.env`, so the study `.env` stays as it is:
+up is deleting the file. Real environment variables win over `.env`, so the study `.env` stays as it is.
+Run it in a separate checkout, never next to a running study: the feed and pause flags live in
+`storage/app/study/` and would be shared. `BROADCAST_CONNECTION=log` keeps turns from failing when no
+Reverb server runs. A paused study (circuit breaker) makes `--stop-when-empty` return at once; read
+`storage/app/study/pause.json` then. One scenario takes about 20 minutes:
 
 ```bash
-export DB_CONNECTION=sqlite DB_DATABASE="$PWD/database/smoke.sqlite" STUDY_FAKE_LLM=true STUDY_MODULE=true
+export DB_CONNECTION=sqlite DB_DATABASE="$PWD/database/smoke.sqlite" STUDY_FAKE_LLM=true STUDY_MODULE=true BROADCAST_CONNECTION=log
 touch database/smoke.sqlite && php artisan migrate --force
 php artisan auth:create-user                                     # the planner needs an admin
 php artisan study:plan main --wave=1 --scenarios=1-1 --apply     # one scenario: 192 runs
@@ -362,7 +366,7 @@ php artisan queue:work study --queue=study --stop-when-empty
 php artisan study:verify
 php artisan study:export-turns storage/app/smoke.zip             # runs.csv lists every run: the matrix to check
 python3 analysis/confirmatory.py storage/app/smoke.zip --out storage/app/smoke-results
-rm database/smoke.sqlite
+rm -rf database/smoke.sqlite storage/app/smoke.zip storage/app/smoke-results storage/app/study/feed.json storage/app/study/pause.json
 ```
 
 ## Backup

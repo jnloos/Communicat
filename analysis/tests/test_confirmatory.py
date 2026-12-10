@@ -172,6 +172,12 @@ def test_superseded_replaced_by_retry(tmp_path):
     assert "retry" in set(kept.run_uuid) and r.run_uuid.iloc[0] not in set(kept.run_uuid)
 
 
+def test_no_superseded_column_means_none_superseded(tmp_path):
+    r, p = make_export(k=2, seed=6, reps=1)
+    runs = c.load_export(write_export(r.drop(columns="superseded"), p, tmp_path / "e"))
+    assert not runs.is_superseded.any()
+
+
 # ---- analysis ----
 def test_scenario_differences(runs):
     d = c.scenario_differences(runs, SCORE, "focus", "S")
