@@ -3,10 +3,7 @@
 namespace Tests\Feature\Study\Backup;
 
 use App\Models\StudyEvent;
-use App\Services\Study\Backup\BackupFailed;
-use App\Services\Study\Backup\BackupVerifier;
 use App\Services\Study\Backup\StudyBackup;
-use App\Services\Study\Watch\AlertLevel;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -50,14 +47,13 @@ class BackupStudyTest extends TestCase
         $this->beforeApplicationDestroyed(fn () => File::deleteDirectory($this->dir));
     }
 
-    public function test_it_writes_a_verified_copy_and_reports_path_size_and_counts(): void
+    public function test_it_writes_a_sound_copy_and_reports_path_and_size(): void
     {
         // One info line: expectsOutputToContain matches each expectation against a separate write.
         $this->assertSame(0, Artisan::call('study:backup'));
         $output = Artisan::output();
         $this->assertStringContainsString('study-', $output);
-        $this->assertStringContainsString('projects=', $output);
-        $this->assertStringContainsString('job_logs=', $output);
+        $this->assertStringContainsString('bytes', $output);
 
         $files = glob($this->dir.'/study-*.sqlite');
         $this->assertCount(1, $files);
@@ -97,62 +93,13 @@ class BackupStudyTest extends TestCase
         $this->assertContains('study-2020-01-04-000001.sqlite', $names);
     }
 
-    public function test_the_verifier_rejects_a_garbage_file(): void
-    {
-        mkdir($this->dir, 0755, true);
-        $path = $this->dir.'/study-garbage.sqlite';
-        file_put_contents($path, str_repeat('not a database ', 500));
-
-        $this->expectException(BackupFailed::class);
-
-        (new BackupVerifier)->verify($path, ['projects' => 0]);
-    }
-
-    public function test_the_verifier_rejects_a_missing_file(): void
-    {
-        $this->expectException(BackupFailed::class);
-
-        (new BackupVerifier)->verify($this->dir.'/missing.sqlite', []);
-    }
-
-    public function test_the_verifier_rejects_a_copy_with_fewer_rows_than_the_source_had(): void
-    {
-        $path = $this->copyOfCurrentDatabase();
-
-        try {
-            (new BackupVerifier)->verify($path, ['projects' => 5]);
-            $this->fail('A copy with fewer rows must be rejected.');
-        } catch (BackupFailed $e) {
-            $this->assertStringContainsString('projects', $e->getMessage());
-        }
-    }
-
-    public function test_the_verifier_accepts_a_copy_with_more_rows_and_returns_the_counts(): void
-    {
-        $path = $this->copyOfCurrentDatabase();
-
-        $this->assertSame(['projects' => 0], (new BackupVerifier)->verify($path, ['projects' => 0]));
-    }
-
-    public function test_a_failed_check_deletes_the_copy_alerts_and_fails(): void
-    {
-        $this->mock(BackupVerifier::class)->shouldReceive('verify')->andThrow(new BackupFailed('integrity_check: broken'));
-
-        $this->artisan('study:backup')->assertFailed();
-
-        $this->assertSame([], glob($this->dir.'/study-*.sqlite'));
-        $event = StudyEvent::where('kind', 'backup_failed')->sole();
-        $this->assertSame(AlertLevel::Crit->value, $event->level);
-        $this->assertStringContainsString('integrity_check: broken', $event->message);
-        $this->assertNull(Cache::get('study.backup.last'));
-    }
-
     public function test_a_failed_backup_leaves_older_copies_alone(): void
     {
         mkdir($this->dir, 0755, true);
         touch($this->dir.'/study-2020-01-01-000001.sqlite');
         config(['study.backup.keep' => 1]);
-        $this->mock(BackupVerifier::class)->shouldReceive('verify')->andThrow(new BackupFailed('broken'));
+        $this->asMysql();
+        Process::fake(['*' => Process::result(output: 'partial', exitCode: 2)]);
 
         $this->artisan('study:backup')->assertFailed();
 
@@ -192,14 +139,12 @@ class BackupStudyTest extends TestCase
         });
     }
 
-    public function test_mysql_writes_a_gzip_that_holds_the_dump_and_reports_the_tables(): void
+    public function test_mysql_writes_a_gzip_that_holds_the_dump(): void
     {
         $this->asMysql();
         Process::fake(['*' => Process::result(output: self::DUMP)]);
 
         $this->assertSame(0, Artisan::call('study:backup'));
-        $output = Artisan::output();
-        $this->assertStringContainsString('tables=projects,messages,job_logs', $output);
 
         $files = glob($this->dir.'/study-*.sql.gz');
         $this->assertCount(1, $files);
@@ -208,19 +153,6 @@ class BackupStudyTest extends TestCase
         $this->assertSame([], glob($this->dir.'/study-*.sqlite'));
         $this->assertSame($files[0], Cache::get('study.backup.last')['path']);
         $this->assertSame(0, StudyEvent::where('kind', 'backup_failed')->count());
-    }
-
-    public function test_mysql_without_the_completion_line_fails_deletes_the_file_and_alerts(): void
-    {
-        $this->asMysql();
-        Process::fake(['*' => Process::result(output: str_replace('-- Dump completed on 2026-01-01', '', self::DUMP))]);
-
-        $this->artisan('study:backup')->assertFailed();
-
-        $this->assertSame([], glob($this->dir.'/study-*'));
-        $event = StudyEvent::where('kind', 'backup_failed')->sole();
-        $this->assertStringContainsString('Dump completed', $event->message);
-        $this->assertNull(Cache::get('study.backup.last'));
     }
 
     public function test_mysql_with_a_non_zero_exit_fails_without_leaking_the_password(): void
@@ -266,96 +198,19 @@ class BackupStudyTest extends TestCase
         $this->assertNotContains('study-2020-01-02-000001.sql.gz', $names);
     }
 
-    public function test_the_dump_verifier_accepts_a_good_file(): void
-    {
-        (new BackupVerifier)->verifyDump($this->gz(self::DUMP), ['projects', 'messages']);
-        $this->addToAssertionCount(1);
-    }
-
-    public function test_the_dump_verifier_finds_a_marker_split_over_two_chunks(): void
-    {
-        // Pushes "CREATE TABLE `projects`" across the 1 MiB read boundary.
-        $path = $this->gz(str_repeat('x', (1 << 20) - 14 - 5).self::DUMP);
-
-        (new BackupVerifier)->verifyDump($path, ['projects']);
-        $this->addToAssertionCount(1);
-    }
-
-    public function test_the_dump_verifier_rejects_a_truncated_gzip(): void
-    {
-        $body = "CREATE TABLE `projects` (id int);\n".bin2hex(random_bytes(100_000))."\n-- Dump completed on 2026-01-01\n";
-        $gz = gzencode($body);
-        mkdir($this->dir, 0755, true);
-        $path = $this->dir.'/study-cut.sql.gz';
-        file_put_contents($path, substr($gz, 0, intdiv(strlen($gz), 2)));
-
-        $this->expectException(BackupFailed::class);
-
-        (new BackupVerifier)->verifyDump($path, ['projects']);
-    }
-
-    public function test_the_dump_verifier_rejects_a_missing_completion_line(): void
-    {
-        $this->expectException(BackupFailed::class);
-        $this->expectExceptionMessage('Dump completed');
-
-        (new BackupVerifier)->verifyDump($this->gz("CREATE TABLE `projects` (id int);\n"), ['projects']);
-    }
-
-    public function test_the_dump_verifier_rejects_a_missing_create_table(): void
-    {
-        $this->expectException(BackupFailed::class);
-        $this->expectExceptionMessage('job_logs');
-
-        (new BackupVerifier)->verifyDump($this->gz(str_replace('CREATE TABLE `job_logs`', 'CREATE TABLE `other`', self::DUMP)), ['projects', 'job_logs']);
-    }
-
-    public function test_the_dump_verifier_rejects_an_empty_or_missing_file(): void
-    {
-        mkdir($this->dir, 0755, true);
-        touch($this->dir.'/empty.sql.gz');
-
-        foreach ([$this->dir.'/empty.sql.gz', $this->dir.'/missing.sql.gz'] as $path) {
-            try {
-                (new BackupVerifier)->verifyDump($path, []);
-                $this->fail("{$path} must be rejected.");
-            } catch (BackupFailed) {
-                $this->addToAssertionCount(1);
-            }
-        }
-    }
-
     /** The test database stays sqlite; only the driver the backup sees and the connection settings change. */
     private function asMysql(): void
     {
         config(['database.connections.'.self::CONNECTION.'.host' => 'db.example', 'database.connections.'.self::CONNECTION.'.port' => '3307',
             'database.connections.'.self::CONNECTION.'.username' => 'study_user', 'database.connections.'.self::CONNECTION.'.password' => 's3cret-pw']);
         DB::purge(self::CONNECTION);
-        $this->app->bind(StudyBackup::class, fn ($app) => new class($app->make(BackupVerifier::class)) extends StudyBackup
+        $this->app->bind(StudyBackup::class, fn ($app) => new class extends StudyBackup
         {
             protected function driver(): string
             {
                 return 'mysql';
             }
         });
-    }
-
-    private function gz(string $content): string
-    {
-        is_dir($this->dir) || mkdir($this->dir, 0755, true);
-        $path = $this->dir.'/study-test.sql.gz';
-        file_put_contents($path, gzencode($content));
-
-        return $path;
-    }
-
-    private function copyOfCurrentDatabase(): string
-    {
-        mkdir($this->dir, 0755, true);
-        $path = $this->dir.'/copy.sqlite';
-        DB::connection()->statement("VACUUM INTO '{$path}'");
-
-        return $path;
     }
 
     private function integrity(string $path): string

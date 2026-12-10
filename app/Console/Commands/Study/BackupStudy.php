@@ -13,7 +13,7 @@ class BackupStudy extends Command
 {
     protected $signature = 'study:backup';
 
-    protected $description = 'Copy the study database (sqlite or mysql), test the copy and keep the newest ones.';
+    protected $description = 'Copy the study database (sqlite or mysql) and keep the newest copies.';
 
     public function handle(StudyBackup $backup, Notifier $notifier, Alerts $alerts): int
     {
@@ -26,10 +26,7 @@ class BackupStudy extends Command
             return self::FAILURE;
         }
 
-        $counts = $result['counts']
-            ? collect($result['counts'])->map(fn (int $n, string $table) => "{$table}={$n}")->implode(' ')
-            : 'tables='.implode(',', $result['tables']);
-        $this->info("Backup {$result['path']} ({$result['bytes']} bytes) {$counts}");
+        $this->info("Backup {$result['path']} ({$result['bytes']} bytes)");
 
         return self::SUCCESS;
     }

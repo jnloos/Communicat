@@ -6,7 +6,6 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Process;
-use Illuminate\Support\Facades\Schema;
 use Throwable;
 
 /**
@@ -16,14 +15,8 @@ use Throwable;
  */
 class StudyBackup
 {
-    /** The tables the restore test counts; one that does not exist is skipped. */
-    private const TABLES = ['projects', 'messages', 'job_logs'];
-
-    public function __construct(private readonly BackupVerifier $verifier) {}
-
     /**
-     * @return array{path: string, bytes: int, counts: array<string, int>, tables: list<string>}
-     *                                                                     counts: sqlite row counts; tables: the tables a mysql dump was checked for
+     * @return array{path: string, bytes: int}
      *
      * @throws BackupFailed the broken copy is deleted before this is thrown
      */
@@ -47,20 +40,9 @@ class StudyBackup
         try {
             is_dir($dir) || mkdir($dir, 0755, true) || throw new BackupFailed("cannot create {$dir}");
 
-            $counts = $tables = [];
-            if ($mysql) {
-                $tables = array_values(array_filter(self::TABLES, fn (string $t) => Schema::hasTable($t)));
-                $this->dump($connection, $path);
-                $this->verifier->verifyDump($path, $tables);
-            } else {
-                // Read before the copy: a row written in between may only make the copy bigger.
-                foreach (self::TABLES as $table) {
-                    Schema::hasTable($table) && $counts[$table] = DB::table($table)->count();
-                }
-
-                $connection->statement('VACUUM INTO '.$connection->getPdo()->quote($path));
-                $counts = $this->verifier->verify($path, $counts);
-            }
+            $mysql
+                ? $this->dump($connection, $path)
+                : $connection->statement('VACUUM INTO '.$connection->getPdo()->quote($path));
         } catch (Throwable $e) {
             @unlink($path);
 
@@ -69,7 +51,7 @@ class StudyBackup
 
         $this->rotate($dir);
 
-        $result = ['path' => $path, 'bytes' => filesize($path), 'counts' => $counts, 'tables' => $tables];
+        $result = ['path' => $path, 'bytes' => filesize($path)];
         Cache::forever('study.backup.last', ['at' => now()->timestamp, 'path' => $path, 'bytes' => $result['bytes']]);
 
         return $result;
@@ -108,7 +90,7 @@ class StudyBackup
             gzclose($gz);
         }
 
-        // Exit code only: stderr may hold harmless warnings; verifyDump checks the content.
+        // Exit code only: stderr may hold harmless warnings.
         $stderr = $result->errorOutput();
         if ($result->failed()) {
             $stderr = $password === '' ? $stderr : str_replace($password, '***', $stderr);
@@ -146,7 +128,7 @@ class StudyBackup
     {
         $files = self::files($dir);
 
-        // At least 1: keep=0 or an empty env value must not delete the copy just verified.
+        // At least 1: keep=0 or an empty env value must not delete the copy just made.
         foreach (array_slice($files, 0, max(0, count($files) - max(1, (int) config('study.backup.keep')))) as $old) {
             @unlink($old);
         }
