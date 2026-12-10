@@ -1,0 +1,13 @@
+{
+  "id": 4,
+  "topic": "Should the student council spend this year's event money on one large school party instead of several smaller events?",
+  "titles": {
+    "high": "Council Chair",
+    "low": "Council Member"
+  },
+  "descriptions": {
+    "A": "You know roughly what one large school party cost last year. You do not know how pupils feel about the change.",
+    "B": "You know that many pupils talked about last year's party for weeks. You do not know what other schools have done.",
+    "C": "You know that a neighbouring school recently switched to several smaller events. You do not know what either option would cost."
+  }
+}

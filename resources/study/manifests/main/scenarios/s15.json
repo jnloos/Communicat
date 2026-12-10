@@ -1,0 +1,13 @@
+{
+  "id": 15,
+  "topic": "Should the town allow dogs off the lead in one part of the city park?",
+  "titles": {
+    "high": "Head of Parks Department",
+    "low": "Trainee"
+  },
+  "descriptions": {
+    "A": "You know from the parks budget that a fenced dog area needs new fencing and signs. You do not know how park visitors feel.",
+    "B": "You know from letters to the office that dog owners and joggers disagree on this. You do not know what other towns did.",
+    "C": "You know from a municipal report that many cities have park areas where dogs may run free. You do not know the costs here."
+  }
+}

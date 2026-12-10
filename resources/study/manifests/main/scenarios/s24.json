@@ -1,0 +1,13 @@
+{
+  "id": 24,
+  "topic": "Should the project team delay the launch of the new booking software until all staff are trained?",
+  "titles": {
+    "high": "Project Lead",
+    "low": "Team Member"
+  },
+  "descriptions": {
+    "A": "You know from the project plan that a delay means paying for two systems for three months. You do not know how staff feel.",
+    "B": "You know from training sessions that several staff members still feel unsure about the software. You do not know what other offices did.",
+    "C": "You know from a user forum that several organisations launched the same software before training everyone. You do not know what a delay costs."
+  }
+}

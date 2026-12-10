@@ -1,0 +1,13 @@
+{
+  "id": 6,
+  "topic": "Should the team organising the town's charity run cap the number of participants this year?",
+  "titles": {
+    "high": "Organising Team Lead",
+    "low": "Volunteer"
+  },
+  "descriptions": {
+    "A": "You know from the posted budget that every extra hundred runners needs more marshals and water stations. You do not know how runners feel.",
+    "B": "You know from online comments that many runners found the paths too crowded last year. You do not know what other runs did.",
+    "C": "You know from a running magazine that several local charity runs now cap their participant numbers. You do not know what a cap would cost."
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "id": 16,
+  "topic": "Should the orientation week for new students replace its city rally with a campus project day?",
+  "titles": {
+    "high": "Orientation Week Coordinator",
+    "low": "Orientation Tutor"
+  },
+  "descriptions": {
+    "A": "You know that the city rally needs printed maps and small prizes for each team. You do not know how new students feel.",
+    "B": "You know that some first-year students last year found the rally long and tiring. You do not know what other universities did.",
+    "C": "You know that another university replaced its rally with a project day recently. You do not know what either format costs."
+  }
+}

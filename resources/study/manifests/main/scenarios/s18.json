@@ -1,0 +1,13 @@
+{
+  "id": 18,
+  "topic": "Should the town festival team give the main stage to local bands instead of a paid headliner?",
+  "titles": {
+    "high": "Festival Coordinator",
+    "low": "Volunteer"
+  },
+  "descriptions": {
+    "A": "You know from the festival budget that a well-known headliner would use most of the music money. You do not know how visitors feel.",
+    "B": "You know from the visitor survey that many people enjoy seeing local bands on the big stage. You do not know what other festivals do.",
+    "C": "You know from a regional events newsletter that several town festivals booked only local bands last year. You do not know what a headliner costs."
+  }
+}

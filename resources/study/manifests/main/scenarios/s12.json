@@ -1,0 +1,13 @@
+{
+  "id": 12,
+  "topic": "Should the town's new walking trail run through the forest rather than along the river?",
+  "titles": {
+    "high": "Project Lead",
+    "low": "Volunteer"
+  },
+  "descriptions": {
+    "A": "You know from the planning office's estimate that the river route needs a short new bridge. You do not know how walkers feel.",
+    "B": "You know from the public meeting that some walkers prefer the quiet forest, others the river path. You do not know what other towns chose.",
+    "C": "You know from a hiking association report that several nearby towns built new trails along rivers. You do not know what either route costs."
+  }
+}

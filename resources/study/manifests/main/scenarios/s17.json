@@ -1,0 +1,13 @@
+{
+  "id": 17,
+  "topic": "Should the museum friends' association replace its monthly guided tours with one large annual members' day?",
+  "titles": {
+    "high": "Association Chair",
+    "low": "Member"
+  },
+  "descriptions": {
+    "A": "You know that the monthly tours rely on volunteer time and a small guide fee. You do not know how members feel.",
+    "B": "You know that a small group of members attends almost every monthly tour. You do not know what other associations do.",
+    "C": "You know that a friends' association at another museum holds one annual members' day. You do not know what it costs."
+  }
+}

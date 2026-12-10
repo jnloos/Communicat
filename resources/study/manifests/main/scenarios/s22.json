@@ -1,0 +1,13 @@
+{
+  "id": 22,
+  "topic": "Should the school newspaper switch from a printed edition to an online-only edition?",
+  "titles": {
+    "high": "Editor-in-Chief",
+    "low": "Reporter"
+  },
+  "descriptions": {
+    "A": "You know that printing each edition is the largest regular expense. You do not know how readers feel about going online.",
+    "B": "You know that many readers pick up the printed copy in the hallway. You do not know what other schools have done.",
+    "C": "You know that several schools nearby have already moved their newspapers online. You do not know what printing costs here."
+  }
+}

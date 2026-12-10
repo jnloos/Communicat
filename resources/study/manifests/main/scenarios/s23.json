@@ -1,0 +1,13 @@
+{
+  "id": 23,
+  "topic": "Should the community music school rent its rehearsal rooms to outside bands in the evenings?",
+  "titles": {
+    "high": "Music School Director",
+    "low": "Teacher"
+  },
+  "descriptions": {
+    "A": "You know from the posted rental rates that evening bookings would bring in money but need a caretaker. You do not know how teachers feel.",
+    "B": "You know from the staff room that some teachers welcome outside bands, others worry about damaged instruments. You do not know what other schools do.",
+    "C": "You know from a music school association newsletter that several schools rent out rooms in the evenings. You do not know the costs here."
+  }
+}

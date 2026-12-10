@@ -1,0 +1,13 @@
+{
+  "id": 14,
+  "topic": "Should the department open its shared folders to all staff instead of only to each team?",
+  "titles": {
+    "high": "Team Lead",
+    "low": "Team Member"
+  },
+  "descriptions": {
+    "A": "You know from the IT desk that opening all folders takes a few days of setup. You do not know how colleagues feel.",
+    "B": "You know from team chats that some colleagues want more insight, others worry about unfinished drafts. You do not know what other teams did.",
+    "C": "You know from the company newsletter that two departments already opened their folders to all staff. You do not know what it would cost."
+  }
+}

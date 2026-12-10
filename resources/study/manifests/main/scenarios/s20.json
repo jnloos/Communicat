@@ -1,0 +1,13 @@
+{
+  "id": 20,
+  "topic": "Should the department introduce a quiet hour each morning without meetings or calls?",
+  "titles": {
+    "high": "Department Head",
+    "low": "Office Assistant"
+  },
+  "descriptions": {
+    "A": "You know from the shared calendar that most internal calls and meetings now take place in the morning. You do not know how colleagues feel.",
+    "B": "You know from team chats that some colleagues want quiet mornings, others need quick answers from each other. You do not know what other teams decided.",
+    "C": "You know from the company newsletter that two departments introduced a quiet hour every morning last year. You do not know what it would cost here."
+  }
+}

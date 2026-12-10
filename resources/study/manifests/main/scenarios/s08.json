@@ -1,0 +1,13 @@
+{
+  "id": 8,
+  "topic": "Should the department set two fixed office days per week for everyone?",
+  "titles": {
+    "high": "Department Head",
+    "low": "Office Assistant"
+  },
+  "descriptions": {
+    "A": "You know from the booking system that desks and rooms sit mostly unused on Mondays and Fridays. You do not know how colleagues feel.",
+    "B": "You know from team chats that several colleagues value choosing their own home office days. You do not know what other teams decided.",
+    "C": "You know from the company newsletter that several teams already set fixed shared office days. You do not know what it would save."
+  }
+}

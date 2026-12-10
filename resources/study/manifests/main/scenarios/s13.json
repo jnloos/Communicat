@@ -1,0 +1,13 @@
+{
+  "id": 13,
+  "topic": "Should the owners' association ban bicycles from the stairwell and build a bike shed in the yard?",
+  "titles": {
+    "high": "Owners' Council Chair",
+    "low": "Owner"
+  },
+  "descriptions": {
+    "A": "You know from a posted quote what a lockable bike shed in the yard would cost. You do not know how owners feel.",
+    "B": "You know from stairwell talks that some owners find hallway bikes annoying, others rely on them. You do not know what other buildings do.",
+    "C": "You know from a property managers' newsletter that many buildings now have bike sheds in the yard. You do not know the costs here."
+  }
+}

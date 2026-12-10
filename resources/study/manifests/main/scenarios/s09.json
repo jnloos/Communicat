@@ -1,0 +1,13 @@
+{
+  "id": 9,
+  "topic": "Should the citizens' office replace walk-in hours with online appointment booking only?",
+  "titles": {
+    "high": "Office Director",
+    "low": "Trainee"
+  },
+  "descriptions": {
+    "A": "You know from the published staff plan that walk-in hours tie up two counters all morning. You do not know how residents feel.",
+    "B": "You know from counter conversations that some residents like dropping by without booking ahead. You do not know what other offices did.",
+    "C": "You know from a national survey that many residents already handle official matters online. You do not know what it would save here."
+  }
+}

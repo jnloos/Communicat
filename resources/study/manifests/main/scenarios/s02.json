@@ -1,0 +1,13 @@
+{
+  "id": 2,
+  "topic": "Should the department give up fixed desks and switch to desk sharing?",
+  "titles": {
+    "high": "Department Head",
+    "low": "Clerk"
+  },
+  "descriptions": {
+    "A": "You know from the shared floor plan that many paid-for desks stay empty most days. You do not know how colleagues feel about it.",
+    "B": "You know from coffee breaks that several colleagues are attached to their own desks. You do not know what other departments have done.",
+    "C": "You know from the company newsletter that two departments switched to shared desks last year. You do not know what it would save."
+  }
+}

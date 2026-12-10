@@ -1,0 +1,13 @@
+{
+  "id": 11,
+  "topic": "Should the library friends' association spend this year's funds on longer opening hours rather than new books?",
+  "titles": {
+    "high": "Association Chair",
+    "low": "Member"
+  },
+  "descriptions": {
+    "A": "You know that longer opening hours would need paid staff time every week. You do not know how visitors feel about it.",
+    "B": "You know that visitors often leave notes asking for more recent titles. You do not know what other associations have done.",
+    "C": "You know that a friends' association in another town funds evening opening hours. You do not know what either option costs."
+  }
+}

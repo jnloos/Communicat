@@ -3,11 +3,11 @@
   "topic": "Should the community garden replace half of its individual plots with a shared orchard?",
   "titles": {
     "high": "Garden Chair",
-    "low": "New Member"
+    "low": "Plot Holder"
   },
   "descriptions": {
-    "A": "You know the budget for this decision in detail. You do not know how the members feel about it.",
-    "B": "You know how the members feel about it. You do not know what it would cost.",
-    "C": "You know what neighbouring groups decided. You do not know the local constraints."
+    "A": "You know the price list for fruit trees and tools that a nursery sent the garden. You do not know how plot holders feel.",
+    "B": "You know from chats at the gate that several plot holders fear losing their beds. You do not know what other gardens did.",
+    "C": "You know from a regional newsletter that two nearby gardens planted shared orchards last year. You do not know what it would cost."
   }
 }

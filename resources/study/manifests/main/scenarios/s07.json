@@ -1,0 +1,13 @@
+{
+  "id": 7,
+  "topic": "Should the residents' association replace the building's mechanical keys with electronic key cards?",
+  "titles": {
+    "high": "Residents' Council Chair",
+    "low": "Resident"
+  },
+  "descriptions": {
+    "A": "You know from a locksmith's quote what electronic key cards for all doors would cost the building. You do not know how residents feel.",
+    "B": "You know from stairwell talks that some residents welcome key cards, others worry about stored entry data. You do not know what other buildings did.",
+    "C": "You know from a tenants' newsletter that several nearby buildings switched to electronic key cards last year. You do not know the costs here."
+  }
+}

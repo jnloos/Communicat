@@ -1,0 +1,13 @@
+{
+  "id": 5,
+  "topic": "Should the amateur theatre group stage a well-known comedy instead of a new play by a local author?",
+  "titles": {
+    "high": "Group Director",
+    "low": "Cast Member"
+  },
+  "descriptions": {
+    "A": "You know that a well-known comedy usually requires paying fees for the performance rights. You do not know how the audience feels.",
+    "B": "You know that regular audience members often ask for familiar comedies after shows. You do not know what other groups have done.",
+    "C": "You know that a nearby theatre group staged a new local play last season. You do not know what either play would cost."
+  }
+}

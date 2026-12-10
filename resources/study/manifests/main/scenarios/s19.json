@@ -1,0 +1,13 @@
+{
+  "id": 19,
+  "topic": "Should the neighbourhood association replace its summer street party with an autumn flea market?",
+  "titles": {
+    "high": "Association Chair",
+    "low": "Member"
+  },
+  "descriptions": {
+    "A": "You know from posted quotes that a flea market needs fewer tents and permits than a party. You do not know how neighbours feel.",
+    "B": "You know from street chats that many neighbours look forward to the summer party each year. You do not know what other associations did.",
+    "C": "You know from the district newsletter that two nearby associations switched to autumn flea markets. You do not know what it would cost."
+  }
+}

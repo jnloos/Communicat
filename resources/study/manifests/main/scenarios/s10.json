@@ -1,0 +1,13 @@
+{
+  "id": 10,
+  "topic": "Should this year's class trip go to a large city instead of a nature camp?",
+  "titles": {
+    "high": "Head of Year",
+    "low": "Trainee Teacher"
+  },
+  "descriptions": {
+    "A": "You know that the city option includes more train travel and entrance fees. You do not know how this year's pupils feel.",
+    "B": "You know that last year's group spoke warmly about the nature camp. You do not know what other schools chose this year.",
+    "C": "You know that a partner school chose a city trip for the same age group. You do not know the cost per pupil."
+  }
+}

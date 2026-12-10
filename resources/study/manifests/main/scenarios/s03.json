@@ -1,0 +1,13 @@
+{
+  "id": 3,
+  "topic": "Should the town introduce a small fee for bulky waste pickups that are currently free?",
+  "titles": {
+    "high": "Head of Public Services",
+    "low": "Trainee"
+  },
+  "descriptions": {
+    "A": "You know from the published budget that free bulky waste pickups cost the town more each year. You do not know how residents feel.",
+    "B": "You know from calls to the service line that many residents value the free pickups highly. You do not know what other towns charge.",
+    "C": "You know from a regional news item that several nearby towns charge a small fee per pickup. You do not know the costs here."
+  }
+}
