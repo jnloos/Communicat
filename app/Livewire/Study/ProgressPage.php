@@ -19,7 +19,6 @@ use App\Services\Study\Control\StartFeed;
 use App\Services\Study\Progress\StudySnapshot;
 use App\Services\Study\Verify\IntegrityCheck;
 use App\Services\Study\Watch\AlertLevel;
-use Closure;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Url;
@@ -32,8 +31,7 @@ use RuntimeException;
  * Progress of a study batch, refreshed every 30 s, with the controls of the console: pause and
  * resume of the whole study (all waves, whatever the wave filter says), start a wave scenario by
  * scenario, stop the feed, continue or replace given-up runs. Every action goes through the confirm
- * modal, runs under a short cache lock (a double click or a second tab runs it once) and reports
- * back in `$notice`. The work lives in Services/Study/Control, shared with the study:* commands.
+ * modal and reports back in `$notice`. The work lives in Services/Study/Control, shared with the study:* commands.
  * Admins only: the route checks it for the first request,
  * boot() for every update after it.
  */
@@ -53,20 +51,6 @@ class ProgressPage extends Component
 
     /** Flux callout variant of the notice: success, warning or danger. */
     public string $noticeVariant = 'success';
-
-    /** Seconds a control action holds its lock; released as soon as it is done. */
-    private const LOCK_SECONDS = 60;
-
-    /** Start wave and stop feed exclude each other. */
-    private const FEED_LOCK = 'feed';
-
-    /** Continue (one or all) and replace exclude each other: both change the same runs. One key for all, shortcut: a second run waits for the first. */
-    private const RUNS_LOCK = 'runs';
-
-    /** Seconds the poll reuses the control data (startable waves read every run of every applied wave). */
-    private const CONTROL_CACHE_SECONDS = 30;
-
-    private const CONTROL_CACHE_KEY = 'study.ui.control';
 
     public function boot(): void
     {
@@ -153,128 +137,123 @@ class ProgressPage extends Component
     /** study:queue --wave=N --by-scenario */
     public function startWave(int $number): void
     {
-        $this->exclusive(self::FEED_LOCK, function () use ($number) {
-            $wave = StudyWave::resolve((string) $number);
+        $this->notice = null;
+        $wave = StudyWave::resolve((string) $number);
 
-            if ($wave === null) {
-                $this->notify('unknown_wave', 'danger', ['wave' => $number]);
+        if ($wave === null) {
+            $this->notify('unknown_wave', 'danger', ['wave' => $number]);
 
-                return;
-            }
+            return;
+        }
 
-            try {
-                $start = app(StartFeed::class)->start($wave);
-            } catch (ControlRefused $e) {
-                $this->refused($e);
+        try {
+            $start = app(StartFeed::class)->start($wave);
+        } catch (ControlRefused $e) {
+            $this->refused($e);
 
-                return;
-            }
+            return;
+        }
 
-            $this->recordManual('manual_wave_started', ['wave' => $wave->number]);
-            $this->notify('started', 'success', [
-                'wave' => $wave->number,
-                'scenario' => $start->scenario,
-                'queued' => $start->report->queued,
-                'already' => $start->report->alreadyQueued,
-            ]);
-            $this->waveToStart = null;
-        });
+        $this->recordManual('manual_wave_started', ['wave' => $wave->number]);
+        $this->notify('started', 'success', [
+            'wave' => $wave->number,
+            'scenario' => $start->scenario,
+            'queued' => $start->report->queued,
+            'already' => $start->report->alreadyQueued,
+        ]);
+        $this->waveToStart = null;
     }
 
     /** study:feed --stop */
     public function stopFeed(): void
     {
-        $this->exclusive(self::FEED_LOCK, function () {
-            $feed = app(ScenarioFeed::class);
+        $this->notice = null;
+        $feed = app(ScenarioFeed::class);
 
-            if ($feed->state() === null) {
-                $this->notify('no_feed', 'warning');
+        if ($feed->state() === null) {
+            $this->notify('no_feed', 'warning');
 
-                return;
-            }
+            return;
+        }
 
-            try {
-                $feed->stop();
-            } catch (RuntimeException $e) {
-                $this->danger($e->getMessage());
+        try {
+            $feed->stop();
+        } catch (RuntimeException $e) {
+            $this->danger($e->getMessage());
 
-                return;
-            }
+            return;
+        }
 
-            $this->recordManual('manual_feed_stopped');
-            $this->notify('feed_stopped', 'success');
-        });
+        $this->recordManual('manual_feed_stopped');
+        $this->notify('feed_stopped', 'success');
     }
 
     /** study:continue ID */
     public function continueRun(int $id): void
     {
-        $this->exclusive(self::RUNS_LOCK, function () use ($id) {
-            $projects = Project::whereKey($id)->get();
+        $this->notice = null;
+        $projects = Project::whereKey($id)->get();
 
-            if ($projects->isEmpty()) {
-                $this->notify('unknown_run', 'danger', ['id' => $id]);
+        if ($projects->isEmpty()) {
+            $this->notify('unknown_run', 'danger', ['id' => $id]);
 
-                return;
-            }
+            return;
+        }
 
-            $report = app(ContinueRuns::class)->continue($projects);
+        $report = app(ContinueRuns::class)->continue($projects);
 
-            if ($report->outcomes[$id] !== ContinueReport::CONTINUED) {
-                $this->notify("not_continued.{$report->outcomes[$id]}", 'warning', ['id' => $id]);
+        if ($report->outcomes[$id] !== ContinueReport::CONTINUED) {
+            $this->notify("not_continued.{$report->outcomes[$id]}", 'warning', ['id' => $id]);
 
-                return;
-            }
+            return;
+        }
 
-            $this->notify($report->alreadyQueued === [] ? 'continued' : 'continued_queued', 'success', ['id' => $id]);
-        });
+        $this->notify($report->alreadyQueued === [] ? 'continued' : 'continued_queued', 'success', ['id' => $id]);
     }
 
     /** study:continue for every given-up run that is not finished */
     public function continueAll(): void
     {
-        $this->exclusive(self::RUNS_LOCK, function () {
-            $projects = Project::whereKey(app(ContinueRuns::class)->givenUp()->pluck('id')->all())->get();
+        $this->notice = null;
+        $projects = Project::whereKey(app(ContinueRuns::class)->givenUp()->pluck('id')->all())->get();
 
-            if ($projects->isEmpty()) {
-                $this->notify('nothing_given_up', 'warning');
+        if ($projects->isEmpty()) {
+            $this->notify('nothing_given_up', 'warning');
 
-                return;
-            }
+            return;
+        }
 
-            $report = app(ContinueRuns::class)->continue($projects);
-            $continued = $report->count(ContinueReport::CONTINUED);
+        $report = app(ContinueRuns::class)->continue($projects);
+        $continued = $report->count(ContinueReport::CONTINUED);
 
-            $this->notify($continued === 0 ? 'nothing_given_up' : 'continued_all', $continued === 0 ? 'warning' : 'success', [
-                'count' => $continued,
-                'ids' => implode(', ', $report->ids(ContinueReport::CONTINUED)),
-                'already' => count($report->alreadyQueued),
-            ]);
-        });
+        $this->notify($continued === 0 ? 'nothing_given_up' : 'continued_all', $continued === 0 ? 'warning' : 'success', [
+            'count' => $continued,
+            'ids' => implode(', ', $report->ids(ContinueReport::CONTINUED)),
+            'already' => count($report->alreadyQueued),
+        ]);
     }
 
     /** study:replace ID */
     public function replaceRun(int $id): void
     {
-        $this->exclusive(self::RUNS_LOCK, function () use ($id) {
-            $project = Project::find($id);
+        $this->notice = null;
+        $project = Project::find($id);
 
-            if ($project === null) {
-                $this->notify('unknown_run', 'danger', ['id' => $id]);
+        if ($project === null) {
+            $this->notify('unknown_run', 'danger', ['id' => $id]);
 
-                return;
-            }
+            return;
+        }
 
-            try {
-                $replacement = app(ReplaceRun::class)->replace($project);
-            } catch (ControlRefused $e) {
-                $this->refused($e);
+        try {
+            $replacement = app(ReplaceRun::class)->replace($project);
+        } catch (ControlRefused $e) {
+            $this->refused($e);
 
-                return;
-            }
+            return;
+        }
 
-            $this->notify('replaced', 'success', ['id' => $id, 'attempt' => $replacement->attempt, 'new' => $replacement->project->id]);
-        });
+        $this->notify('replaced', 'success', ['id' => $id, 'attempt' => $replacement->attempt, 'new' => $replacement->project->id]);
     }
 
     public function render(): mixed
@@ -284,10 +263,9 @@ class ProgressPage extends Component
         $control = [
             'feed' => $feed,
             'feedWave' => $feed === null ? null : StudyWave::find($feed['wave'])?->number,
-        ] + Cache::remember(self::CONTROL_CACHE_KEY, self::CONTROL_CACHE_SECONDS, fn () => [
             'startable' => app(StartFeed::class)->startable(),
             'givenUp' => app(ContinueRuns::class)->givenUp(),
-        ]);
+        ];
 
         return view('study.progress', ['snapshot' => $snapshot, 'report' => $snapshot->progress, 'control' => $control])
             ->title(__('study.progress.heading'));
@@ -310,26 +288,6 @@ class ProgressPage extends Component
         $this->confirmVariant = $variant;
         $this->confirmMessage = $message;
         $param === null ? $this->needsConfirmation($method) : $this->needsConfirmation($method, $param);
-    }
-
-    /** One action at a time per key: a double click or a second tab finds the lock taken and does nothing. */
-    private function exclusive(string $key, Closure $action): void
-    {
-        $this->notice = null;
-        $lock = Cache::lock("study-ui:{$key}", self::LOCK_SECONDS);
-
-        if (! $lock->get()) {
-            $this->notify('busy', 'warning');
-
-            return;
-        }
-
-        try {
-            $action();
-        } finally {
-            Cache::forget(self::CONTROL_CACHE_KEY);
-            $lock->release();
-        }
     }
 
     private function notify(string $key, string $variant, array $params = []): void

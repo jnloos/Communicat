@@ -256,7 +256,6 @@ return [
             'message' => 'Schreibt den aufgegebenen Lauf :id als identischen Ersatz neu und reiht ihn ein. Nur für den Notfall: Die Arbeit muss jeden Ersatz vermerken. Fortsetzen ist der normale Weg zurück.',
         ],
         'notice' => [
-            'busy' => 'Dieselbe Aktion läuft bereits (anderer Klick oder Tab). Es wurde nichts getan.',
             'wave_not_startable' => 'Diese Welle lässt sich nicht starten: nicht angewendet oder keine offenen Läufe.',
             'unknown_wave' => 'Unbekannte Wellennummer :wave in der neuesten Studie.',
             'started' => 'Feed auf Welle :wave, Szenario :scenario gestartet: :queued Läufe eingereiht, :already waren schon in der Warteschlange.',

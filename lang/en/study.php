@@ -256,7 +256,6 @@ return [
             'message' => 'Writes given-up run :id again as an identical replacement and queues it. Emergency only: the paper must note every replacement. Continue is the normal way back.',
         ],
         'notice' => [
-            'busy' => 'The same action is already running (another click or tab). Nothing was done.',
             'wave_not_startable' => 'This wave cannot be started: it is not applied or has no open runs.',
             'unknown_wave' => 'Unknown wave number :wave in the newest study.',
             'started' => 'Feed started on wave :wave, scenario :scenario: :queued runs queued, :already were already in the queue.',

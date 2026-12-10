@@ -187,15 +187,12 @@ never queued by `study:queue`. Two commands bring it back, both only for given-u
   `Control\ContinueRuns`: unmark, `run_continued` event, queue). **Replace** per given-up run
   (`study:replace`, `Control\ReplaceRun`): an emergency, the confirmation says it must be noted as a deviation.
 
-Every button goes through the confirm modal (`NeedsConfirmation`), then runs under a `Cache::lock`
-(`study-ui:feed` for start wave and stop feed, `study-ui:runs` for every continue and replace; 60 s,
-released when done; the locks sit on the page, so the console commands are not covered by them), so a double click or a second tab runs it once and the
-second gets "already running". Before acting the service checks again (feed active, run still given up,
-already queued) and the page shows a notice (`$notice`, a callout with `data-notice`): e.g. "2 runs queued,
+Every button goes through the confirm modal (`NeedsConfirmation`). The service checks again before acting
+(feed active, run still given up, already queued), so a double click does no harm, and the page shows a notice
+(`$notice`, a callout with `data-notice`): e.g. "2 runs queued,
 1 were already in the queue", "Feed stopped", "Run 123 continued", "Replacement :a2 of run 123 created and
 queued", or why nothing happened. Start, stop (`manual` events) are recorded in `study_events`; continue and
-replace write their usual `run_continued` / `run_replaced` events. If the study is paused, the notice of start, continue and replace says the runs wait for `study:resume`. The control data (startable waves, given-up runs) is
-cached 30 s (`study.ui.control`) so the 30 s poll stays cheap; every control action drops it.
+replace write their usual `run_continued` / `run_replaced` events. If the study is paused, the notice of start, continue and replace says the runs wait for `study:resume`.
 
 **Pause.** Laravel's queue pause on the study queue (`queue:pause study:study`, `Queue::pause`)
 pauses the whole study: no worker takes a job from it. Why and since when sit beside it in the

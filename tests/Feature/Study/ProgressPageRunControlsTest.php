@@ -66,7 +66,6 @@ class ProgressPageRunControlsTest extends TestCase
         $page->assertSet('noticeVariant', 'success');
         $this->assertStringContainsString('2 runs queued, 0 were already in the queue', $page->get('notice'));
         $this->assertSame(1, StudyEvent::where('kind', 'manual')->count());
-        $this->assertLockReleased('feed');
     }
 
     public function test_start_wave_reports_runs_that_were_already_queued(): void
@@ -106,26 +105,6 @@ class ProgressPageRunControlsTest extends TestCase
         $this->assertNull(app(ScenarioFeed::class)->state());
     }
 
-    public function test_start_and_stop_share_one_lock_and_continue_and_replace_share_another(): void
-    {
-        $this->makeRun('S01');
-        $held = Cache::lock('study-ui:feed', 60);
-        $held->get();
-        $page = Livewire::test(ProgressPage::class)->call('stopFeed');
-        $this->assertStringContainsString('already running', $page->get('notice'));
-        $page->call('startWave', 1);
-        $this->assertStringContainsString('already running', $page->get('notice'));
-        $held->release();
-
-        [$original] = $this->plannedRun();
-        app(GiveUp::class)->mark($original);
-        Cache::lock('study-ui:runs', 60)->get();
-        $page->call('replaceRun', $original->id);
-        $this->assertStringContainsString('already running', $page->get('notice'));
-        $page->call('continueRun', $original->id);
-        $this->assertStringContainsString('already running', $page->get('notice'));
-    }
-
     public function test_continue_while_paused_says_so(): void
     {
         $run = $this->givenUp(spoken: 1);
@@ -134,37 +113,6 @@ class ProgressPageRunControlsTest extends TestCase
         $page = Livewire::test(ProgressPage::class)->call('continueRun', $run->id);
 
         $this->assertStringContainsString('paused', $page->get('notice'));
-    }
-
-    public function test_the_control_data_is_cached_between_polls_and_dropped_after_an_action(): void
-    {
-        $this->makeRun('S01');
-        $page = Livewire::test(ProgressPage::class);
-        $this->assertNotNull(Cache::get('study.ui.control'));
-
-        $this->givenUp(spoken: 1);
-        $page->call('$refresh');
-        $this->assertCount(0, Cache::get('study.ui.control')['givenUp']);
-
-        $page->set('waveToStart', 1)->call('askToStartWave')->call('executeConfirmed');
-
-        $this->assertCount(1, Cache::get('study.ui.control')['givenUp']);
-    }
-
-    public function test_the_second_of_two_clicks_is_blocked_by_the_lock(): void
-    {
-        $this->makeRun('S01');
-        $page = Livewire::test(ProgressPage::class)->set('waveToStart', 1)->call('askToStartWave');
-        $held = Cache::lock('study-ui:feed', 60);
-        $this->assertTrue($held->get());
-
-        $page->call('executeConfirmed');
-
-        $page->assertSet('noticeVariant', 'warning');
-        $this->assertStringContainsString('already running', $page->get('notice'));
-        Queue::assertNothingPushed();
-        $this->assertNull(app(ScenarioFeed::class)->state());
-        $this->assertSame(0, StudyEvent::count());
     }
 
     public function test_an_unapplied_wave_is_not_offered_and_not_confirmable(): void
@@ -254,7 +202,6 @@ class ProgressPageRunControlsTest extends TestCase
         $this->assertNull(app(ScenarioFeed::class)->state());
         $this->assertSame(__('study.control.notice.feed_stopped'), $page->get('notice'));
         $this->assertSame(1, StudyEvent::where('kind', 'manual')->count());
-        $this->assertLockReleased('feed');
     }
 
     public function test_stop_feed_without_a_feed_says_so(): void
@@ -264,18 +211,6 @@ class ProgressPageRunControlsTest extends TestCase
         $page->assertSet('noticeVariant', 'warning');
         $this->assertSame(__('study.control.notice.no_feed'), $page->get('notice'));
         $this->assertSame(0, StudyEvent::count());
-    }
-
-    public function test_stop_feed_is_blocked_by_a_held_lock(): void
-    {
-        app(ScenarioFeed::class)->start($this->wave->id, 'S01', null);
-        $page = Livewire::test(ProgressPage::class)->call('askToStopFeed');
-        Cache::lock('study-ui:feed', 60)->get();
-
-        $page->call('executeConfirmed');
-
-        $this->assertSame(__('study.control.notice.busy'), $page->get('notice'));
-        $this->assertNotNull(app(ScenarioFeed::class)->state());
     }
 
     public function test_a_non_admin_cannot_stop_the_feed(): void
@@ -305,7 +240,6 @@ class ProgressPageRunControlsTest extends TestCase
         $this->assertSame([$run->id], $this->pushedIds());
         $this->assertSame("Run {$run->id} continued.", $page->get('notice'));
         $this->assertSame(1, StudyEvent::where('kind', 'run_continued')->where('project_id', $run->id)->count());
-        $this->assertLockReleased('runs');
     }
 
     public function test_a_second_continue_of_the_same_run_finds_it_not_given_up_any_more(): void
@@ -318,19 +252,6 @@ class ProgressPageRunControlsTest extends TestCase
         $this->assertStringContainsString("Run {$run->id} is not given up", $page->get('notice'));
         $this->assertCount(1, $this->pushedIds());
         $this->assertSame(1, StudyEvent::where('kind', 'run_continued')->count());
-    }
-
-    public function test_continue_is_blocked_by_a_held_lock(): void
-    {
-        $run = $this->givenUp();
-        $page = Livewire::test(ProgressPage::class)->call('askToContinue', $run->id);
-        Cache::lock('study-ui:runs', 60)->get();
-
-        $page->call('executeConfirmed');
-
-        $this->assertSame(__('study.control.notice.busy'), $page->get('notice'));
-        $this->assertTrue(app(GiveUp::class)->isMarked($run));
-        Queue::assertNothingPushed();
     }
 
     public function test_continue_all_continues_every_given_up_run_that_is_not_finished(): void
@@ -356,18 +277,6 @@ class ProgressPageRunControlsTest extends TestCase
 
         $this->assertSame(__('study.control.notice.nothing_given_up'), $page->get('notice'));
         Queue::assertNothingPushed();
-    }
-
-    public function test_continue_all_is_blocked_by_a_held_lock(): void
-    {
-        $run = $this->givenUp();
-        $page = Livewire::test(ProgressPage::class)->call('askToContinueAll');
-        Cache::lock('study-ui:runs', 60)->get();
-
-        $page->call('executeConfirmed');
-
-        $this->assertSame(__('study.control.notice.busy'), $page->get('notice'));
-        $this->assertTrue(app(GiveUp::class)->isMarked($run));
     }
 
     public function test_a_non_admin_cannot_continue_a_run(): void
@@ -400,7 +309,6 @@ class ProgressPageRunControlsTest extends TestCase
         $this->assertSame([$new->id], $this->pushedIds());
         $this->assertStringContainsString("Replacement :a2 of run {$original->id} created and queued as project {$new->id}", $page->get('notice'));
         $this->assertSame(1, StudyEvent::where('kind', 'run_replaced')->count());
-        $this->assertLockReleased('runs');
     }
 
     public function test_replace_of_a_run_that_is_not_given_up_does_nothing_and_says_why(): void
@@ -414,20 +322,6 @@ class ProgressPageRunControlsTest extends TestCase
         $this->assertStringContainsString("Run {$original->id} is not given up", $page->get('notice'));
         $this->assertSame($projects, Project::count());
         Queue::assertNothingPushed();
-    }
-
-    public function test_replace_is_blocked_by_a_held_lock(): void
-    {
-        [$original] = $this->plannedRun();
-        app(GiveUp::class)->mark($original);
-        $projects = Project::count();
-        $page = Livewire::test(ProgressPage::class)->call('askToReplace', $original->id);
-        Cache::lock('study-ui:runs', 60)->get();
-
-        $page->call('executeConfirmed');
-
-        $this->assertSame(__('study.control.notice.busy'), $page->get('notice'));
-        $this->assertSame($projects, Project::count());
     }
 
     public function test_a_second_replace_while_the_first_still_runs_is_refused(): void
@@ -508,13 +402,5 @@ class ProgressPageRunControlsTest extends TestCase
             'available_at' => now()->timestamp, 'created_at' => now()->timestamp,
             'payload' => '{"data":{"command":"O:28:\"App\\\\Jobs\\\\RunStudyProject\":1:{s:9:\"projectId\";i:'.$projectId.';}"}}',
         ]);
-    }
-
-    /** "Released after": a later action of the same key may take the lock again. */
-    private function assertLockReleased(string $key): void
-    {
-        $lock = Cache::lock("study-ui:{$key}", 5);
-        $this->assertTrue($lock->get(), "study-ui:{$key} is still held.");
-        $lock->release();
     }
 }
