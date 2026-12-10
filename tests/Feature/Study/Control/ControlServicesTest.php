@@ -144,7 +144,7 @@ class ControlServicesTest extends TestCase
             $running->id => ContinueReport::NOT_GIVEN_UP,
             $unbudgeted->id => ContinueReport::NO_BUDGET,
         ], $report->outcomes);
-        $this->assertSame([$given->id => 1], $report->turns);
+        $this->assertSame([$given->id], $report->ids(ContinueReport::CONTINUED));
         $this->assertFalse(app(GiveUp::class)->isMarked($given));
         $this->assertTrue(app(GiveUp::class)->isMarked($finished));
     }

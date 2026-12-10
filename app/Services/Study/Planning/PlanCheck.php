@@ -50,7 +50,7 @@ final class PlanCheck
                 : $this->compare($run, $wave, $project, $definitions);
         }
 
-        $this->strays($study, $planned, $appliedOnly ? $this->pending($all->diff($waves)) : []);
+        $this->strays($study, $planned + ($appliedOnly ? $this->pending($all->diff($waves)) : []));
 
         return [
             'waves' => $waves->count(),
@@ -60,14 +60,14 @@ final class PlanCheck
         ];
     }
 
-    /** @return array<string, true> uuids planned by waves that are not applied yet */
+    /** @return array<string, array{0: RunPlan}> uuid => plan, of the waves that are not applied yet */
     private function pending(Collection $waves): array
     {
         $uuids = [];
 
         foreach ($waves as $wave) {
             foreach ((new Planner)->plan($wave->manifest(), $wave->first_scenario, $wave->last_scenario) as $run) {
-                $uuids[$run->uuid] = true;
+                $uuids[$run->uuid] = [$run];
             }
         }
 
@@ -174,15 +174,15 @@ final class PlanCheck
     /**
      * Projects tagged with this study that no wave planned. A replacement run (study:replace, key suffix :a2 up to :a9) is no stray.
      *
-     * @param  array<string, array{0: RunPlan, 1: int}>  $planned
-     * @param  array<string, true>  $pending  uuids of waves not applied yet
+     * @param  array<string, array{0: RunPlan}>  $planned  uuid => plan, of every wave that counts
      */
-    private function strays(string $study, array $planned, array $pending): void
+    private function strays(string $study, array $planned): void
     {
+        $known = [];
         foreach ($planned as $uuid => [$run]) {
-            $pending[$uuid] = true;
+            $known[$uuid] = true;
             foreach (range(2, ReplaceRun::MAX_ATTEMPT) as $attempt) {
-                $pending[$run->attempt($attempt)->uuid] = true;
+                $known[$run->attempt($attempt)->uuid] = true;
             }
         }
 
@@ -190,7 +190,7 @@ final class PlanCheck
 
         Project::whereHas('tagValues', fn ($query) => $query->whereIn('tag_values.tag_category_id', $categoryIds)->where('tag_values.name', $study))
             ->get(['id', 'uuid', 'title'])
-            ->reject(fn (Project $project) => isset($pending[$project->uuid]))
+            ->reject(fn (Project $project) => isset($known[$project->uuid]))
             ->each(fn (Project $project) => $this->deviate("project {$project->id}", 'study project', 'in a plan', "not in any plan ({$project->title})"));
     }
 

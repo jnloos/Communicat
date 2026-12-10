@@ -30,8 +30,8 @@ final class QueueRuns
      */
     public function queue(Collection $projects, ?string $seed = null, ?callable $warn = null): QueueReport
     {
-        $superseded = $projects->whereIn('id', $this->giveUp->marked($projects->modelKeys()));
-        $unbudgeted = $projects->whereNotIn('id', $superseded->modelKeys())->whereNull('turn_budget');
+        $superseded = $projects->whereIn('id', $this->giveUp->marked($projects->pluck('id')->all()));
+        $unbudgeted = $projects->whereNotIn('id', $superseded->pluck('id')->all())->whereNull('turn_budget');
         $open = $this->open($projects);
 
         $pending = $this->queuedRuns->ids();
@@ -55,7 +55,7 @@ final class QueueRuns
     public function open(Collection $projects): Collection
     {
         $spoken = $this->spokenTurns->counts($projects);
-        $superseded = $this->giveUp->marked($projects->modelKeys());
+        $superseded = $this->giveUp->marked($projects->pluck('id')->all());
 
         return $projects->whereNotNull('turn_budget')->whereNotIn('id', $superseded)
             ->filter(fn (Project $project) => ($spoken[$project->id] ?? 0) < $project->turn_budget);
