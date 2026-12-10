@@ -37,7 +37,6 @@ final class ReplaceRun
     ) {}
 
     /**
-     *
      * @throws ControlRefused
      */
     public function replace(Project $project): Replacement
