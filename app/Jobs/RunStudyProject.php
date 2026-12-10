@@ -112,7 +112,7 @@ class RunStudyProject implements ShouldQueue
             // Thrown outside the turn's own try, e.g. a broadcast or a locked database while opening the job log.
             if (TransientFailure::is($e)) {
                 $breaker->turnFailed($this->projectId, null);
-                $this->again($this->backoff());
+                $this->again($this->interruptionDelay());
 
                 return;
             }
@@ -159,7 +159,7 @@ class RunStudyProject implements ShouldQueue
         }
 
         // A model failure says nothing about the next turn; an infrastructure one needs time.
-        $this->again($result->reason === JobStatus::Failed->value ? 0 : $this->backoff());
+        $this->again($result->reason === JobStatus::Failed->value ? 0 : $this->interruptionDelay());
     }
 
     /**
@@ -181,8 +181,8 @@ class RunStudyProject implements ShouldQueue
         $this->release($park ? config('study.run.park_seconds') : $delay);
     }
 
-    /** 60 s doubling per attempt, at most MAX_BACKOFF. */
-    private function backoff(): int
+    /** 60 s doubling per attempt, at most MAX_BACKOFF. Not named backoff(): Laravel reads a job's backoff() on dispatch. */
+    private function interruptionDelay(): int
     {
         return min(60 * 2 ** (max($this->attempts(), 1) - 1), self::MAX_BACKOFF);
     }

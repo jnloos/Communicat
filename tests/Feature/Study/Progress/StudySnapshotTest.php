@@ -2,11 +2,11 @@
 
 namespace Tests\Feature\Study\Progress;
 
+use App\Models\JobLog;
 use App\Models\StudyEvent;
+use App\Services\Study\Control\GiveUp;
 use App\Services\Study\Control\PauseFlag;
 use App\Services\Study\Progress\StudySnapshot;
-use App\Models\JobLog;
-use App\Services\Study\Control\GiveUp;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
