@@ -6,13 +6,10 @@ use App\Services\Study\Control\PauseFlag;
 use App\Services\Study\Control\PauseSource;
 use Illuminate\Queue\Events\Looping;
 use Illuminate\Support\Facades\Cache;
-use Tests\Feature\Study\UsesTemporaryPauseFile;
 use Tests\TestCase;
 
 class WorkerHeartbeatTest extends TestCase
 {
-    use UsesTemporaryPauseFile;
-
     public function test_a_study_worker_loop_writes_the_signal(): void
     {
         $this->travelTo('2026-11-16 10:00:00');
@@ -55,9 +52,9 @@ class WorkerHeartbeatTest extends TestCase
     {
         app(PauseFlag::class)->pause('test', 'manual', PauseSource::Manual);
 
-        $result = app('events')->until(new Looping('study', 'study'));
+        // Worker fires Looping every round, also while Queue::pause keeps it from taking jobs.
+        event(new Looping('study', 'study'));
 
-        $this->assertFalse($result, 'the pause hook still holds the worker');
         $this->assertNotNull(Cache::get('study.worker.seen'));
     }
 }
