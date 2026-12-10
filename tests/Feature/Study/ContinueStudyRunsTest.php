@@ -115,7 +115,7 @@ class ContinueStudyRunsTest extends TestCase
 
         $this->artisan('study:continue', ['projects' => [$failed->id, $running->id]])
             ->expectsOutputToContain('Study is paused')
-            ->expectsTable(['', ''], [['Continued', 1], ['Skipped, not given up', 1], ['Skipped, finished', 0]])
+            ->expectsOutputToContain('Continued: 1')
             ->assertSuccessful();
     }
 

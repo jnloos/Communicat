@@ -236,14 +236,12 @@ class BackupStudyTest extends TestCase
         $this->assertStringNotContainsString('s3cret-pw', $event->message);
     }
 
-    public function test_mysql_with_error_on_stderr_fails_even_with_exit_zero(): void
+    public function test_a_warning_on_stderr_does_not_fail_a_complete_dump(): void
     {
         $this->asMysql();
-        Process::fake(['*' => Process::result(output: self::DUMP, errorOutput: 'mysqldump: Error 2013: Lost connection')]);
+        Process::fake(['*' => Process::result(output: self::DUMP, errorOutput: 'mysqldump: [Warning] table error_log skipped nothing')]);
 
-        $this->artisan('study:backup')->assertFailed();
-
-        $this->assertSame([], glob($this->dir.'/study-*'));
+        $this->artisan('study:backup')->assertSuccessful();
     }
 
     public function test_rotation_counts_sqlite_and_gz_files_together(): void

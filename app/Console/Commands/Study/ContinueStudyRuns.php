@@ -52,11 +52,7 @@ class ContinueStudyRuns extends Command
             $this->warn('Study is paused: the runs are queued, but no worker takes them before study:resume.');
         }
 
-        $this->table(['', ''], [
-            ['Continued', $report->count(ContinueReport::CONTINUED)],
-            ['Skipped, not given up', $report->count(ContinueReport::NOT_GIVEN_UP)],
-            ['Skipped, finished', $report->count(ContinueReport::FINISHED)],
-        ]);
+        $this->info('Continued: '.$report->count(ContinueReport::CONTINUED));
 
         return self::SUCCESS;
     }

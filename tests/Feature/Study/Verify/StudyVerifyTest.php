@@ -18,7 +18,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Schema;
 use Tests\Feature\Study\Planning\ManifestTest;
 use Tests\Feature\Study\UsesTemporaryPauseFile;
 use Tests\TestCase;
@@ -78,36 +77,24 @@ class StudyVerifyTest extends TestCase
 
         $this->assertFalse(app(PauseFlag::class)->active());
         $this->assertSame(['crit'], StudyEvent::where('kind', 'integrity')->pluck('level')->all());
-        $this->assertStringContainsString(__('study.watch.integrity.not_paused', ['rules' => 'duplicate_turn, overrun']), StudyEvent::where('kind', 'integrity')->value('message'));
+        $this->assertStringContainsString(__('study.watch.integrity.not_paused', ['rules' => 'overrun']), StudyEvent::where('kind', 'integrity')->value('message'));
     }
 
-    public function test_a_duplicate_turn_pauses_the_study_and_alerts_once(): void
+    public function test_an_overrun_pauses_the_study_and_alerts_once(): void
     {
         $this->skipPlanCheck();
-        $this->duplicate($this->runs[0]);
+        $this->overrun($this->runs[0]);
 
         $this->artisan('study:verify')->assertFailed();
         $this->artisan('study:verify')->assertFailed();
 
         $state = app(PauseFlag::class)->state();
         $this->assertSame(PauseSource::Integrity, $state->source);
-        $this->assertStringContainsString('duplicate_turn', $state->reason);
+        $this->assertStringContainsString('overrun', $state->reason);
         $this->assertSame(['crit'], StudyEvent::where('kind', 'integrity')->pluck('level')->all());
         $this->assertStringContainsString(__('study.watch.integrity.paused'), StudyEvent::where('kind', 'integrity')->value('message'));
     }
 
-    public function test_an_overrun_pauses_the_study(): void
-    {
-        $this->skipPlanCheck();
-        $this->runs[0]->update(['turn_budget' => 1]);
-        $this->speak($this->runs[0], 1);
-        $this->speak($this->runs[0], 2);
-
-        $this->artisan('study:verify')->assertFailed();
-
-        $this->assertSame(PauseSource::Integrity, app(PauseFlag::class)->state()->source);
-        $this->assertStringContainsString('overrun', app(PauseFlag::class)->state()->reason);
-    }
 
     public function test_provenance_and_foreign_speaker_alert_without_pausing_and_are_known_at_once(): void
     {
@@ -135,7 +122,7 @@ class StudyVerifyTest extends TestCase
     {
         $this->skipPlanCheck();
         config(['study.verify.pause_rules' => ['foreign_speaker']]);
-        $this->duplicate($this->runs[0]);
+        $this->overrun($this->runs[0]);
 
         $this->artisan('study:verify')->assertFailed();
         $this->assertFalse(app(PauseFlag::class)->active());
@@ -148,12 +135,12 @@ class StudyVerifyTest extends TestCase
     public function test_the_pause_reason_names_only_the_pausing_rules(): void
     {
         $this->runs[0]->update(['seed' => 7]);
-        $this->duplicate($this->runs[1]);
+        $this->overrun($this->runs[1]);
 
         $this->artisan('study:verify')->assertFailed();
 
         $reason = app(PauseFlag::class)->state()->reason;
-        $this->assertStringContainsString('duplicate_turn', $reason);
+        $this->assertStringContainsString('overrun', $reason);
         $this->assertStringNotContainsString('plan', $reason);
     }
 
@@ -175,7 +162,7 @@ class StudyVerifyTest extends TestCase
 
     public function test_a_resolved_violation_clears_the_alert_but_never_resumes_the_study(): void
     {
-        $this->duplicate($this->runs[0]);
+        $this->overrun($this->runs[0]);
         $this->artisan('study:verify')->assertFailed();
 
         JobLog::query()->delete();
@@ -187,14 +174,14 @@ class StudyVerifyTest extends TestCase
 
     public function test_a_known_violation_does_not_pause_again_after_a_manual_resume_but_a_new_one_does(): void
     {
-        $this->duplicate($this->runs[0]);
+        $this->overrun($this->runs[0]);
         $this->artisan('study:verify')->assertFailed();
         app(PauseFlag::class)->resume();
 
         $this->artisan('study:verify')->assertFailed();
         $this->assertFalse(app(PauseFlag::class)->active());
 
-        $this->duplicate($this->runs[1]);
+        $this->overrun($this->runs[1]);
         $this->artisan('study:verify', ['--fresh' => true])->assertFailed();
         $this->assertTrue(app(PauseFlag::class)->active());
     }
@@ -265,17 +252,6 @@ class StudyVerifyTest extends TestCase
         $this->assertSame([$this->runs[0]->id], $this->finding('violations', 'foreign_speaker')['runs']);
     }
 
-    public function test_a_duplicate_turn_index_is_a_violation(): void
-    {
-        $this->skipPlanCheck();
-        Schema::table('job_logs', fn ($table) => $table->dropUnique('job_logs_project_turn_unique'));
-        $this->speak($this->runs[0], 1);
-        $this->speak($this->runs[0], 1);
-
-        $this->artisan('study:verify')->assertFailed();
-
-        $this->assertSame([$this->runs[0]->id], $this->finding('violations', 'duplicate_turn')['runs']);
-    }
 
     public function test_odd_messages_only_warn_and_never_pause(): void
     {
@@ -420,11 +396,11 @@ class StudyVerifyTest extends TestCase
 
     public function test_a_changing_message_or_run_list_of_a_known_violation_is_not_new(): void
     {
-        $this->duplicate($this->runs[0]);
+        $this->overrun($this->runs[0]);
         $this->artisan('study:verify')->assertFailed();
         app(PauseFlag::class)->resume();
 
-        $this->duplicate($this->runs[0], 2);
+        $this->overrun($this->runs[0], 3);
         $this->artisan('study:verify', ['--fresh' => true])->assertFailed();
 
         $this->assertFalse(app(PauseFlag::class)->active());
@@ -433,10 +409,10 @@ class StudyVerifyTest extends TestCase
     public function test_a_pausing_violation_is_only_known_after_the_pause_worked(): void
     {
         app(PauseFlag::class)->pause('by hand', 'manual', PauseSource::Manual);
-        $this->duplicate($this->runs[0]);
+        $this->overrun($this->runs[0]);
         $this->artisan('study:verify')->assertFailed();
         $this->assertSame(PauseSource::Manual, app(PauseFlag::class)->state()->source);
-        $this->assertArrayNotHasKey('duplicate_turn', Cache::get('study.verify.known:tiny'));
+        $this->assertArrayNotHasKey('overrun', Cache::get('study.verify.known:tiny'));
 
         app(PauseFlag::class)->resume();
         $this->artisan('study:verify')->assertFailed();
@@ -446,13 +422,13 @@ class StudyVerifyTest extends TestCase
 
     public function test_a_violation_that_passed_in_between_is_new_again(): void
     {
-        $this->duplicate($this->runs[0]);
+        $this->overrun($this->runs[0]);
         $this->artisan('study:verify')->assertFailed();
         app(PauseFlag::class)->resume();
         JobLog::query()->delete();
         $this->artisan('study:verify', ['--fresh' => true])->assertSuccessful();
 
-        $this->duplicate($this->runs[0]);
+        $this->overrun($this->runs[0]);
         $this->artisan('study:verify', ['--fresh' => true])->assertFailed();
 
         $this->assertTrue(app(PauseFlag::class)->active());
@@ -616,14 +592,12 @@ class StudyVerifyTest extends TestCase
         ]);
     }
 
-    /** Two job_logs rows of one turn index, which only exists with the unique index dropped. */
-    private function duplicate(Project $run, int $turn = 1): void
+    /** Two spoken turns over a budget of one. */
+    private function overrun(Project $run, int $turn = 1): void
     {
-        if (Schema::hasIndex('job_logs', 'job_logs_project_turn_unique')) {
-            Schema::table('job_logs', fn ($table) => $table->dropUnique('job_logs_project_turn_unique'));
-        }
+        $run->update(['turn_budget' => 1]);
         $this->speak($run, $turn);
-        $this->speak($run, $turn);
+        $this->speak($run, $turn + 1);
     }
 
     private function fail_(Project $run, int $turn, string $error): void

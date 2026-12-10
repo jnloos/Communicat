@@ -64,7 +64,7 @@ return [
     'verify' => [
         // Hard rules whose new violation also pauses the study (data errors). The other hard rules (plan, provenance,
         // foreign_speaker) raise the alert and show on the panel, but never pause.
-        'pause_rules' => ['duplicate_turn', 'overrun'],
+        'pause_rules' => ['overrun'],
         // The plan check replans every wave and loads every run: at most this often, in between the last result is reused.
         'plan_every_minutes' => (int) env('STUDY_VERIFY_PLAN_EVERY_MINUTES', 60),
         // Warning: a spoken message shorter than this many characters (empty ones included).

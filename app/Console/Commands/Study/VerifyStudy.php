@@ -17,7 +17,7 @@ use RuntimeException;
  *
  * Checks the integrity of the newest study (IntegrityCheck), keeps the result in the cache for the
  * dashboard and the status text, raises or clears the `integrity` and `integrity_warning` alerts, and
- * pauses the study on a new hard violation of a data error (config study.verify.pause_rules: duplicate_turn and
+ * pauses the study on a new hard violation of a data error (config study.verify.pause_rules:
  * overrun). The other hard rules (plan, provenance, foreign_speaker) alert and show on the panel but never pause.
  * It never resumes: a person does, after the cause is fixed.
  *

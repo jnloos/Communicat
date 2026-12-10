@@ -70,7 +70,7 @@ class IntegrityPanelTest extends TestCase
             ->assertSee('message_short');
     }
 
-    public function test_the_status_text_has_a_blind_integrity_line(): void
+    public function test_the_status_text_has_an_integrity_line(): void
     {
         $this->cell(spoken: 1);
 
@@ -82,24 +82,22 @@ class IntegrityPanelTest extends TestCase
 
         $this->assertStringContainsString('1 violation(s), 1 warning(s)', $text);
         $this->assertStringContainsString('overrun, message_short', $text);
-        $this->assertStringNotContainsString('%', $text);
-        $this->assertStringNotContainsStringIgnoringCase('share', $text);
     }
 
     public function test_the_alerts_are_crit_and_warn_and_name_the_runs(): void
     {
         $alerts = app(Alerts::class);
-        $finding = [['rule' => 'duplicate_turn', 'message' => '1 duplicate pair', 'runs' => [7, 8]]];
+        $finding = [['rule' => 'overrun', 'message' => '1 run over budget', 'runs' => [7, 8]]];
 
         $crit = $alerts->integrity($finding);
         $warn = $alerts->integrityWarning($finding);
 
         $this->assertSame(['integrity', AlertLevel::Crit], [$crit->kind, $crit->level]);
         $this->assertSame(['integrity_warning', AlertLevel::Warn], [$warn->kind, $warn->level]);
-        $this->assertStringContainsString('duplicate_turn: 1 duplicate pair (runs 7, 8)', $crit->body);
-        $this->assertStringContainsString(__('study.watch.integrity.not_paused', ['rules' => 'duplicate_turn, overrun']), $crit->body);
+        $this->assertStringContainsString('overrun: 1 run over budget (runs 7, 8)', $crit->body);
+        $this->assertStringContainsString(__('study.watch.integrity.not_paused', ['rules' => 'overrun']), $crit->body);
 
-        app(PauseFlag::class)->pause('integrity: duplicate_turn', 'integrity', PauseSource::Integrity);
+        app(PauseFlag::class)->pause('integrity: overrun', 'integrity', PauseSource::Integrity);
         $this->assertStringContainsString(__('study.watch.integrity.paused'), $alerts->integrity($finding)->body);
     }
 

@@ -20,7 +20,8 @@ use Illuminate\Support\Facades\DB;
  * Thesis study, see docs/study.md.
  *
  * The integrity rules of study:verify over the newest study. Hard rules (a violation alerts; a
- * new duplicate_turn or overrun also pauses the study, see study.verify.pause_rules): plan conformance, one provenance per wave, complete turns, no duplicate turn index.
+ * new overrun also pauses the study, see study.verify.pause_rules): plan conformance, one provenance per wave, complete turns.
+ * A duplicate turn index needs no rule: the unique index on job_logs (project_id, turn_index) prevents it.
  * Warnings: odd message text, a selector that fails to parse.
  *
  * A finding is `['rule' => key, 'message' => short English text, 'runs' => up to max_run_ids project ids]`.
@@ -29,10 +30,10 @@ use Illuminate\Support\Facades\DB;
  *
  * Cost, so it can run every 10 minutes. The scan is incremental unless `$fresh` or without a stored state
  * (cache SCAN_KEY:study). The state holds a cursor (the newest messages id, the time of the last scan)
- * and what the scans found so far: the run ids of overrun, foreign_speaker and duplicate_turn, and the
+ * and what the scans found so far: the run ids of overrun and foreign_speaker, and the
  * short and refusing message counts per run.
  * - messages: only ids above the cursor are read; their counts are added to the stored ones.
- * - turn rules (budget, speaker, duplicate index): only runs with a job_logs row updated since the last scan
+ * - turn rules (budget, speaker): only runs with a job_logs row updated since the last scan
  *   are judged again (a row is created at the start of a turn and updated when it ends, so the id alone would
  *   miss the end). Such a run is dropped from the stored sets first, so a fixed run clears.
  * - a run no scan touches keeps its stored findings; they vanish only in a `--fresh` run, which recomputes all.
@@ -59,9 +60,6 @@ final class IntegrityCheck
 
     /** @var array<int, true> project ids */
     private array $strangers = [];
-
-    /** @var array<int, true> project ids */
-    private array $duplicates = [];
 
     /** @var array<int, true>|null runs whose turn rules are judged again; null = all */
     private ?array $touched = null;
@@ -110,7 +108,7 @@ final class IntegrityCheck
 
             Cache::forever(self::SCAN_KEY.':'.$study, [
                 'study' => $study, 'at' => $startedAt, 'messages' => $this->messagesTo,
-                'overrun' => array_keys($this->overrun), 'strangers' => array_keys($this->strangers), 'duplicates' => array_keys($this->duplicates),
+                'overrun' => array_keys($this->overrun), 'strangers' => array_keys($this->strangers),
                 'short' => $this->short, 'refusals' => $this->refusals,
             ]);
         }
@@ -135,7 +133,7 @@ final class IntegrityCheck
 
     private function reset(): void
     {
-        $this->overrun = $this->strangers = $this->duplicates = $this->short = $this->refusals = $this->selectors = $this->violations = $this->evidence = [];
+        $this->overrun = $this->strangers = $this->short = $this->refusals = $this->selectors = $this->violations = $this->evidence = [];
         $this->touched = $this->study = null;
         $this->messagesFrom = $this->messagesTo = 0;
     }
@@ -158,7 +156,6 @@ final class IntegrityCheck
         $this->messagesFrom = $state['messages'];
         $this->overrun = array_fill_keys($state['overrun'], true);
         $this->strangers = array_fill_keys($state['strangers'], true);
-        $this->duplicates = array_fill_keys($state['duplicates'], true);
         $this->short = $state['short'];
         $this->refusals = $state['refusals'];
         $this->touched = array_fill_keys(JobLog::where('updated_at', '>=', now()->setTimestamp($state['at']))->distinct()->pluck('project_id')->all(), true);
@@ -260,7 +257,7 @@ final class IntegrityCheck
         }
 
         foreach ($runs as $run) {
-            unset($this->overrun[$run->id], $this->strangers[$run->id], $this->duplicates[$run->id]);
+            unset($this->overrun[$run->id], $this->strangers[$run->id]);
         }
 
         $spoken = $this->spokenTurns->counts($runs);
@@ -285,13 +282,6 @@ final class IntegrityCheck
             if (array_diff($experts, $cast[$projectId] ?: ($seated[$projectId] ?? [])) !== []) {
                 $this->strangers[$projectId] = true;
             }
-        }
-
-        foreach (DB::table('job_logs')
-            ->whereIn('project_id', $runs->modelKeys())->whereNotNull('turn_index')
-            ->groupBy('project_id', 'turn_index')->havingRaw('count(*) > 1')
-            ->pluck('project_id') as $projectId) {
-            $this->duplicates[(int) $projectId] = true;
         }
     }
 
@@ -353,7 +343,6 @@ final class IntegrityCheck
         return array_values(array_filter([
             $this->overrun === [] ? null : $this->finding('overrun', count($this->overrun).' run(s) have more spoken turns than their turn budget', array_keys($this->overrun), 'overrun'),
             $this->strangers === [] ? null : $this->finding('foreign_speaker', count($this->strangers).' run(s) have a spoken turn by someone who is not one of their personas', array_keys($this->strangers), 'foreign_speaker'),
-            $this->duplicates === [] ? null : $this->finding('duplicate_turn', count($this->duplicates).' run(s) have a duplicate turn index in job_logs', array_keys($this->duplicates), 'duplicate_turn'),
         ]));
     }
 

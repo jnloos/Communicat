@@ -32,6 +32,9 @@ class TurnRunner
     /** Stop reason: another job of the same run took this turn index first (job_logs is unique per project and index). */
     public const TURN_TAKEN = 'turn_taken';
 
+    /** Stop reason: the run has spoken all its turns. */
+    public const TURN_BUDGET = 'turn_budget';
+
     public function __construct(
         private readonly PipelineRegistry $pipelines,
         private readonly PromptRenderer $prompts,
@@ -46,7 +49,7 @@ class TurnRunner
         }
 
         if ($this->budgetIsSpent($project)) {
-            return TurnResult::stop('turn_budget');
+            return TurnResult::stop(self::TURN_BUDGET);
         }
 
         // A configuration error, not a model answer: no turn would ever succeed,

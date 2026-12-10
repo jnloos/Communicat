@@ -17,6 +17,9 @@ final readonly class RunHealth
     /** job_logs.error of a turn a dead worker or a timeout left running, closed by the run's next job. */
     public const ABANDONED = 'abandoned: the worker died or the turn timed out';
 
+    /** Longest backoff in seconds; QueuedRuns tells a backoff from a park by it. */
+    public const MAX_BACKOFF = 900;
+
     private function __construct(
         /** Newest turns in a row that failed without speaking. */
         public int $failedInARow,
@@ -79,6 +82,6 @@ final readonly class RunHealth
     /** 60 s doubling per stalled turn, at most 15 minutes. */
     public function backoffSeconds(): int
     {
-        return min(60 * 2 ** (max($this->stalledInARow, 1) - 1), 900);
+        return min(60 * 2 ** (max($this->stalledInARow, 1) - 1), self::MAX_BACKOFF);
     }
 }

@@ -96,7 +96,7 @@ class StudyProgress
             'current' => $this->current($runs->where('state', 'started')),
             'tokens' => $this->tokens($ids),
             'disruptions' => $this->disruptions($ids),
-            'queued' => DB::table('jobs')->where('queue', RunStudyProject::CONNECTION)->count(),
+            'queued' => count(app(QueuedRuns::class)->ids()),
             'failedJobs' => DB::table('failed_jobs')->where('queue', RunStudyProject::CONNECTION)->latest('failed_at')->limit(20)->get(['payload', 'exception', 'failed_at'])
                 ->map(fn ($row) => ['project' => QueuedRuns::projectIdIn($row->payload), 'reason' => strtok($row->exception, "\n"), 'at' => $row->failed_at])
                 ->all(),

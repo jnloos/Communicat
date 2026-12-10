@@ -108,8 +108,9 @@ class StudyBackup
             gzclose($gz);
         }
 
+        // Exit code only: stderr may hold harmless warnings; verifyDump checks the content.
         $stderr = $result->errorOutput();
-        if ($result->failed() || stripos($stderr, 'error') !== false) {
+        if ($result->failed()) {
             $stderr = $password === '' ? $stderr : str_replace($password, '***', $stderr);
 
             throw new BackupFailed('mysqldump failed (exit '.$result->exitCode().'): '.mb_substr(trim($stderr), 0, 500));

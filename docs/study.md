@@ -284,7 +284,7 @@ kept with `Cache::forever('study.verify.last', ['at' => ts, 'ok' => bool, 'viola
 (persistent cache needed, like the alerts). A finding is `['rule' => key, 'message' => short English text, 'runs' => at
 most 20 project ids]`. Exit code is FAILURE on any hard violation.
 
-Hard rules (a violation raises the `integrity` alert and shows on the panel; only a new `duplicate_turn` or `overrun` also pauses the study, see below):
+Hard rules (a violation raises the `integrity` alert and shows on the panel; only a new `overrun` also pauses the study, see below):
 
 | Key | Rule |
 |---|---|
@@ -292,7 +292,6 @@ Hard rules (a violation raises the `integrity` alert and shows on the panel; onl
 | `provenance` | All started runs of one wave share one commit, one prompt hash (`run_config.provenance`) and one model (`run_config.model.key` and `.model`), and none has `dirty: true`. The runs outside the most common value are listed. |
 | `overrun` | No run has more spoken turns (`SpokenTurns`) than its `turn_budget`. A run is done at its budget (`StudyProgress`), so "done means exactly the budget" is the same rule. |
 | `foreign_speaker` | Every spoken turn's speaker is in the run's recorded cast (`run_config.cast`, written at the start), so a persona who spoke and left stays legitimate, as in `SpokenTurns`. A run without a cast falls back to its seated experts. |
-| `duplicate_turn` | No two `job_logs` rows of a run share a `turn_index` (a double check of the unique index below). |
 
 Warnings (never pause, never block; alert `integrity_warning`):
 
@@ -307,7 +306,7 @@ through `AlertBook::sync` like `disk_low`: sent once, reminded after `STUDY_ALER
 rule passes again.
 
 **Auto pause.** Only data errors pause: a new hard violation of a rule in `study.verify.pause_rules` (default
-`duplicate_turn`, `overrun`) sets the pause flag with source `integrity` (`PauseSource::Integrity`, reason
+`overrun`) sets the pause flag with source `integrity` (`PauseSource::Integrity`, reason
 `integrity: <pausing rule keys>`), so the usual `paused` alert follows. The other hard rules (`plan`, `provenance`,
 `foreign_speaker`) alert (`integrity`, Crit) and show on the panel, but never pause. Verify **never resumes**: resume by hand (`/study` or
 `study:resume`) after the cause is fixed, or deliberately despite it: only a **new** violation pauses again, so a finding that cannot be undone (runs started from a dirty checkout) does not block the study
@@ -323,7 +322,7 @@ does not pause has no pause to wait for and is known at once. The `integrity` al
 paused by the integrity check, or that it is not (and which rules pause).
 
 **Incremental scan.** The scheduled run reads only what is new (cache `study.verify.scan:{study}`): messages above the last
-seen id, and the turn rules (`overrun`, `foreign_speaker`, `duplicate_turn`) only for runs with a `job_logs` row
+seen id, and the turn rules (`overrun`, `foreign_speaker`) only for runs with a `job_logs` row
 updated since the last scan. Findings of earlier scans stay until `study:verify --fresh` (and the first run) scans
 everything again; a touched run is judged again and can clear. Provenance (all `run_config`) and the one-hour
 selector window are read every time. Rerun with `--fresh` after repairing data by hand. `study:verify --fresh` also runs daily at 03:30 (scheduler, `withoutOverlapping`, only while the module is on): stale findings clear and messages the cursor missed (a lower id committed late) are counted. The message cursor is not rewound, because counts are added and a re-read window would count twice.

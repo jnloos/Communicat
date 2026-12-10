@@ -50,7 +50,7 @@ final class QueuedRuns
     /** A backoff (at most 15 min, RunHealth) still counts as active; only a park waits longer. */
     private function horizon(): int
     {
-        return now()->addSeconds(900 + 60)->timestamp;
+        return now()->addSeconds(RunHealth::MAX_BACKOFF + 60)->timestamp;
     }
 
     /** @param  callable(\Illuminate\Database\Query\Builder): \Illuminate\Database\Query\Builder  $filter */
