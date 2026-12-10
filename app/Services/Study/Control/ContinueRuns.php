@@ -33,9 +33,9 @@ final class ContinueRuns
     public function continue(Collection $projects, ?callable $warn = null): ContinueReport
     {
         $spoken = $this->spokenTurns->counts($projects);
-        $marked = $this->giveUp->markedAmong($projects->pluck('id')->all());
+        $marked = $this->giveUp->marked($projects->pluck('id')->all());
         $pending = $this->queuedRuns->ids();
-        $outcomes = $turns = $already = [];
+        $outcomes = $already = [];
 
         foreach ($projects as $project) {
             $done = $spoken[$project->id] ?? 0;
@@ -48,7 +48,6 @@ final class ContinueRuns
                 $outcomes[$project->id] = ContinueReport::FINISHED;
             } else {
                 $outcomes[$project->id] = ContinueReport::CONTINUED;
-                $turns[$project->id] = $done;
                 $this->unmarkAndRecord($project, $done);
 
                 if (! $this->runQueue->queue($project->id, $pending, $warn)) {
@@ -57,7 +56,7 @@ final class ContinueRuns
             }
         }
 
-        return new ContinueReport($outcomes, $turns, $already);
+        return new ContinueReport($outcomes, $already);
     }
 
     /**
@@ -67,7 +66,7 @@ final class ContinueRuns
      */
     public function givenUp(): Collection
     {
-        $projects = Project::whereKey($this->giveUp->all())->whereNotNull('turn_budget')->orderBy('id')->get();
+        $projects = Project::whereKey($this->giveUp->marked())->whereNotNull('turn_budget')->orderBy('id')->get();
         $spoken = $this->spokenTurns->counts($projects);
 
         return $projects

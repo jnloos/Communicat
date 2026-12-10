@@ -61,7 +61,7 @@ class OpenScenarios
     {
         $projects = $wave->runs()->whereNotNull('turn_budget')->orderBy('id')->get();
         $spoken = $this->spokenTurns->counts($projects);
-        $superseded = array_flip($this->giveUp->markedAmong($projects->modelKeys()));
+        $superseded = array_flip($this->giveUp->marked($projects->modelKeys()));
         $scenarioOf = $this->scenarioOf($wave);
         $open = [];
 

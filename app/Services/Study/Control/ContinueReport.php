@@ -15,13 +15,18 @@ final readonly class ContinueReport
 
     /**
      * @param  array<int, string>  $outcomes  project id => one of the constants
-     * @param  array<int, int>  $turns  project id => spoken turns (continued runs)
      * @param  list<int>  $alreadyQueued  continued runs whose chain was already queued or running
      */
-    public function __construct(public array $outcomes, public array $turns, public array $alreadyQueued) {}
+    public function __construct(public array $outcomes, public array $alreadyQueued) {}
 
     public function count(string $outcome): int
     {
-        return count(array_filter($this->outcomes, fn (string $of) => $of === $outcome));
+        return count($this->ids($outcome));
+    }
+
+    /** @return list<int> */
+    public function ids(string $outcome): array
+    {
+        return array_keys($this->outcomes, $outcome, true);
     }
 }

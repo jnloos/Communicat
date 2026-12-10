@@ -263,7 +263,7 @@ class ProgressPage extends Component
 
             $this->notify($continued === 0 ? 'nothing_given_up' : 'continued_all', $continued === 0 ? 'warning' : 'success', [
                 'count' => $continued,
-                'ids' => implode(', ', array_keys($report->turns)),
+                'ids' => implode(', ', $report->ids(ContinueReport::CONTINUED)),
                 'already' => count($report->alreadyQueued),
             ]);
         });

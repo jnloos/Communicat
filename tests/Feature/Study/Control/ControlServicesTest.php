@@ -158,8 +158,8 @@ class ControlServicesTest extends TestCase
         app(GiveUp::class)->mark($finished);
 
         $this->assertSame([['id' => $waiting->id, 'spoken' => 1, 'budget' => 2]], app(ContinueRuns::class)->givenUp()->all());
-        $this->assertEqualsCanonicalizing([$waiting->id, $finished->id], app(GiveUp::class)->all());
-        $this->assertNotContains($running->id, app(GiveUp::class)->all());
+        $this->assertEqualsCanonicalizing([$waiting->id, $finished->id], app(GiveUp::class)->marked());
+        $this->assertNotContains($running->id, app(GiveUp::class)->marked());
     }
 
     public function test_replace_run_refuses_a_run_that_is_not_given_up_with_a_reason(): void

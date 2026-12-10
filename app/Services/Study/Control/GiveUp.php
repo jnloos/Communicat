@@ -37,32 +37,16 @@ class GiveUp
         }
     }
 
-    /** @return list<int> every given-up run */
-    public function all(): array
-    {
-        $category = $this->category();
-
-        if ($category === null) {
-            return [];
-        }
-
-        return Taggable::where('taggable_type', (new Project)->getMorphClass())
-            ->whereIn('tag_value_id', $this->valueIds($category))
-            ->pluck('taggable_id')
-            ->map(fn ($id) => (int) $id)
-            ->all();
-    }
-
     public function isMarked(Project $project): bool
     {
-        return $this->markedAmong([$project->id]) !== [];
+        return $this->marked([$project->id]) !== [];
     }
 
     /**
-     * @param  list<int>  $projectIds
-     * @return list<int>
+     * @param  list<int>|null  $projectIds  null: every run
+     * @return list<int> the given-up runs among them
      */
-    public function markedAmong(array $projectIds): array
+    public function marked(?array $projectIds = null): array
     {
         $category = $this->category();
 
@@ -71,7 +55,7 @@ class GiveUp
         }
 
         return Taggable::where('taggable_type', (new Project)->getMorphClass())
-            ->whereIn('taggable_id', $projectIds)
+            ->when($projectIds !== null, fn ($query) => $query->whereIn('taggable_id', $projectIds))
             ->whereIn('tag_value_id', $this->valueIds($category))
             ->pluck('taggable_id')
             ->map(fn ($id) => (int) $id)

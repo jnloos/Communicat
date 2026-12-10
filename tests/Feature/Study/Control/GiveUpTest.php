@@ -26,7 +26,7 @@ class GiveUpTest extends TestCase
         $this->assertSame('true', $first->tagValues()->sole()->name);
         $this->assertTrue($giveUp->isMarked($second));
         $this->assertFalse($giveUp->isMarked($open));
-        $this->assertEqualsCanonicalizing([$first->id, $second->id], $giveUp->markedAmong([$first->id, $second->id, $open->id]));
+        $this->assertEqualsCanonicalizing([$first->id, $second->id], $giveUp->marked([$first->id, $second->id, $open->id]));
     }
 
     /** Settings → Tags may have created the category by hand, spelled its own way. */
@@ -43,6 +43,6 @@ class GiveUpTest extends TestCase
 
     public function test_nothing_is_marked_before_the_category_exists(): void
     {
-        $this->assertSame([], app(GiveUp::class)->markedAmong([1, 2]));
+        $this->assertSame([], app(GiveUp::class)->marked([1, 2]));
     }
 }

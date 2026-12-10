@@ -51,7 +51,7 @@ class StudyProgress
         $projects = Project::whereKey($tags->keys()->all())->get(['id', 'pipeline', 'turn_budget']);
         $spoken = $this->spokenTurns->counts($projects);
         // The superseded tag, not failed_jobs: a job failed while being reserved leaves a row there for a run that goes on.
-        $givenUp = array_fill_keys($this->giveUp->markedAmong($projects->modelKeys()), true);
+        $givenUp = array_fill_keys($this->giveUp->marked($projects->modelKeys()), true);
 
         $runs = $projects->map(fn (Project $project) => [
             'id' => $project->id,

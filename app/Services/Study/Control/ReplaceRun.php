@@ -119,7 +119,8 @@ final class ReplaceRun
         $attempts = collect(range(1, self::MAX_ATTEMPT))->mapWithKeys(fn (int $n) => [$n => $plan->attempt($n)->uuid]);
         $existing = Project::whereIn('uuid', $attempts->all())->get()->keyBy(fn (Project $p) => $attempts->search($p->uuid));
 
-        $running = $existing->first(fn (Project $p) => ! $this->giveUp->isMarked($p));
+        $marked = $this->giveUp->marked($existing->modelKeys());
+        $running = $existing->first(fn (Project $p) => ! in_array($p->id, $marked, true));
         if ($running !== null) {
             throw new ControlRefused("Attempt of {$plan->key} still runs as project {$running->id}; it must be given up first.", 'attempt_running', ['key' => $plan->key, 'id' => $running->id]);
         }

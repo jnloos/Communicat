@@ -31,7 +31,7 @@ final class QueueRuns
     public function queue(Collection $projects, ?string $seed = null, ?callable $warn = null): QueueReport
     {
         $spoken = $this->spokenTurns->counts($projects);
-        $superseded = $projects->whereIn('id', $this->giveUp->markedAmong($projects->pluck('id')->all()));
+        $superseded = $projects->whereIn('id', $this->giveUp->marked($projects->pluck('id')->all()));
         $candidates = $projects->whereNotIn('id', $superseded->pluck('id')->all());
         $unbudgeted = $candidates->whereNull('turn_budget');
         $open = $candidates->whereNotNull('turn_budget')

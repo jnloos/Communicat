@@ -51,7 +51,7 @@ class RunStudyProject implements ShouldBeUniqueUntilProcessing, ShouldQueue
     public array $backoff = [10, 60, 300];
 
     /** A net against a unique lock orphaned by queue:clear; set in the constructor to outlast a park. */
-    public int $uniqueFor = 3600;
+    public int $uniqueFor;
 
     public int $timeout;
 
@@ -68,10 +68,10 @@ class RunStudyProject implements ShouldBeUniqueUntilProcessing, ShouldQueue
         return (string) $this->projectId;
     }
 
-    public function handle(TurnRunner $runner, PauseFlag $pause, CircuitBreaker $breaker, GiveUp $giveUp): void
+    public function handle(): void
     {
         // Normally the Looping hook keeps a paused worker from taking this job at all.
-        if ($pause->active()) {
+        if (app(PauseFlag::class)->active()) {
             $this->release(config('study.run.pause_poll_seconds'));
 
             return;
@@ -80,7 +80,7 @@ class RunStudyProject implements ShouldBeUniqueUntilProcessing, ShouldQueue
         $project = Project::find($this->projectId);
 
         // A deleted run, or a queue:retry of one that was given up: the chain ends here.
-        if ($project === null || $giveUp->isMarked($project)) {
+        if ($project === null || app(GiveUp::class)->isMarked($project)) {
             return;
         }
 
@@ -94,7 +94,7 @@ class RunStudyProject implements ShouldBeUniqueUntilProcessing, ShouldQueue
         }
 
         try {
-            $delay = $this->nextTurnDelay($runner, $pause, $breaker, $giveUp, $project);
+            $delay = $this->nextTurnDelay($project);
         } finally {
             $lock->release();
         }
@@ -125,18 +125,19 @@ class RunStudyProject implements ShouldBeUniqueUntilProcessing, ShouldQueue
      *
      * @return int|null seconds until the successor, null for none
      */
-    private function nextTurnDelay(TurnRunner $runner, PauseFlag $pause, CircuitBreaker $breaker, GiveUp $giveUp, Project $project): ?int
+    private function nextTurnDelay(Project $project): ?int
     {
+        $breaker = app(CircuitBreaker::class);
         $closed = $this->closeAbandonedTurns();
         $health = RunHealth::of($this->projectId);
 
         // A turn that kills its worker or outlives the timeout every time would loop for ever.
         // Park only when this job closed rows: the parked job coming back closes none and runs the turn.
-        if (! $pause->active()) {
+        if (! app(PauseFlag::class)->active()) {
             $verdict = $health->abandonedVerdict();
 
             if ($verdict === RunVerdict::GiveUp) {
-                return $this->giveUp($giveUp, $project, $health);
+                return $this->giveUp($project, $health);
             }
 
             if ($verdict === RunVerdict::Park && $closed > 0) {
@@ -145,7 +146,7 @@ class RunStudyProject implements ShouldBeUniqueUntilProcessing, ShouldQueue
         }
 
         try {
-            $result = $runner->run($project);
+            $result = app(TurnRunner::class)->run($project);
         } catch (AbortsRun $e) {
             $breaker->aborted($this->projectId, $e);
 
@@ -166,12 +167,13 @@ class RunStudyProject implements ShouldBeUniqueUntilProcessing, ShouldQueue
             throw $e;
         }
 
-        return $this->delayAfter($result, $pause, $breaker, $giveUp, $project);
+        return $this->delayAfter($result, $project);
     }
 
     /** @return int|null seconds until the successor, null for none */
-    private function delayAfter(TurnResult $result, PauseFlag $pause, CircuitBreaker $breaker, GiveUp $giveUp, Project $project): ?int
+    private function delayAfter(TurnResult $result, Project $project): ?int
     {
+        $breaker = app(CircuitBreaker::class);
         if (! $result->stop) {
             $breaker->turnSpoken();
 
@@ -194,11 +196,11 @@ class RunStudyProject implements ShouldBeUniqueUntilProcessing, ShouldQueue
 
         // A run caught in an outage is a victim, not waste: never given up while paused,
         // which includes the breaker having tripped in this very turn.
-        if (! $pause->active()) {
+        if (! app(PauseFlag::class)->active()) {
             $verdict = $health->failedVerdict();
 
             if ($verdict === RunVerdict::GiveUp) {
-                return $this->giveUp($giveUp, $project, $health);
+                return $this->giveUp($project, $health);
             }
 
             // Decided once per failed turn: the next failure makes n = 11, so no state is kept.
@@ -221,9 +223,9 @@ class RunStudyProject implements ShouldBeUniqueUntilProcessing, ShouldQueue
     }
 
     /** @return null no successor: the chain ends in failed_jobs, the tag keeps study:queue away */
-    private function giveUp(GiveUp $giveUp, Project $project, RunHealth $health): null
+    private function giveUp(Project $project, RunHealth $health): null
     {
-        $giveUp->mark($project);
+        app(GiveUp::class)->mark($project);
         app(Notifier::class)->send(app(Alerts::class)->runGivenUp($project, $health), mail: true);
         $this->fail(new RuntimeException("Run {$this->projectId} given up: {$health->failedInARow} failed and {$health->abandonedInARow} abandoned turns in a row."));
 

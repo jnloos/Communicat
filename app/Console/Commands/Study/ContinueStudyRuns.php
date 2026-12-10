@@ -7,14 +7,7 @@ use App\Services\Study\Control\ContinueRuns;
 use App\Services\Study\Control\PauseFlag;
 use Illuminate\Console\Command;
 
-/**
- * Thesis study, see docs/study.md.
- *
- * Restarts runs that were given up (tag `superseded`), by hand and later, e.g. after the cause
- * is fixed. The run goes on from its last spoken turn to its budget. The run_continued event
- * carries the newest job_logs id, which RunHealth counts from, so the run gets a fresh
- * 10/20/30 budget instead of being given up again at its next failed turn.
- */
+/** Thesis study, see docs/study.md: study:continue, see ContinueRuns. */
 class ContinueStudyRuns extends Command
 {
     use SelectsProjects;
