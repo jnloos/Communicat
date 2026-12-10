@@ -86,9 +86,7 @@ def test_tost_inside_and_outside():
     assert (-10 < ci[0] and ci[1] < 10) == r["equivalent"]
 
 
-def test_parse_profile_both_minus_signs():
-    assert c.parse_profile(f"S+G{MINUS}E+") == {"S": 1, "G": -1, "E": 1}
-    assert c.parse_profile("S-G-E+") == {"S": -1, "G": -1, "E": 1}
+def test_parse_profile_rejects_garbage():
     with pytest.raises(ValueError):
         c.parse_profile("garbage")
 
@@ -135,21 +133,18 @@ def test_ascii_minus_loads_same(tmp_path):
 
 
 # ---- exclusions ----
-def test_exclusions_counted():
+def test_exclusions_counted(tmp_path):
     r, p = make_export(k=3, seed=6)
     r.loc[0, "superseded"] = "true"
     r.loc[1, "turns_spoken"] = 5
     r.loc[2, "pipeline"] = "OtherPipeline"
     r.loc[3, "turns_spoken"] = np.nan
     p = p[~((p.run_uuid == r.run_uuid[4]) & (p["focus persona"] == "true"))]  # no focus participant
-    import tempfile, pathlib
-    d = write_export(r, p, pathlib.Path(tempfile.mkdtemp()) / "e")
-    kept, excl, warns = c.select_runs(c.load_export(d))
+    kept, excl, warns = c.select_runs(c.load_export(write_export(r, p, tmp_path / "e")))
     n = excl.set_index("reason")["n"]
     assert n["other pipeline"] == 1 and n["superseded"] == 1
     assert n["incomplete"] == 2 and n["no focus share"] == 1
     assert len(kept) == len(r) - 5
-    assert any("unbalanced" in w.lower() or "missing" in w.lower() for w in warns) or len(warns) == 0
 
 
 def test_balanced_has_no_warning(runs):
@@ -157,17 +152,15 @@ def test_balanced_has_no_warning(runs):
     assert warns == [] and len(kept) == len(runs)
 
 
-def test_missing_cell_warns():
+def test_missing_cell_warns(tmp_path):
     r, p = make_export(k=3, seed=6, reps=1)
     ids = r[(r.scenario == "s02") & (r.pipeline == SCORE)].run_uuid
     r = r[~r.run_uuid.isin(ids)]
-    import tempfile, pathlib
-    d = write_export(r, p[p.run_uuid.isin(r.run_uuid)], pathlib.Path(tempfile.mkdtemp()) / "e")
-    kept, excl, warns = c.select_runs(c.load_export(d))
+    kept, excl, warns = c.select_runs(c.load_export(write_export(r, p[p.run_uuid.isin(r.run_uuid)], tmp_path / "e")))
     assert any("s2" in w or "scenario 2" in w for w in warns)
 
 
-def test_superseded_replaced_by_retry():
+def test_superseded_replaced_by_retry(tmp_path):
     r, p = make_export(k=2, seed=6, reps=1)
     dup = r.iloc[[0]].copy()
     dup["run_uuid"] = "retry"
@@ -175,9 +168,7 @@ def test_superseded_replaced_by_retry():
     r = pd.concat([r, dup])
     p2 = p[p.run_uuid == p.run_uuid.iloc[0]].copy()
     p2["run_uuid"] = "retry"
-    import tempfile, pathlib
-    d = write_export(r, pd.concat([p, p2]), pathlib.Path(tempfile.mkdtemp()) / "e")
-    kept, _, warns = c.select_runs(c.load_export(d))
+    kept, _, warns = c.select_runs(c.load_export(write_export(r, pd.concat([p, p2]), tmp_path / "e")))
     assert "retry" in set(kept.run_uuid) and r.run_uuid.iloc[0] not in set(kept.run_uuid)
 
 
@@ -230,7 +221,7 @@ def test_run_all_writes_csvs(export_dir, tmp_path, capsys):
     assert "H1" in capsys.readouterr().out
 
 
-# ---- review fixes ----
+# ---- edge cases: dropped scenarios, balance, booleans, profiles, degenerate statistics ----
 def _write_tmp(r, p):
     import tempfile, pathlib
     return write_export(r, p, pathlib.Path(tempfile.mkdtemp()) / "e")

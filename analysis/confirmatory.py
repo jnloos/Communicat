@@ -36,6 +36,13 @@ def parse_profile(text) -> dict:
     return out
 
 
+def _profile_or_none(text) -> dict:
+    try:
+        return parse_profile(text)
+    except ValueError:
+        return {}
+
+
 def parse_scenario(value) -> int:
     m = re.search(r"\d+", str(value))
     if not m:
@@ -52,26 +59,28 @@ def _parse_bool(series: pd.Series, column: str, allowed: tuple) -> pd.Series:
     return v == "true"
 
 
-def _read_csv(path: Path | str, name: str) -> pd.DataFrame:
+def _member(path: Path | str, name: str) -> bytes | None:
+    """The bytes of file `name` in an export folder or zip (at any depth), None if absent."""
     path = Path(path)
     if path.is_dir():
-        return pd.read_csv(path / name, dtype=str, keep_default_na=False)
+        f = path / name
+        return f.read_bytes() if f.exists() else None
     with zipfile.ZipFile(path) as z:
         members = [n for n in z.namelist() if n.split("/")[-1] == name]
-        if not members:
-            raise FileNotFoundError(f"{name} not in {path}")
-        return pd.read_csv(io.BytesIO(z.read(members[0])), dtype=str, keep_default_na=False)
+        return z.read(members[0]) if members else None
+
+
+def _read_csv(path: Path | str, name: str) -> pd.DataFrame:
+    data = _member(path, name)
+    if data is None:
+        raise FileNotFoundError(f"{name} not in {path}")
+    return pd.read_csv(io.BytesIO(data), dtype=str, keep_default_na=False)
 
 
 def integrity_warning(path: Path | str) -> str | None:
     """The INTEGRITY_WARNING.txt the app adds while study:verify reports hard violations, else None."""
-    path = Path(path)
-    if path.is_dir():
-        f = path / INTEGRITY_FILE
-        return f.read_text(encoding="utf-8") if f.exists() else None
-    with zipfile.ZipFile(path) as z:
-        members = [n for n in z.namelist() if n.split("/")[-1] == INTEGRITY_FILE]
-        return z.read(members[0]).decode("utf-8") if members else None
+    data = _member(path, INTEGRITY_FILE)
+    return None if data is None else data.decode("utf-8")
 
 
 def load_export(path) -> pd.DataFrame:
@@ -84,14 +93,8 @@ def load_export(path) -> pd.DataFrame:
     runs["is_superseded"] = _parse_bool(runs[COL_SUPERSEDED], COL_SUPERSEDED, ("true", "false", ""))
     for prefix, col in (("focus", COL_FOCUS), ("duo", COL_DUO)):
         # unparsable profile -> NaN (run drops out of that contrast only)
-        for a in ATTRS:
-            runs[f"{prefix}_{a}"] = np.nan
-        for i, txt in runs[col].items():
-            try:
-                for a, v in parse_profile(txt).items():
-                    runs.loc[i, f"{prefix}_{a}"] = v
-            except ValueError:
-                pass
+        profiles = pd.DataFrame(runs[col].map(_profile_or_none).tolist(), index=runs.index, columns=ATTRS, dtype=float)
+        runs[[f"{prefix}_{a}" for a in ATTRS]] = profiles.to_numpy()
     foc = parts[_parse_bool(parts[COL_FOCUS_PERSONA], COL_FOCUS_PERSONA, ("true", "false"))].copy()
     foc["share"] = pd.to_numeric(foc["turn_share"], errors="coerce") * 100
     one = foc.groupby("run_uuid").share.agg(["size", "first"])
@@ -146,12 +149,11 @@ def balance_warnings(bal) -> list:
     bad = bal[bal.n_plus != bal.n_minus]
     if bad.empty:
         return []
+    first = ", ".join(f"scenario {r.scenario}/{SHORT[r.pipeline]}/{r.attribute} ({r.n_plus}+/{r.n_minus}-)"
+                      for r in bad.head(5).itertuples())
+    more = f" ... and {len(bad) - 5} more (see balance.csv)" if len(bad) > 5 else ""
     return [f"Unbalanced design: {len(bad)} (scenario, pipeline, attribute) cell(s) with different run counts at + and -; "
-            "no reweighting is applied. First: "
-            + ", ".join(f"scenario {r.scenario}/{SHORT[r.pipeline]}/{r.attribute} ({r.n_plus}+/{r.n_minus}-)"
-                        for r in bad.head(5).itertuples())
-            + (f" ... and {len(bad) - 5} more (see balance.csv); attributes: {', '.join(sorted(bad.attribute.unique()))}"
-               if len(bad) > 5 else f"; attributes: {', '.join(sorted(bad.attribute.unique()))}")]
+            f"no reweighting is applied. First: {first}{more}; attributes: {', '.join(sorted(bad.attribute.unique()))}"]
 
 
 # ---------- statistics ----------
@@ -174,8 +176,13 @@ def paired_t(x, conf=0.95) -> dict:
         return nan
     m, se = x.mean(), x.std(ddof=1) / np.sqrt(k)
     q = stats.t.ppf(1 - (1 - conf) / 2, k - 1)
-    t = m / se if se > 0 else (np.inf * np.sign(m) if m != 0 else np.nan)
-    p = 2 * stats.t.sf(abs(t), k - 1) if np.isfinite(t) or m != 0 else np.nan
+    if se > 0:
+        t = m / se
+        p = 2 * stats.t.sf(abs(t), k - 1)
+    elif m != 0:  # no variance, but an effect: certain
+        t, p = np.inf * np.sign(m), 0.0
+    else:
+        t = p = np.nan
     return dict(k=k, mean_diff_pp=m, ci_low=m - q * se, ci_high=m + q * se, t=t, df=k - 1, p=p)
 
 
@@ -197,14 +204,15 @@ def hotelling_t2(d) -> dict:
     if d.ndim == 1:
         d = d[:, None]
     k, p = d.shape
+    nan = dict(T2=np.nan, F=np.nan, df1=p, df2=k - p, p=np.nan)
     if k <= p:
-        return dict(T2=np.nan, F=np.nan, df1=p, df2=k - p, p=np.nan)
+        return nan
     m = d.mean(0)
     s = np.atleast_2d(np.cov(d.T))
     try:
         t2 = float(k * m @ np.linalg.solve(s, m))
     except np.linalg.LinAlgError:  # singular covariance
-        return dict(T2=np.nan, F=np.nan, df1=p, df2=k - p, p=np.nan)
+        return nan
     f = (k - p) / (p * (k - 1)) * t2
     return dict(T2=t2, F=f, df1=p, df2=k - p, p=float(stats.f.sf(f, p, k - p)))
 
@@ -227,21 +235,14 @@ def tost(x, bound=EQ_BOUND, alpha=ALPHA) -> dict:
                 equivalent=bool(max(p_lower, p_upper) < alpha))
 
 
-def _effects(runs, who) -> dict:
-    return {(pl, a): scenario_differences(runs, pl, who, a) for pl in PIPELINES for a in ATTRS}
-
-
 def analyze(runs: pd.DataFrame) -> dict:
     """All confirmatory tests on already selected runs."""
-    rows, eq_rows, warns = [], [], []
+    rows, eq_rows = [], []
     eff = {}
     all_sc = sorted(runs.scenario.unique())
 
-    def dropped(idx, label):
-        miss = [x for x in all_sc if x not in set(idx)]
-        if miss:
-            warns.append(f"K < {len(all_sc)} for {label}: dropped scenario {','.join(map(str, miss))}")
-        return ",".join(map(str, miss))
+    def dropped(idx):
+        return ",".join(str(x) for x in all_sc if x not in set(idx))
 
     for hyp, who in (("H1", "focus"), ("H2", "duo")):
         for pl in PIPELINES:
@@ -250,11 +251,8 @@ def analyze(runs: pd.DataFrame) -> dict:
                 d = scenario_differences(runs, pl, who, a)
                 eff[(hyp, pl, a)] = d
                 fam.append(dict(hypothesis=hyp, pipeline=pl, attribute=a, **paired_t(d.values),
-                                dropped_scenarios=dropped(d.index, f"{hyp} {SHORT[pl]} {a}")))
+                                dropped_scenarios=dropped(d.index)))
             dec = holm([r["p"] for r in fam])
-            order = np.argsort([r["p"] if not np.isnan(r["p"]) else np.inf for r in fam], kind="stable")
-            for rank, i in enumerate(order):
-                fam[i]["holm_threshold"] = ALPHA / (3 - rank)
             for r, ok in zip(fam, dec):
                 r["confirmed"] = ok
             rows += fam
@@ -268,13 +266,17 @@ def analyze(runs: pd.DataFrame) -> dict:
         m = pd.DataFrame({pl: eff[("H1", pl, a)] for pl in PIPELINES}).dropna()
         s, o, b = (m[p] for p in PIPELINES)
         contrasts = np.column_stack([s - o, b - (s + o) / 2])
-        drop = dropped(m.index, f"H3 {a}")
+        drop = dropped(m.index)
         h3_rows.append(dict(attribute=a, k=len(m), dropped_scenarios=drop, mean_d1=contrasts[:, 0].mean() if len(m) else np.nan,
                             mean_d2=contrasts[:, 1].mean() if len(m) else np.nan, **hotelling_t2(contrasts)))
         for (n1, x), (n2, y) in combinations([(SHORT[p], m[p]) for p in PIPELINES], 2):
             pw_rows.append(dict(attribute=a, contrast=f"{n1} - {n2}", **paired_t(x - y), dropped_scenarios=drop))
     h3 = pd.DataFrame(h3_rows)
     h3["confirmed"] = holm(h3["p"].tolist())
+    warns = [f"K < {len(all_sc)} for {r.hypothesis} {SHORT[r.pipeline]} {r.attribute}: dropped scenario {r.dropped_scenarios}"
+             for r in h1h2.itertuples() if r.dropped_scenarios]
+    warns += [f"K < {len(all_sc)} for H3 {r.attribute}: dropped scenario {r.dropped_scenarios}"
+              for r in h3.itertuples() if r.dropped_scenarios]
     return dict(h1h2=h1h2, h3=h3, pairwise=pd.DataFrame(pw_rows), equivalence=pd.DataFrame(eq_rows), warnings=warns)
 
 
