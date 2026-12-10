@@ -86,7 +86,6 @@ return [
         ],
     ],
 
-
     // The scenario feed's state (study:queue --by-scenario, study:feed); a file, so cache:clear does not end a feed.
     'feed_file' => storage_path('app/study/feed.json'),
 

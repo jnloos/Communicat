@@ -97,7 +97,6 @@ class ReplaceStudyRunTest extends TestCase
         $third = Project::where('uuid', $this->plan->attempt(3)->uuid)->firstOrFail();
         $this->assertSame($this->original->experts->pluck('id')->all(), $third->experts->pluck('id')->all());
 
-
         $this->assertSame(66, Project::count());
         $this->assertSame(2, StudyEvent::where('kind', 'run_replaced')->count());
     }

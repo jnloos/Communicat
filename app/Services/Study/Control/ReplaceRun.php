@@ -48,7 +48,7 @@ final class ReplaceRun
         $wave = $this->waveOf($project);
 
         if ($wave === null) {
-            throw new ControlRefused("Run {$project->id} carries no study and wave tag of a planned wave.", 'no_wave', ['id' => $project->id]);
+            throw new ControlRefused("Run {$project->id} carries no study and scenario tag of a planned wave.", 'no_wave', ['id' => $project->id]);
         }
 
         $manifest = $wave->manifest();
@@ -87,9 +87,9 @@ final class ReplaceRun
         $tags = $project->tagValues()->with('category')->get();
         $named = fn (string $key) => $tags->first(fn ($value) => TagNames::same($value->category->name, config("study.tags.{$key}")))?->name;
         $study = $named('study');
-        $number = $named('wave');
+        $scenario = (int) ltrim((string) $named('scenario'), 'S');
 
-        return $study === null || ! ctype_digit((string) $number) ? null : StudyWave::where('study', $study)->where('number', (int) $number)->first();
+        return $study === null ? null : StudyWave::where('study', $study)->where('first_scenario', '<=', $scenario)->where('last_scenario', '>=', $scenario)->first();
     }
 
     /**

@@ -82,7 +82,6 @@ class ScenarioFeedTest extends TestCase
         Queue::assertNothingPushed();
     }
 
-
     /** A run of the current or an earlier scenario without any job row lost its chain: queued again, no advance. */
     public function test_open_runs_without_a_job_row_are_requeued_before_advancing(): void
     {
@@ -305,7 +304,6 @@ class ScenarioFeedTest extends TestCase
         Queue::assertPushed(RunStudyProject::class, 2);
         $this->assertNull(app(ScenarioFeed::class)->state());
     }
-
 
     /** @return array{0: Project, 1: Project, 2: Project} two runs of S01 (started), one of S02 */
     private function startedWithTwoScenarios(): array

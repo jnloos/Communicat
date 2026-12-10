@@ -195,7 +195,7 @@ return [
             'no_open_runs' => 'Wave :wave has no open runs; no feed started.',
             'not_startable' => 'Wave :wave is not applied yet; no feed started.',
             'not_given_up' => 'Run :id is not given up (any more); nothing was done.',
-            'no_wave' => 'Run :id carries no study and wave tag of a planned wave.',
+            'no_wave' => 'Run :id carries no study and scenario tag of a planned wave.',
             'not_in_plan' => 'Run :id is not in the plan of wave :wave.',
             'attempt_running' => 'A replacement of this run still runs as project :id; it must be given up first.',
             'attempt_range' => 'A run has at most :max attempts.',
