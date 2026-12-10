@@ -191,6 +191,27 @@ class ProgressPageTest extends TestCase
         Livewire::test(ProgressPage::class)->assertSeeHtml('data-tokens')->assertDontSeeHtml('data-cost');
     }
 
+    public function test_the_share_table_compares_the_focus_share_per_attribute_level(): void
+    {
+        $this->asAdmin();
+        $persona = TagCategory::create(['scope' => TagScope::Persona, 'name' => config('study.persona_tags.focus')]);
+        $focus = Expert::factory()->create();
+        $focus->setTag($persona, $persona->values()->create(['name' => 'true']));
+        $high = $this->value('focus profile', 'S+G−E+');
+        $low = $this->value('focus profile', 'S−G+E−');
+        $duoHigh = $this->value('duo profile', 'S+G−E+');
+        $duoLow = $this->value('duo profile', 'S−G+E−');
+
+        // Focus speaks 1 of 2 turns with a high-status profile, 2 of 2 with a low one.
+        $this->cell('ScorePipeline', $high, $duoLow, spoken: 1, focusExpert: $focus);
+        $this->cell('ScorePipeline', $low, $duoHigh, spoken: 2, focusExpert: $focus);
+
+        $shares = Livewire::test(ProgressPage::class)->assertSee('data-shares', false)->viewData('report')['shares']['ScorePipeline'];
+
+        $this->assertEquals(['plus' => 50.0, 'minus' => 100.0, 'diff' => -50.0], $shares['focus']['S']);
+        $this->assertEquals(['plus' => 100.0, 'minus' => 50.0, 'diff' => 50.0], $shares['duo']['S']);
+    }
+
     private function asAdmin(): void
     {
         $this->actingAs(User::factory()->create(['is_admin' => true]));
@@ -203,17 +224,19 @@ class ProgressPageTest extends TestCase
         return $this->categories[$category]->values()->firstOrCreate(['name' => $name]);
     }
 
-    private function cell(string $pipeline, TagValue $focus, TagValue $duo, int $spoken): Project
+    private function cell(string $pipeline, TagValue $focus, TagValue $duo, int $spoken, ?Expert $focusExpert = null): Project
     {
         $project = Project::factory()->create(['pipeline' => $pipeline, 'turn_budget' => 2]);
         $project->setTag($this->categories['focus profile'], $focus);
         $project->setTag($this->categories['duo profile'], $duo);
         $expert = Expert::factory()->create();
 
-        for ($turn = 1; $turn <= $spoken; $turn++) {
+        // With a focus expert the run is done and the focus expert speaks the first $spoken turns.
+        for ($turn = 1; $turn <= ($focusExpert ? 2 : $spoken); $turn++) {
             JobLog::create([
                 'job_class' => 'App\Discussion\TurnRunner', 'project_id' => $project->id, 'status' => 'success',
-                'started_at' => now(), 'finished_at' => now(), 'turn_index' => $turn, 'expert_id' => $expert->id, 'words' => 10,
+                'started_at' => now(), 'finished_at' => now(), 'turn_index' => $turn,
+                'expert_id' => $focusExpert && $turn <= $spoken ? $focusExpert->id : $expert->id, 'words' => 10,
             ]);
         }
 

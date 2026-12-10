@@ -58,14 +58,16 @@ class SpokenTurns
      * are absent from the result, not zero.
      *
      * @param  iterable<Project>  $projects
+     * @param  QueryBuilder|null  $experts  a subquery of expert ids: count only their turns
      * @return array<int, int> project id => spoken turns
      */
-    public function counts(iterable $projects): array
+    public function counts(iterable $projects, ?QueryBuilder $experts = null): array
     {
         $ids = collect($projects)->map(fn (Project $project) => $project->id)->all();
 
         return $this->spoken()
             ->whereIn('project_id', $ids)
+            ->when($experts !== null, fn (Builder $query) => $query->whereIn('expert_id', $experts))
             ->selectRaw('project_id, count(*) as turns')
             ->groupBy('project_id')
             ->pluck('turns', 'project_id')

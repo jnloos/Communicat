@@ -234,6 +234,39 @@
             <flux:callout class="mt-6" icon="information-circle" :text="__('study.progress.no_cells')" />
         @endforelse
 
+        @if ($report['shares'] !== [])
+            @php($pp = fn (?float $value, bool $signed = false) => $value === null ? '–' : ($signed && $value > 0 ? '+' : '').number_format($value, 1))
+            <flux:card class="mt-6 overflow-x-auto" data-shares>
+                <flux:heading>{{ __('study.progress.shares.heading') }}</flux:heading>
+                <flux:text size="sm" class="mt-1">{{ __('study.progress.shares.hint') }}</flux:text>
+                <table class="mt-3 text-sm tabular-nums">
+                    <thead>
+                        <tr class="text-start text-zinc-500 dark:text-zinc-400">
+                            @foreach (['pipeline', 'profile', 'attribute', 'plus', 'minus', 'diff'] as $column)
+                                <th scope="col" class="px-2 py-1 text-start font-normal">{{ __("study.progress.shares.{$column}") }}</th>
+                            @endforeach
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($report['shares'] as $pipeline => $byWho)
+                            @foreach ($byWho as $who => $byAttribute)
+                                @foreach ($byAttribute as $attribute => $share)
+                                    <tr data-share="{{ $pipeline }}|{{ $who }}|{{ $attribute }}">
+                                        <td class="px-2 py-1">{{ __("pipelines.{$pipeline}") }}</td>
+                                        <td class="px-2 py-1">{{ __("study.progress.shares.{$who}") }}</td>
+                                        <td class="px-2 py-1">{{ $attribute }}</td>
+                                        <td class="px-2 py-1">{{ $pp($share['plus']) }}</td>
+                                        <td class="px-2 py-1">{{ $pp($share['minus']) }}</td>
+                                        <td class="px-2 py-1 font-medium">{{ $pp($share['diff'], true) }}</td>
+                                    </tr>
+                                @endforeach
+                            @endforeach
+                        @endforeach
+                    </tbody>
+                </table>
+            </flux:card>
+        @endif
+
         <div class="mt-6 grid gap-6 lg:grid-cols-2">
             <flux:card>
                 <flux:heading>{{ __('study.progress.disruptions') }}</flux:heading>

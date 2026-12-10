@@ -5,10 +5,12 @@ namespace App\Services\Study\Progress;
 use App\Discussion\Metrics\SpokenTurns;
 use App\Discussion\Values\JobStatus;
 use App\Jobs\RunStudyProject;
+use App\Models\Expert;
 use App\Models\JobLog;
 use App\Models\Project;
 use App\Models\TagCategory;
 use App\Models\TagScope;
+use App\Models\TagValue;
 use App\Services\Study\Control\GiveUp;
 use App\Services\Study\Control\QueuedRuns;
 use App\Services\Tags\TagNames;
@@ -85,6 +87,7 @@ class StudyProgress
             'rows' => $categories['focus']->values->pluck('name', 'id')->all(),
             'columns' => $categories['duo']->values->pluck('name', 'id')->all(),
             'grids' => $this->grids($runs),
+            'shares' => $this->shares($projects->whereIn('id', $runs->where('state', 'done')->pluck('id')), $runs, $categories),
             'totals' => array_merge(['total' => $runs->count(), 'done' => 0, 'started' => 0, 'open' => 0, 'given_up' => 0], $runs->countBy('state')->all()),
             'turnsPerHour' => $turnsLastHour,
             'hoursLeft' => $turnsLastHour > 0 ? $remaining / $turnsLastHour : null,
@@ -164,6 +167,53 @@ class StudyProgress
     }
 
     /** @return array<string, TagCategory|null> config key => category, matched by name like everywhere else */
+    /**
+     * The focus persona's turn share (percent) per pipeline, profile (focus, duo) and attribute (S, G, E) at + and −,
+     * over the finished runs: a live view of what analysis/confirmatory.py tests, but averaged over runs, without
+     * pairing by scenario and without a test.
+     *
+     * @param  Collection<int, Project>  $done
+     * @param  Collection<int, array<string, mixed>>  $runs
+     * @return array<string, array<string, array<string, array{plus: float|null, minus: float|null, diff: float|null}>>> pipeline => focus|duo => attribute => means
+     */
+    private function shares(Collection $done, Collection $runs, array $categories): array
+    {
+        if ($done->isEmpty()) {
+            return [];
+        }
+
+        $focusCategories = TagCategory::ofScope(TagScope::Persona)->get()
+            ->filter(fn (TagCategory $category) => TagNames::same($category->name, config('study.persona_tags.focus')))->modelKeys();
+        $focusExperts = DB::table('taggables')->where('taggable_type', (new Expert)->getMorphClass())
+            ->whereIn('tag_value_id', TagValue::whereIn('tag_category_id', $focusCategories)->where('name', 'true')->select('id'))
+            ->select('taggable_id');
+        $all = $this->spokenTurns->counts($done);
+        $focus = $this->spokenTurns->counts($done, $focusExperts);
+        $names = ['focus' => $categories['focus']->values->pluck('name', 'id'), 'duo' => $categories['duo']->values->pluck('name', 'id')];
+        $groups = [];
+
+        foreach ($runs->whereIn('id', $done->modelKeys()) as $run) {
+            $share = 100 * ($focus[$run['id']] ?? 0) / max(1, $all[$run['id']] ?? 0);
+
+            foreach ($names as $who => $profiles) {
+                preg_match_all('/([SGE])([+−-])/u', (string) ($profiles[$run[$who]] ?? ''), $signs, PREG_SET_ORDER);
+
+                foreach ($signs as [, $attribute, $sign]) {
+                    $groups[$run['pipeline']][$who][$attribute][$sign === '+' ? 'plus' : 'minus'][] = $share;
+                }
+            }
+        }
+
+        $mean = fn (?array $values) => $values === null ? null : array_sum($values) / count($values);
+
+        return array_map(fn (array $byWho) => array_map(fn (array $byAttribute) => array_map(function (array $levels) use ($mean) {
+            $plus = $mean($levels['plus'] ?? null);
+            $minus = $mean($levels['minus'] ?? null);
+
+            return ['plus' => $plus, 'minus' => $minus, 'diff' => $plus === null || $minus === null ? null : $plus - $minus];
+        }, $byAttribute), $byWho), $groups);
+    }
+
     private function categories(): array
     {
         $all = TagCategory::ofScope(TagScope::Project)

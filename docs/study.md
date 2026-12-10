@@ -38,6 +38,11 @@ its pages off.
 The progress page reads the project tag categories named in `config/study.php`
 (`focus profile`, `duo profile`, `scenario`, `wave`), which the planner sets.
 
+**Share table.** `/study` also shows, per pipeline, the mean speaking share of the
+focus persona (persona tag `focus` = `true`, counted with `SpokenTurns`) over finished
+runs, split by the + and − level of S, G and E in the focus and the duo profile, and
+the difference plus minus minus. It is descriptive only; the tests run on the export.
+
 **Planning.** A manifest (JSON, `schema: 1`) holds model, pipelines, attribute
 templates, name pools and all scenarios, but no waves. `Planner::plan()` is a
 pure function (no DB, no global RNG; pinned by `PlannerGoldenTest`): run key
