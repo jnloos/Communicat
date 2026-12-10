@@ -3,6 +3,7 @@
 namespace App\Services\Study\Control;
 
 use App\Discussion\Metrics\SpokenTurns;
+use App\Jobs\RunStudyProject;
 use App\Models\Project;
 use App\Models\StudyEvent;
 use Illuminate\Support\Collection;
@@ -19,7 +20,6 @@ final class ContinueRuns
         private readonly SpokenTurns $spokenTurns,
         private readonly GiveUp $giveUp,
         private readonly QueuedRuns $queuedRuns,
-        private readonly RunQueue $runQueue,
     ) {}
 
     /**
@@ -45,8 +45,10 @@ final class ContinueRuns
                 $outcomes[$project->id] = ContinueReport::CONTINUED;
                 $this->unmarkAndRecord($project, $done);
 
-                if (! $this->runQueue->queue($project->id, $pending)) {
+                if (isset($pending[$project->id])) {
                     $already[] = $project->id;
+                } else {
+                    RunStudyProject::dispatch($project->id);
                 }
             }
         }

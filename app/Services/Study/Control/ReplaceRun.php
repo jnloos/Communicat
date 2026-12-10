@@ -2,6 +2,7 @@
 
 namespace App\Services\Study\Control;
 
+use App\Jobs\RunStudyProject;
 use App\Models\Project;
 use App\Models\StudyEvent;
 use App\Models\StudyWave;
@@ -33,8 +34,6 @@ final class ReplaceRun
         private readonly GiveUp $giveUp,
         private readonly WaveWriter $writer,
         private readonly Catalog $catalog,
-        private readonly QueuedRuns $queuedRuns,
-        private readonly RunQueue $runQueue,
     ) {}
 
     /**
@@ -79,7 +78,7 @@ final class ReplaceRun
             'message' => "Run {$project->id} ({$plan->key}) replaced by project {$new->id}, key {$replacement->key}.",
             'project_id' => $project->id,
         ]);
-        $this->runQueue->queue($new->id, $this->queuedRuns->ids());
+        RunStudyProject::dispatch($new->id);
 
         return new Replacement($new, $replacement->key, $attempt);
     }

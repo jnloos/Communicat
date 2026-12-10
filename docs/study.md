@@ -125,7 +125,7 @@ never queued by `study:queue`. Two commands bring it back, both only for given-u
 
 - `study:continue ids… | --group=ID` is the normal way, after the cause is fixed. It
   removes the tag, writes a `run_continued` event (info, with `project_id`) and queues the
-  run through the same `Control/RunQueue` as `study:queue`; the run goes on from its last
+  run unless it already has a job row (`QueuedRuns`), like `study:queue`; the run goes on from its last
   spoken turn to its `turn_budget` (finished runs and runs not given up are skipped).
   It queues a fresh job, so the run gets a fresh budget of 30 attempts. Same run, same
   project, no deviation in the data.

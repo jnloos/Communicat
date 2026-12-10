@@ -3,6 +3,7 @@
 namespace App\Services\Study\Control;
 
 use App\Discussion\Metrics\SpokenTurns;
+use App\Jobs\RunStudyProject;
 use App\Models\Project;
 use Illuminate\Support\Collection;
 use Random\Engine\Xoshiro256StarStar;
@@ -21,7 +22,6 @@ final class QueueRuns
         private readonly SpokenTurns $spokenTurns,
         private readonly GiveUp $giveUp,
         private readonly QueuedRuns $queuedRuns,
-        private readonly RunQueue $runQueue,
     ) {}
 
     /**
@@ -33,8 +33,16 @@ final class QueueRuns
         $unbudgeted = $projects->whereNotIn('id', $superseded->pluck('id')->all())->whereNull('turn_budget');
         $open = $this->open($projects);
 
+        // A parked run waits as a delayed row. A second chain from a race (two study:queue at once) is harmless:
+        // the per-run lock runs one turn at a time, and every turn claims its index in the unique job_logs(project_id, turn_index).
         $pending = $this->queuedRuns->ids();
-        $queued = count(array_filter($this->ordered($open, $seed), fn (Project $project) => $this->runQueue->queue($project->id, $pending)));
+        $toQueue = array_filter($this->ordered($open, $seed), fn (Project $project) => ! isset($pending[$project->id]));
+
+        foreach ($toQueue as $project) {
+            RunStudyProject::dispatch($project->id);
+        }
+
+        $queued = count($toQueue);
 
         return new QueueReport(
             queued: $queued,
