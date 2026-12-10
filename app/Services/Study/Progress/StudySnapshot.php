@@ -3,12 +3,13 @@
 namespace App\Services\Study\Progress;
 
 use App\Models\StudyEvent;
+use App\Services\Study\Backup\StudyBackup;
 use App\Services\Study\Control\PauseFlag;
 use App\Services\Study\Control\PauseState;
+use App\Services\Study\Verify\IntegrityCheck;
 use App\Services\Study\Watch\WorkerHeartbeat;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
-use App\Services\Study\Backup\StudyBackup;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -51,7 +52,7 @@ final readonly class StudySnapshot
             // information_schema is costly and only refreshed by MySQL now and then anyway.
             Cache::remember('study.db_bytes', 300, fn () => app(HostSize::class)->dbBytes()),
             Cache::get('study.backup.last') ?? StudyBackup::newestOnDisk(),
-            Cache::get('study.verify.last'),
+            Cache::get(IntegrityCheck::LAST_KEY),
         );
     }
 

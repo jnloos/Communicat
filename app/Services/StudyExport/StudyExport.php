@@ -2,13 +2,13 @@
 
 namespace App\Services\StudyExport;
 
-use App\Console\Commands\Study\VerifyStudy;
 use App\Discussion\Metrics\SpeakingShares;
 use App\Models\PersonaAttribute;
 use App\Models\Project;
 use App\Models\TagCategory;
 use App\Models\TagScope;
 use App\Models\User;
+use App\Services\Study\Verify\IntegrityCheck;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -52,7 +52,7 @@ final class StudyExport
      */
     public static function integrityWarning(): ?string
     {
-        $last = Cache::get(VerifyStudy::CACHE_KEY);
+        $last = Cache::get(IntegrityCheck::LAST_KEY);
 
         if (($last['ok'] ?? true) === true) {
             return null;

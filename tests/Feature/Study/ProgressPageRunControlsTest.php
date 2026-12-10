@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Study;
 
-use App\Console\Commands\Study\VerifyStudy;
 use App\Jobs\RunStudyProject;
 use App\Livewire\Study\ProgressPage;
 use App\Models\Project;
@@ -15,6 +14,7 @@ use App\Services\Study\Control\PauseSource;
 use App\Services\Study\Control\ScenarioFeed;
 use App\Services\Study\Planning\Planner;
 use App\Services\Study\Planning\WaveWriter;
+use App\Services\Study\Verify\IntegrityCheck;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -188,7 +188,7 @@ class ProgressPageRunControlsTest extends TestCase
     public function test_a_hard_integrity_violation_warns_in_the_confirmation_but_does_not_block(): void
     {
         $this->makeRun('S01');
-        Cache::forever(VerifyStudy::CACHE_KEY, ['at' => now()->timestamp, 'ok' => false, 'warnings' => [],
+        Cache::forever(IntegrityCheck::LAST_KEY, ['at' => now()->timestamp, 'ok' => false, 'warnings' => [],
             'violations' => [['rule' => 'provenance', 'message' => 'Mixed commits.', 'runs' => [1]]]]);
 
         $page = Livewire::test(ProgressPage::class)->set('waveToStart', 1)->call('askToStartWave');
@@ -201,7 +201,7 @@ class ProgressPageRunControlsTest extends TestCase
     public function test_a_clean_integrity_result_adds_no_warning(): void
     {
         $this->makeRun('S01');
-        Cache::forever(VerifyStudy::CACHE_KEY, ['at' => now()->timestamp, 'ok' => true, 'violations' => [], 'warnings' => []]);
+        Cache::forever(IntegrityCheck::LAST_KEY, ['at' => now()->timestamp, 'ok' => true, 'violations' => [], 'warnings' => []]);
 
         $page = Livewire::test(ProgressPage::class)->set('waveToStart', 1)->call('askToStartWave');
 

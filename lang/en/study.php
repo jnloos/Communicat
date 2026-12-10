@@ -84,10 +84,6 @@ return [
         'legend_label' => 'Cell colour legend',
         'legend' => ['done' => 'Finished', 'started' => 'Running', 'open' => 'Open', 'given_up' => 'Given up'],
         'levels' => ['crit' => 'Critical', 'warn' => 'Warning', 'ok' => 'OK', 'info' => 'Info'],
-        'pause_label' => 'Pause study',
-        'pause_message' => 'Pauses all waves: running turns finish, no worker takes the next one (:runs runs, :turns turns left).',
-        'resume_label' => 'Resume study',
-        'resume_message' => 'Resumes all waves (:runs runs, :turns turns left).',
         'paused_heading' => 'Study paused',
         'paused' => 'Paused since :since · reason: :reason',
         'worker_signal' => 'Worker signal :ago',
@@ -204,6 +200,16 @@ return [
     ],
     'control' => [
         'heading' => 'Control',
+        'pause' => [
+            'label' => 'Pause study',
+            'button' => 'Pause',
+            'message' => 'Pauses all waves: running turns finish, no worker takes the next one (:runs runs, :turns turns left).',
+        ],
+        'resume' => [
+            'label' => 'Resume study',
+            'button' => 'Resume',
+            'message' => 'Resumes all waves (:runs runs, :turns turns left).',
+        ],
         'feed_none' => 'No feed active.',
         'feed_active' => 'Feed on wave :wave, scenario :scenario, order seed :seed, started :started.',
         'feed_wave_gone' => '?',

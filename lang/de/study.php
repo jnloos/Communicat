@@ -84,10 +84,6 @@ return [
         'legend_label' => 'Legende der Zellfarben',
         'legend' => ['done' => 'Fertig', 'started' => 'Läuft', 'open' => 'Offen', 'given_up' => 'Aufgegeben'],
         'levels' => ['crit' => 'Kritisch', 'warn' => 'Warnung', 'ok' => 'OK', 'info' => 'Info'],
-        'pause_label' => 'Studie pausieren',
-        'pause_message' => 'Pausiert alle Wellen: laufende Turns werden fertig, kein Worker nimmt den nächsten. (:runs Läufe, :turns Turns offen)',
-        'resume_label' => 'Studie fortsetzen',
-        'resume_message' => 'Setzt alle Wellen fort (:runs Läufe, :turns Turns offen).',
         'paused_heading' => 'Studie pausiert',
         'paused' => 'Pausiert seit :since · Grund: :reason',
         'worker_signal' => 'Worker-Signal :ago',
@@ -204,6 +200,16 @@ return [
     ],
     'control' => [
         'heading' => 'Steuerung',
+        'pause' => [
+            'label' => 'Studie pausieren',
+            'button' => 'Pausieren',
+            'message' => 'Pausiert alle Wellen: laufende Turns werden fertig, kein Worker nimmt den nächsten. (:runs Läufe, :turns Turns offen)',
+        ],
+        'resume' => [
+            'label' => 'Studie fortsetzen',
+            'button' => 'Fortsetzen',
+            'message' => 'Setzt alle Wellen fort (:runs Läufe, :turns Turns offen).',
+        ],
         'feed_none' => 'Kein Feed aktiv.',
         'feed_active' => 'Feed auf Welle :wave, Szenario :scenario, Order-Seed :seed, gestartet :started.',
         'feed_wave_gone' => '?',

@@ -29,10 +29,6 @@
         </x-slot:actions>
     </x-page-header>
 
-    @if ($controlError !== null)
-        <flux:callout class="mt-6" variant="danger" icon="exclamation-triangle" data-control-error :text="$controlError" />
-    @endif
-
     @if ($notice !== null)
         <flux:callout class="mt-6" icon="information-circle" data-notice :variant="$noticeVariant" :text="$notice" />
     @endif

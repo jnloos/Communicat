@@ -32,7 +32,6 @@ use RuntimeException;
  */
 class VerifyStudy extends Command
 {
-    public const CACHE_KEY = 'study.verify.last';
 
     public const KNOWN_KEY = 'study.verify.known';
 
@@ -48,7 +47,7 @@ class VerifyStudy extends Command
         $evidence = $check->evidence();
         $knownKey = self::KNOWN_KEY.':'.$check->study();
 
-        Cache::forever(self::CACHE_KEY, $result);
+        Cache::forever(IntegrityCheck::LAST_KEY, $result);
 
         // A key that passes again is forgotten.
         $known = array_intersect_key(Cache::get($knownKey, []), $evidence);

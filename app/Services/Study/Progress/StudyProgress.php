@@ -90,7 +90,6 @@ class StudyProgress
             'hoursLeft' => $turnsLastHour > 0 ? $remaining / $turnsLastHour : null,
             'lastTurnAt' => $lastTurnAt,
             'remaining' => $remaining,
-            'replaced' => $replaced->count(),
             // Parked runs wait by design: a standstill needs at least one open run that is not parked.
             'stale' => $silent && ! $this->allParked($runs->where('state', '!=', 'given_up')->where('remaining', '>', 0)->pluck('id')),
             'current' => $this->current($runs->where('state', 'started')),

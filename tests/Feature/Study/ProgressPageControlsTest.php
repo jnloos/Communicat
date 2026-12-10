@@ -109,7 +109,7 @@ class ProgressPageControlsTest extends TestCase
         config(['study.pause_file' => $path]);
 
         Livewire::test(ProgressPage::class)->call('askToPause')->call('executeConfirmed')
-            ->assertOk()->assertSet('controlError', "Could not write the pause file {$path}.")->assertSee('data-control-error', false);
+            ->assertOk()->assertSet('notice', "Could not write the pause file {$path}.")->assertSet('noticeVariant', 'danger')->assertSee('data-notice', false);
     }
 
     public function test_a_pause_file_that_cannot_be_removed_shows_the_message_instead_of_a_500(): void
@@ -121,7 +121,7 @@ class ProgressPageControlsTest extends TestCase
         chmod($directory, 0500);
 
         Livewire::test(ProgressPage::class)->call('askToResume')->call('executeConfirmed')
-            ->assertOk()->assertSet('controlError', "Could not remove the pause file {$directory}/pause.json.");
+            ->assertOk()->assertSet('notice', "Could not remove the pause file {$directory}/pause.json.");
 
         $this->assertTrue(app(PauseFlag::class)->active());
     }

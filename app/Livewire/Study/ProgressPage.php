@@ -2,7 +2,6 @@
 
 namespace App\Livewire\Study;
 
-use App\Console\Commands\Study\VerifyStudy;
 use App\Livewire\Concerns\NeedsConfirmation;
 use App\Models\Project;
 use App\Models\StudyEvent;
@@ -17,8 +16,8 @@ use App\Services\Study\Control\PauseSource;
 use App\Services\Study\Control\ReplaceRun;
 use App\Services\Study\Control\ScenarioFeed;
 use App\Services\Study\Control\StartFeed;
-use App\Services\Study\Progress\StudyProgress;
 use App\Services\Study\Progress\StudySnapshot;
+use App\Services\Study\Verify\IntegrityCheck;
 use App\Services\Study\Watch\AlertLevel;
 use Closure;
 use Illuminate\Support\Facades\Cache;
@@ -45,9 +44,6 @@ class ProgressPage extends Component
     /** A `wave` tag value id; null shows every wave. */
     #[Url]
     public ?int $wave = null;
-
-    /** Why the last pause or resume did not happen: the pause file could not be written or removed. */
-    public ?string $controlError = null;
 
     /** The wave NUMBER picked for "Start wave". */
     public ?int $waveToStart = null;
@@ -79,35 +75,31 @@ class ProgressPage extends Component
 
     public function askToPause(): void
     {
-        $this->askToConfirm('pause', 'pauseStudy');
+        $this->askControl('pause', 'pauseStudy', $this->pauseMessage('pause'), 'danger');
     }
 
     public function askToResume(): void
     {
-        $this->askToConfirm('resume', 'resumeStudy');
+        $this->askControl('resume', 'resumeStudy', $this->pauseMessage('resume'), 'primary');
     }
 
-    /** Confirmed actions: executeConfirmed() skips Livewire's attributes and injection, so each authorizes itself. */
+    /** Confirmed actions: boot() authorizes every request, executeConfirmed() included. */
     public function pauseStudy(): void
     {
-        Gate::authorize('admin');
-
-        $this->controlError = null;
+        $this->notice = null;
 
         try {
             if (app(PauseFlag::class)->pause('manual', 'manual', PauseSource::Manual)) {
                 $this->recordManual('manual_paused');
             }
         } catch (RuntimeException $e) {
-            $this->controlError = $e->getMessage();
+            $this->danger($e->getMessage());
         }
     }
 
     public function resumeStudy(): void
     {
-        Gate::authorize('admin');
-
-        $this->controlError = null;
+        $this->notice = null;
 
         try {
             if (app(PauseFlag::class)->active()) {
@@ -115,7 +107,7 @@ class ProgressPage extends Component
                 $this->recordManual('manual_resumed');
             }
         } catch (RuntimeException $e) {
-            $this->controlError = $e->getMessage();
+            $this->danger($e->getMessage());
         }
     }
 
@@ -161,8 +153,6 @@ class ProgressPage extends Component
     /** study:queue --wave=N --by-scenario */
     public function startWave(int $number): void
     {
-        Gate::authorize('admin');
-
         $this->exclusive(self::FEED_LOCK, function () use ($number) {
             $wave = StudyWave::resolve((string) $number);
 
@@ -194,8 +184,6 @@ class ProgressPage extends Component
     /** study:feed --stop */
     public function stopFeed(): void
     {
-        Gate::authorize('admin');
-
         $this->exclusive(self::FEED_LOCK, function () {
             $feed = app(ScenarioFeed::class);
 
@@ -208,7 +196,7 @@ class ProgressPage extends Component
             try {
                 $feed->stop();
             } catch (RuntimeException $e) {
-                $this->controlError = $e->getMessage();
+                $this->danger($e->getMessage());
 
                 return;
             }
@@ -221,8 +209,6 @@ class ProgressPage extends Component
     /** study:continue ID */
     public function continueRun(int $id): void
     {
-        Gate::authorize('admin');
-
         $this->exclusive(self::RUNS_LOCK, function () use ($id) {
             $projects = Project::whereKey($id)->get();
 
@@ -247,8 +233,6 @@ class ProgressPage extends Component
     /** study:continue for every given-up run that is not finished */
     public function continueAll(): void
     {
-        Gate::authorize('admin');
-
         $this->exclusive(self::RUNS_LOCK, function () {
             $projects = Project::whereKey(app(ContinueRuns::class)->givenUp()->pluck('id')->all())->get();
 
@@ -272,8 +256,6 @@ class ProgressPage extends Component
     /** study:replace ID */
     public function replaceRun(int $id): void
     {
-        Gate::authorize('admin');
-
         $this->exclusive(self::RUNS_LOCK, function () use ($id) {
             $project = Project::find($id);
 
@@ -311,16 +293,12 @@ class ProgressPage extends Component
             ->title(__('study.progress.heading'));
     }
 
-    private function askToConfirm(string $action, string $method): void
+    private function pauseMessage(string $action): string
     {
-        $progress = app(StudyProgress::class)->read();
-        $totals = $progress['totals'] ?? ['total' => 0, 'done' => 0];
+        $snapshot = StudySnapshot::read();
+        $totals = $snapshot->progress['totals'] ?? ['total' => 0, 'done' => 0];
 
-        $this->confirmTitle = __("study.progress.{$action}_label");
-        $this->confirmLabel = __("study.progress.{$action}");
-        $this->confirmVariant = $action === 'resume' ? 'primary' : 'danger';
-        $this->confirmMessage = __("study.progress.{$action}_message", ['runs' => $totals['total'] - $totals['done'], 'turns' => $progress['remaining'] ?? 0]);
-        $this->needsConfirmation($method);
+        return __("study.control.{$action}.message", ['runs' => $totals['total'] - $totals['done'], 'turns' => $snapshot->remaining()]);
     }
 
     /** Confirm modal of a control action; `$param` is the run id or wave number the action gets. */
@@ -338,7 +316,6 @@ class ProgressPage extends Component
     private function exclusive(string $key, Closure $action): void
     {
         $this->notice = null;
-        $this->controlError = null;
         $lock = Cache::lock("study-ui:{$key}", self::LOCK_SECONDS);
 
         if (! $lock->get()) {
@@ -381,6 +358,13 @@ class ProgressPage extends Component
         }
     }
 
+    /** A control action failed outright: the pause or feed file could not be written or removed. */
+    private function danger(string $message): void
+    {
+        $this->notice = $message;
+        $this->noticeVariant = 'danger';
+    }
+
     private function refused(ControlRefused $e): void
     {
         $this->notice = __("study.control.refused.{$e->reason}", $e->params);
@@ -390,7 +374,7 @@ class ProgressPage extends Component
     /** Rule keys of the hard violations the last study:verify found, if any: shown, never blocking. @return list<string> */
     private function violatedRules(): array
     {
-        $verify = Cache::get(VerifyStudy::CACHE_KEY);
+        $verify = Cache::get(IntegrityCheck::LAST_KEY);
 
         return ($verify['ok'] ?? true) === false ? array_values(array_unique(array_column($verify['violations'] ?? [], 'rule'))) : [];
     }

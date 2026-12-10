@@ -46,6 +46,9 @@ use Illuminate\Support\Facades\DB;
  */
 final class IntegrityCheck
 {
+    /** The last result of study:verify, read by the dashboard, the status text and the export. */
+    public const LAST_KEY = 'study.verify.last';
+
     public const PLAN_KEY = 'study.verify.plan';
 
     public const SCAN_KEY = 'study.verify.scan';

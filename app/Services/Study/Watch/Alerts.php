@@ -12,7 +12,6 @@ use App\Services\Study\Progress\StatusText;
 use App\Services\Study\Progress\StudySnapshot;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Str;
 
 /** The texts of the alerts, in one place: the watcher and the halt listener must say the same. */
 class Alerts
@@ -84,11 +83,11 @@ class Alerts
         return new Alert('integrity_warning', AlertLevel::Warn, __('study.watch.integrity_warning.title', ['count' => count($findings)]), $this->findings($findings));
     }
 
-    /** One line per finding, kept under Discord's 2000 characters. */
+    /** One line per finding; DiscordClient cuts the message to Discord's limit, the mail keeps all. */
     private function findings(array $findings): string
     {
-        return Str::limit(collect($findings)->map(fn (array $finding) => "{$finding['rule']}: {$finding['message']}"
-            .($finding['runs'] === [] ? '' : ' (runs '.implode(', ', $finding['runs']).')'))->implode("\n"), 1500, '…');
+        return collect($findings)->map(fn (array $finding) => "{$finding['rule']}: {$finding['message']}"
+            .($finding['runs'] === [] ? '' : ' (runs '.implode(', ', $finding['runs']).')'))->implode("\n");
     }
 
     public function runParked(Project $project, RunHealth $health, int $seconds): Alert

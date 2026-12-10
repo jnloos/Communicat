@@ -122,7 +122,6 @@ class ProgressPageTest extends TestCase
 
         $report = Livewire::test(ProgressPage::class)->viewData('report');
 
-        $this->assertSame(1, $report['replaced']);
         $this->assertSame(['total' => 3, 'done' => 0, 'started' => 0, 'open' => 2, 'given_up' => 1], $report['totals']);
         $this->assertSame(['total' => 1, 'done' => 0, 'started' => 0, 'open' => 1, 'given_up' => 0], $report['grids']['ScorePipeline'][$focus->id][$duo->id]);
     }
