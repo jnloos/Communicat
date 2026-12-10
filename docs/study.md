@@ -220,7 +220,9 @@ itself. Workers and web app must share the host and be able to write
 (children included). The turn timeout needs `ext-pcntl`. Order the tests pin:
 timeout 360 < lock 420 < `retry_after` 480. `study:queue` reads the queue table
 (`Control\QueuedRuns`) and queues every open run without a job row; a second chain of one run
-(two `study:queue` at once) ends itself at the unique `job_logs(project_id, turn_index)` index.
+(two `study:queue` at once) is harmless: the `study-run:{id}` lock runs one turn at a time and
+ends the chain that finds it taken, and each turn claims its index in the unique
+`job_logs(project_id, turn_index)` before the model is called.
 Never `cache:clear`, it drops the `study-run:{id}` locks of running turns. On SQLite the connection uses
 `transaction_mode` IMMEDIATE (PHP >= 8.4), so a worker that finds the database locked
 while reserving a job waits instead of failing it; should one still fail that way,

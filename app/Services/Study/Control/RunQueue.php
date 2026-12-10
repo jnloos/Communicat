@@ -13,8 +13,9 @@ use App\Jobs\RunStudyProject;
 final class RunQueue
 {
     /**
-     * A second chain from a race (two study:queue at once) ends itself: its turn loses the
-     * unique job_logs(project_id, turn_index) index (TurnRunner::TURN_TAKEN), at the cost of one turn.
+     * A second chain from a race (two study:queue at once) is harmless: the per-run lock runs one
+     * turn at a time and ends the chain that finds it taken, and every turn claims its index in the
+     * unique job_logs(project_id, turn_index) before the model is called (TurnRunner::TURN_TAKEN).
      *
      * @param  array<int, true>  $pending  runs with a job row, from QueuedRuns::ids()
      * @return bool false when the run's chain is already queued or running
