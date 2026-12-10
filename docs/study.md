@@ -136,7 +136,7 @@ queued runs interleave round-robin. To finish one scenario after the other, run 
 `study:queue --wave=N --by-scenario --order-seed=…` (`N` is the wave's number within the newest study,
 not its id; without `--wave`, or together with project ids or `--group`, the command fails). That queues only the open runs (unfinished, not
 superseded) of the lowest scenario of the wave and writes the feed state to
-`storage/app/study/feed.json` (`config('study.feed_file')`, a file like the pause flag).
+`storage/app/study/feed.json` (`config('study.feed_file')`, a file, so `cache:clear` does not end a feed).
 `study:feed` (scheduled every minute while the module is on) advances it: the current
 scenario is done when none of its runs has a job row that is available now or reserved.
 Before that it queues again any open run of the current or an earlier scenario that has no job row at all (its chain ended; event `feed_requeued`, warn) and waits a tick. Then it queues the next scenario with open runs (same order seed), writes a `feed_scenario`
@@ -197,14 +197,13 @@ queued", or why nothing happened. Start, stop (`manual` events) are recorded in 
 replace write their usual `run_continued` / `run_replaced` events. If the study is paused, the notice of start, continue and replace says the runs wait for `study:resume`. The control data (startable waves, given-up runs) is
 cached 30 s (`study.ui.control`) so the 30 s poll stays cheap; every control action drops it.
 
-**Pause.** `storage/app/study/pause.json` (`config('study.pause_file')`) pauses the
-whole study; a file because `cache:clear`/`optimize:clear` must not lift it. A
-`Queue::looping` hook keeps workers on the `study` connection from taking a job
-while it exists. `study:pause "reason"` sets it, `study:resume` prints and removes
-it and resets the breaker's streak (use case `CircuitBreaker::resume()`, also behind
-the dashboard button; `PauseFlag` only handles the file). Both commands and the
-dashboard fail with the file's path when the pause file cannot be written or removed
-(the dashboard shows it in a callout). The circuit breaker sets it with source
+**Pause.** Laravel's queue pause on the study queue (`queue:pause study:study`, `Queue::pause`)
+pauses the whole study: no worker takes a job from it. Why and since when sit beside it in the
+cache (`PauseFlag`). Both are cache entries, so `cache:clear` and `optimize:clear` lift a pause:
+never clear the cache while the study runs. `study:pause "reason"` sets it, `study:resume` prints
+and lifts it and resets the breaker's streak (use case `CircuitBreaker::resume()`, also behind
+the dashboard button). A bare `queue:pause study:study` also counts as a pause, without a reason.
+The circuit breaker sets it with source
 `breaker` on any `AbortsRun` (model drift, Jev rejected), on an error text matching
 `study.breaker.fatal_patterns` (HTTP 401/402/403, exhausted credit, `insufficient_quota`: core's `ErrorText` appends the provider's error code
 to the SDK's body-less 429 message), or after 8
@@ -391,9 +390,10 @@ elsewhere too, for example a cron job running `rclone copy storage/app/study/bac
 
 ## Switch off
 
-`STUDY_MODULE=false` in `.env`, then `php artisan optimize:clear`. Pages, sidebar
+`STUDY_MODULE=false` in `.env`, then `php artisan config:clear` and `php artisan route:clear`
+(not `optimize:clear`: it clears the cache and with it a pause). Pages, sidebar
 link and the `study:watch` schedule (and with it the alerts) are
-gone; the `study:*` commands stay available. The `study` queue connection, the pause
-hook, the worker heartbeat and the tables stay, so jobs already queued do not break.
+gone; the `study:*` commands stay available. The `study` queue connection, a queue pause,
+the worker heartbeat and the tables stay, so jobs already queued do not break.
 
 The study data itself (projects, tags, job logs) is ordinary app data.

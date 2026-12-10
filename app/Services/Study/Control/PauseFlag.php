@@ -2,74 +2,61 @@
 
 namespace App\Services\Study\Control;
 
+use App\Jobs\RunStudyProject;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\File;
-use RuntimeException;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Queue;
 
 /**
- * Whether the whole study is paused: a file, storage/app/study/pause.json by default.
- * A file and not the cache, because a deploy's cache:clear or optimize:clear would
- * otherwise lift a pause silently. Workers and web app share one host, so all see it.
+ * Whether the whole study is paused: Laravel's queue pause on the study queue (queue:pause study:study),
+ * which keeps every worker from taking a job, plus why and since when in the cache.
+ * Both live in the cache: cache:clear and optimize:clear lift a pause (docs/study.md: never clear the cache during the study).
  */
 class PauseFlag
 {
-    /** One stat per call, no database: the worker loop asks this every few seconds. */
+    private const STATE_KEY = 'study.pause.state';
+
+    /** Ten years, as good as forever: Cache::add is atomic only with a TTL. */
+    private const KEEP_SECONDS = 315_360_000;
+
     public function active(): bool
     {
-        return is_file($this->path());
+        return Queue::isPaused(RunStudyProject::CONNECTION, RunStudyProject::CONNECTION);
     }
 
     public function state(): ?PauseState
     {
-        $path = $this->path();
-        $json = @file_get_contents($path);
-
-        if ($json === false) {
-            return $this->active() ? PauseState::unreadable(CarbonImmutable::now()) : null;
+        if (! $this->active()) {
+            return null;
         }
 
-        return PauseState::fromJson($json, CarbonImmutable::createFromTimestamp((int) @filemtime($path)));
+        $json = Cache::get(self::STATE_KEY);
+
+        return is_string($json) ? PauseState::fromJson($json, CarbonImmutable::now()) : PauseState::unreadable(CarbonImmutable::now());
     }
 
-    /**
-     * True only when this call set the pause. Mode `x` creates the file atomically, so of
-     * six workers tripping at once exactly one gets true, and the first reason stays.
-     *
-     * @throws RuntimeException when the file cannot be created: the study would run on unpaused
-     */
+    /** True only when this call set the pause: the atomic add lets exactly one of several workers tripping at once win, and the first reason stays. */
     public function pause(string $reason, string $signal, PauseSource $source): bool
     {
-        File::ensureDirectoryExists(dirname($this->path()));
-        $handle = @fopen($this->path(), 'x');
+        $json = (new PauseState($reason, $signal, $source, CarbonImmutable::now()))->toJson();
 
-        if ($handle === false && $this->active()) {
-            return false;
+        if (! Cache::add(self::STATE_KEY, $json, self::KEEP_SECONDS)) {
+            if ($this->active()) {
+                return false;
+            }
+            // A reason left over from a pause someone lifted with queue:continue.
+            Cache::put(self::STATE_KEY, $json, self::KEEP_SECONDS);
         }
 
-        if ($handle === false) {
-            throw new RuntimeException("Could not write the pause file {$this->path()}.");
-        }
-
-        fwrite($handle, (new PauseState($reason, $signal, $source, CarbonImmutable::now()))->toJson());
-        fclose($handle);
+        Queue::pause(RunStudyProject::CONNECTION, RunStudyProject::CONNECTION);
 
         return true;
     }
 
-    /**
-     * Use CircuitBreaker::resume() to also reset the streak.
-     *
-     * @throws RuntimeException when the file stays: the study would stay paused while the caller reports it running
-     */
+    /** Use CircuitBreaker::resume() to also reset the streak. */
     public function resume(): void
     {
-        if (! @unlink($this->path()) && $this->active()) {
-            throw new RuntimeException("Could not remove the pause file {$this->path()}.");
-        }
-    }
-
-    private function path(): string
-    {
-        return config('study.pause_file');
+        Queue::resume(RunStudyProject::CONNECTION, RunStudyProject::CONNECTION);
+        Cache::forget(self::STATE_KEY);
     }
 }

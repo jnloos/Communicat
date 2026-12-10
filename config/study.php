@@ -132,10 +132,8 @@ return [
         ],
     ],
 
-    // Shared by all workers and the web app on the one host; survives cache:clear.
-    'pause_file' => storage_path('app/study/pause.json'),
 
-    // The scenario feed's state (study:queue --by-scenario, study:feed); a file for the same reason.
+    // The scenario feed's state (study:queue --by-scenario, study:feed); a file, so cache:clear does not end a feed.
     'feed_file' => storage_path('app/study/feed.json'),
 
     // The queue connection of RunStudyProject. retry_after stays above the per-run lock (and so

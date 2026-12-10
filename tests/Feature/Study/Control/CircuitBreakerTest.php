@@ -11,7 +11,6 @@ use App\Services\Study\Control\CircuitBreaker;
 use App\Services\Study\Control\PauseFlag;
 use App\Services\Study\Control\PauseSource;
 use Illuminate\Support\Facades\Event;
-use RuntimeException;
 use Tests\Feature\Study\UsesTemporaryPauseFile;
 use Tests\TestCase;
 
@@ -73,14 +72,6 @@ class CircuitBreakerTest extends TestCase
         $this->failTurns(7);
 
         $this->assertFalse($this->pause->active());
-    }
-
-    public function test_a_pause_that_cannot_be_written_is_not_swallowed(): void
-    {
-        config(['study.pause_file' => $this->unwritableDirectory().'/pause.json']);
-
-        $this->expectException(RuntimeException::class);
-        $this->breaker->aborted(1, new ModelDrifted('a', 'b'));
     }
 
     public function test_an_unexpected_exception_counts_towards_the_streak(): void

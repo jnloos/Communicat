@@ -14,7 +14,6 @@ use App\Services\Study\Watch\AnnounceHalt;
 use App\Services\Study\Watch\WorkerHeartbeat;
 use Illuminate\Queue\Events\Looping;
 use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Pail\Files;
@@ -60,13 +59,8 @@ class StudyServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        // Always, like the connection: workers outlive the switch. Registered before the pause hook below,
-        // because Worker asks `until(Looping)` and the first answer that is not null ends the round.
+        // Always, like the connection: workers outlive the switch.
         Event::listen(Looping::class, [WorkerHeartbeat::class, 'handle']);
-
-        // Always, like the connection: a paused study worker takes no job and retries none
-        // (Worker::daemon sleeps --sleep instead), so 3,000 queued turns do not spin.
-        Queue::looping(fn (Looping $event) => $event->connectionName === RunStudyProject::CONNECTION && $this->app->make(PauseFlag::class)->active() ? false : null);
 
         $this->silencePail();
 

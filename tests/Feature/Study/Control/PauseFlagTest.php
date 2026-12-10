@@ -4,14 +4,11 @@ namespace Tests\Feature\Study\Control;
 
 use App\Services\Study\Control\PauseFlag;
 use App\Services\Study\Control\PauseSource;
-use RuntimeException;
-use Tests\Feature\Study\UsesTemporaryPauseFile;
+use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 class PauseFlagTest extends TestCase
 {
-    use UsesTemporaryPauseFile;
-
     private PauseFlag $flag;
 
     protected function setUp(): void
@@ -21,7 +18,7 @@ class PauseFlagTest extends TestCase
         $this->flag = app(PauseFlag::class);
     }
 
-    public function test_the_study_is_not_paused_without_the_file(): void
+    public function test_the_study_is_not_paused_by_default(): void
     {
         $this->assertFalse($this->flag->active());
         $this->assertNull($this->flag->state());
@@ -49,55 +46,38 @@ class PauseFlagTest extends TestCase
         $this->assertSame('first', $this->flag->state()->reason);
     }
 
-    public function test_a_pause_that_cannot_be_written_throws_and_names_the_path(): void
-    {
-        $path = $this->unwritableDirectory().'/pause.json';
-        config(['study.pause_file' => $path]);
-
-        $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage($path);
-        $this->flag->pause('manual', 'manual', PauseSource::Manual);
-    }
-
-    public function test_a_pause_that_cannot_be_removed_throws_and_names_the_path(): void
-    {
-        $directory = $this->unwritableDirectory();
-        chmod($directory, 0700);
-        config(['study.pause_file' => $directory.'/pause.json']);
-        $this->flag->pause('manual', 'manual', PauseSource::Manual);
-        chmod($directory, 0500);
-
-        $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage($directory.'/pause.json');
-        $this->flag->resume();
-    }
-
-    public function test_resume_deletes_the_file(): void
+    public function test_resume_lifts_the_queue_pause_and_forgets_the_reason(): void
     {
         $this->flag->pause('manual', 'manual', PauseSource::Manual);
 
         $this->flag->resume();
 
         $this->assertFalse($this->flag->active());
-        $this->assertFileDoesNotExist(config('study.pause_file'));
+        $this->assertFalse(Queue::isPaused('study', 'study'));
+        $this->assertTrue($this->flag->pause('again', 'manual', PauseSource::Manual));
+        $this->assertSame('again', $this->flag->state()->reason);
     }
 
-    public function test_an_unreadable_file_counts_as_paused(): void
+    /** queue:pause study:study by hand pauses the study too, without a reason. */
+    public function test_a_queue_paused_by_hand_counts_as_paused(): void
     {
-        file_put_contents(config('study.pause_file'), 'not json');
+        Queue::pause('study', 'study');
 
         $this->assertTrue($this->flag->active());
         $this->assertSame('unreadable', $this->flag->state()->reason);
         $this->assertNull($this->flag->state()->source);
     }
 
-    /** A deploy runs optimize:clear; a pause in the cache would silently end there. */
-    public function test_clearing_the_cache_does_not_lift_the_pause(): void
+    /** queue:continue by hand leaves the reason behind; the next pause writes its own. */
+    public function test_a_reason_left_after_queue_continue_is_replaced_by_the_next_pause(): void
     {
-        $this->flag->pause('manual', 'manual', PauseSource::Manual);
+        $this->flag->pause('first', 'auth', PauseSource::Breaker);
+        Queue::resume('study', 'study');
 
-        $this->artisan('cache:clear')->assertSuccessful();
-
-        $this->assertTrue($this->flag->active());
+        $this->assertNull($this->flag->state());
+        $this->assertTrue($this->flag->pause('second', 'manual', PauseSource::Manual));
+        $this->assertSame('second', $this->flag->state()->reason);
     }
+
+
 }

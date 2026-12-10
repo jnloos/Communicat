@@ -11,7 +11,6 @@ use App\Services\Study\Control\GiveUp;
 use App\Services\Study\Control\PauseFlag;
 use App\Services\Study\Control\PauseSource;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
@@ -153,7 +152,6 @@ class QueueStudyRunsTest extends TestCase
     private function queuedOrder(array $ids, int $seed): array
     {
         Queue::fake();
-        Cache::flush(); // the unique locks of the previous call
         $this->artisan('study:queue', ['projects' => $ids, '--order-seed' => $seed])->assertSuccessful();
 
         return Queue::pushed(RunStudyProject::class)->map(fn (RunStudyProject $job) => $job->projectId)->values()->all();

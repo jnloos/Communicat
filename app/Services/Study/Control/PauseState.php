@@ -4,7 +4,7 @@ namespace App\Services\Study\Control;
 
 use Carbon\CarbonImmutable;
 
-/** Why and since when the study is paused, as pause.json holds it. */
+/** Why and since when the study is paused, as PauseFlag keeps it in the cache. */
 final readonly class PauseState
 {
     public function __construct(

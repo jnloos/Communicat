@@ -11,8 +11,8 @@ use RuntimeException;
  * Thesis study, see docs/study.md.
  *
  * Whether the study is fed scenario by scenario, and which scenario is queued now: a file,
- * storage/app/study/feed.json by default, for the same reason as the pause flag (cache:clear
- * must not end a feed). No lock: start, advance and stop racing is not guarded (hand commands and
+ * storage/app/study/feed.json by default, so that cache:clear
+ * does not end a feed. No lock: start, advance and stop racing is not guarded (hand commands and
  * a one-minute tick; the last write wins). study:queue --by-scenario starts it, study:feed advances it.
  */
 class ScenarioFeed

@@ -10,8 +10,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * Pins the Laravel behaviour the pause relies on (spec risk 8): a Looping listener that
- * returns false makes Worker::daemon sleep instead of reserving a job. `--once` never
+ * Pins the Laravel behaviour the pause relies on: a queue paused with Queue::pause (PauseFlag)
+ * makes Worker::daemon take no job from it. `--once` never
  * fires Looping, so these tests run the daemon with --stop-when-empty: it stops after
  * the first round that took no job.
  */
