@@ -9,7 +9,7 @@ return [
     // Off by default: a release can ship the folder and keep the page and the command away.
     'enabled' => (bool) env('STUDY_MODULE', false),
 
-    // Smoke run with canned answers instead of the model, SQLite only (App\Services\Study\Smoke\FakeLlm).
+    // Smoke run with canned answers instead of the model (App\Services\Study\Smoke\FakeLlm).
     'fake_llm' => (bool) env('STUDY_FAKE_LLM', false),
 
     // The project tag categories the planner sets on every study cell (names as in Settings → Tags).

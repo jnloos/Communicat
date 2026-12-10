@@ -13,7 +13,6 @@ use App\Services\Study\Smoke\FakeLlm;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use PHPUnit\Framework\Attributes\DataProvider;
-use RuntimeException;
 use Tests\TestCase;
 
 class FakeLlmTest extends TestCase
@@ -41,20 +40,5 @@ class FakeLlmTest extends TestCase
         }
 
         $this->assertSame(array_fill(0, 5, JobStatus::Success), JobLog::where('project_id', $project->id)->orderBy('id')->pluck('status')->all());
-    }
-
-    public function test_it_refuses_any_database_but_sqlite(): void
-    {
-        $default = config('database.default');
-        config(['database.default' => 'mysql']);
-
-        try {
-            FakeLlm::arm();
-            $this->fail('FakeLlm armed on MySQL.');
-        } catch (RuntimeException) {
-            $this->addToAssertionCount(1);
-        } finally {
-            config(['database.default' => $default]); // RefreshDatabase rolls back on the default connection
-        }
     }
 }

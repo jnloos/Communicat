@@ -334,8 +334,8 @@ such an export with a warning and copies the file next to its results.
 `STUDY_FAKE_LLM=true` gives every agent a canned answer and draws the next speaker at random
 (`App\Services\Study\Smoke\FakeLlm`). A wave then runs end to end at no cost: planning, 30 turns
 per run, `study:verify`, `/study`, export and the analysis script. It says nothing about the model.
-The switch refuses any database but SQLite, so fake turns never reach the study database; tidying
-up is deleting the file. Real environment variables win over `.env`, so the study `.env` stays as it is.
+Point it at a database of its own (SQLite or MySQL): fake turns are ordinary turns. With SQLite,
+tidying up is deleting the file. Real environment variables win over `.env`, so the study `.env` stays as it is.
 Run it in a separate checkout, never next to a running study: the feed file lives in
 `storage/app/study/` and would be shared (the pause sits in the cache, here the smoke database). `BROADCAST_CONNECTION=log` keeps turns from failing when no
 Reverb server runs. A paused study (circuit breaker) makes `--stop-when-empty` return at once; `php artisan study:pause`
