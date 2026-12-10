@@ -28,21 +28,11 @@ use Illuminate\Support\Facades\DB;
  *
  * Only waves with applied_at are judged: WavePlanning::apply writes the wave row first and its runs after.
  *
- * Cost, so it can run every 10 minutes. The scan is incremental unless `$fresh` or without a stored state
- * (cache SCAN_KEY:study). The state holds a cursor (the newest messages id, the time of the last scan)
- * and what the scans found so far: the run ids of overrun and foreign_speaker, and the
- * short and refusing message counts per run.
- * - messages: only ids above the cursor are read; their counts are added to the stored ones.
- * - turn rules (budget, speaker): only runs with a job_logs row updated since the last scan
- *   are judged again (a row is created at the start of a turn and updated when it ends, so the id alone would
- *   miss the end). Such a run is dropped from the stored sets first, so a fixed run clears.
- * - a run no scan touches keeps its stored findings; they vanish only in a `--fresh` run, which recomputes all.
- * - provenance reads run_config of every run each time, and the selector rule reads the finished turns of the
- *   last hour each time: a one-hour window cannot be cut by a cursor. Both are bounded, neither scans messages.
- * Plan conformance is cached hourly (planConformance).
+ * Every run scans everything again, in chunks of runs (a full scan, no cursor): a fixed run clears at once.
+ * Only plan conformance is cached, hourly (planConformance), because it replans every wave.
  *
- * evidence() hands VerifyStudy the full, uncapped ids and values behind each hard finding, by key; VerifyStudy
- * uses them to tell a new violation from a known one.
+ * evidence() hands VerifyStudy the full, uncapped run ids behind overrun and foreign_speaker, the rules that can
+ * pause; VerifyStudy uses them to tell a new violation from a known one.
  */
 final class IntegrityCheck
 {
@@ -50,8 +40,6 @@ final class IntegrityCheck
     public const LAST_KEY = 'study.verify.last';
 
     public const PLAN_KEY = 'study.verify.plan';
-
-    public const SCAN_KEY = 'study.verify.scan';
 
     private const CHUNK = 500;
 
@@ -64,16 +52,9 @@ final class IntegrityCheck
     /** @var array<int, true> project ids */
     private array $strangers = [];
 
-    /** @var array<int, true>|null runs whose turn rules are judged again; null = all */
-    private ?array $touched = null;
-
     private ?string $study = null;
 
-    private int $messagesFrom = 0;
-
-    private int $messagesTo = 0;
-
-    /** @var array<string, list<int|string>> hard finding key => every run id or value behind it */
+    /** @var array<string, list<int>> rule => every run id behind it */
     private array $evidence = [];
 
     /** @var array<int, int> project id => short or empty messages */
@@ -101,19 +82,11 @@ final class IntegrityCheck
         $this->study = $study;
 
         if ($study !== null) {
-            $startedAt = now()->timestamp;
-            $this->beginScan($study, $fresh ? null : Cache::get(self::SCAN_KEY.':'.$study));
             $this->planConformance($study, $fresh);
 
             foreach ($this->appliedWaves($study)->get() as $wave) {
                 $this->scanWave($wave);
             }
-
-            Cache::forever(self::SCAN_KEY.':'.$study, [
-                'study' => $study, 'at' => $startedAt, 'messages' => $this->messagesTo,
-                'overrun' => array_keys($this->overrun), 'strangers' => array_keys($this->strangers),
-                'short' => $this->short, 'refusals' => $this->refusals,
-            ]);
         }
 
         $violations = [...$this->violations, ...$this->completeness()];
@@ -128,7 +101,7 @@ final class IntegrityCheck
         return "{$finding['rule']}: {$finding['message']}".($finding['runs'] === [] ? '' : ' (runs '.implode(', ', $finding['runs']).')');
     }
 
-    /** @return array<string, list<int|string>> hard finding key => every run id (or provenance value) behind the last run()'s violations, uncapped */
+    /** @return array<string, list<int>> rule => every run id behind the last run()'s overrun and foreign_speaker, uncapped */
     public function evidence(): array
     {
         return $this->evidence;
@@ -143,8 +116,7 @@ final class IntegrityCheck
     private function reset(): void
     {
         $this->overrun = $this->strangers = $this->short = $this->refusals = $this->selectors = $this->violations = $this->evidence = [];
-        $this->touched = $this->study = null;
-        $this->messagesFrom = $this->messagesTo = 0;
+        $this->study = null;
     }
 
     /** @return Builder<StudyWave> */
@@ -153,22 +125,6 @@ final class IntegrityCheck
         return StudyWave::where('study', $study)->whereNotNull('applied_at')->orderBy('number');
     }
 
-    /** Loads what earlier scans found and the cursor, or starts a full scan (null state or another study). */
-    private function beginScan(string $study, ?array $state): void
-    {
-        $this->messagesTo = (int) DB::table('messages')->max('id');
-
-        if (($state['study'] ?? null) !== $study) {
-            return;
-        }
-
-        $this->messagesFrom = $state['messages'];
-        $this->overrun = array_fill_keys($state['overrun'], true);
-        $this->strangers = array_fill_keys($state['strangers'], true);
-        $this->short = $state['short'];
-        $this->refusals = $state['refusals'];
-        $this->touched = array_fill_keys(JobLog::where('updated_at', '>=', now()->setTimestamp($state['at']))->distinct()->pluck('project_id')->all(), true);
-    }
 
     /** Rule 1. PlanCheck replans every wave and loads every run with its relations: too heavy every 10 minutes, so hourly. */
     private function planConformance(string $study, bool $fresh): void
@@ -178,27 +134,20 @@ final class IntegrityCheck
         $waves = $this->appliedWaves($study)->pluck('id')->map(fn ($id) => (int) $id)->all();
 
         if ($fresh || $last === null || $last['study'] !== $study || ($last['waves'] ?? null) !== $waves || now()->timestamp - $last['at'] >= config('study.verify.plan_every_minutes') * 60) {
-            [$finding, $evidence] = $this->planFinding($this->plan->run($study, appliedOnly: true));
-            $last = ['study' => $study, 'at' => now()->timestamp, 'waves' => $waves, 'finding' => $finding, 'evidence' => $evidence];
+            $last = ['study' => $study, 'at' => now()->timestamp, 'waves' => $waves, 'finding' => $this->planFinding($this->plan->run($study, appliedOnly: true))];
             Cache::forever(self::PLAN_KEY, $last);
         }
 
         if ($last['finding'] !== null) {
             $this->violations[] = $last['finding'];
-            $this->evidence['plan'] = $last['evidence'];
         }
     }
 
-    /**
-     * The evidence is the deviation keys (a planned run's key, "project N" for a stray), not project ids: a planned
-     * run that is missing resolves to no project, and would never be new.
-     *
-     * @return array{0: array{rule: string, message: string, runs: list<int>}|null, 1: list<string>} the finding and every deviation key behind it
-     */
-    private function planFinding(array $report): array
+    /** @return array{rule: string, message: string, runs: list<int>}|null */
+    private function planFinding(array $report): ?array
     {
         if ($report['deviations'] === []) {
-            return [null, []];
+            return null;
         }
 
         $deviations = collect($report['deviations']);
@@ -211,7 +160,7 @@ final class IntegrityCheck
             ->flatMap(fn (Collection $uuids) => Project::whereIn('uuid', $uuids->all())->pluck('id'));
         $ids = $strays->merge($planned)->map(fn ($id) => (int) $id)->unique()->sort()->values()->all();
 
-        return [$this->finding('plan', "{$deviations->count()} deviation(s) from the plan, e.g. {$whats}", $ids), $keys->sort()->values()->all()];
+        return $this->finding('plan', "{$deviations->count()} deviation(s) from the plan, e.g. {$whats}", $ids);
     }
 
     /** One wave: provenance (rule 2) and, per chunk of its runs, the rules that read turns and messages. */
@@ -242,33 +191,19 @@ final class IntegrityCheck
         foreach ($provenance as $what => $groups) {
             if (count($groups) > 1) {
                 // The runs outside the most common value are the odd ones.
-                // Newness is judged by the values present (all of them), not by the odd runs: a majority that flips is no news.
-                $values = array_map('strval', array_keys($groups));
                 $groups = collect($groups)->sortByDesc(fn (array $ids) => count($ids))->values();
-                $this->violations[] = $this->finding('provenance', "Wave {$wave->number}: runs differ in {$what} ({$groups->count()} values)", $groups->slice(1)->flatten()->all(), "provenance:{$wave->number}:{$what}", $values);
+                $this->violations[] = $this->finding('provenance', "Wave {$wave->number}: runs differ in {$what} ({$groups->count()} values)", $groups->slice(1)->flatten()->all());
             }
         }
 
         if ($dirty !== []) {
-            $this->violations[] = $this->finding('provenance', 'Wave '.$wave->number.': '.count($dirty).' run(s) started on a dirty checkout', $dirty, "provenance:{$wave->number}:dirty", ['dirty']);
+            $this->violations[] = $this->finding('provenance', 'Wave '.$wave->number.': '.count($dirty).' run(s) started on a dirty checkout', $dirty);
         }
     }
 
     /** @param  Collection<int, Project>  $runs */
     private function scanTurns(Collection $runs): void
     {
-        if ($this->touched !== null) {
-            $runs = $runs->filter(fn (Project $run) => isset($this->touched[$run->id]))->values();
-        }
-
-        if ($runs->isEmpty()) {
-            return;
-        }
-
-        foreach ($runs as $run) {
-            unset($this->overrun[$run->id], $this->strangers[$run->id]);
-        }
-
         $spoken = $this->spokenTurns->counts($runs);
 
         foreach ($runs as $run) {
@@ -301,7 +236,6 @@ final class IntegrityCheck
         $patterns = config('study.verify.refusal_patterns');
 
         DB::table('messages')->whereIn('project_id', $ids)->whereNotNull('expert_id')
-            ->where('id', '>', $this->messagesFrom)->where('id', '<=', $this->messagesTo)
             ->selectRaw('id, project_id, substr(content, 1, '.self::HEAD.') as head')
             ->chunkById(2000, function (Collection $messages) use ($min, $patterns) {
                 foreach ($messages as $message) {
@@ -350,8 +284,8 @@ final class IntegrityCheck
     private function completeness(): array
     {
         return array_values(array_filter([
-            $this->overrun === [] ? null : $this->finding('overrun', count($this->overrun).' run(s) have more spoken turns than their turn budget', array_keys($this->overrun), 'overrun'),
-            $this->strangers === [] ? null : $this->finding('foreign_speaker', count($this->strangers).' run(s) have a spoken turn by someone who is not one of their personas', array_keys($this->strangers), 'foreign_speaker'),
+            $this->overrun === [] ? null : $this->finding('overrun', count($this->overrun).' run(s) have more spoken turns than their turn budget', array_keys($this->overrun), true),
+            $this->strangers === [] ? null : $this->finding('foreign_speaker', count($this->strangers).' run(s) have a spoken turn by someone who is not one of their personas', array_keys($this->strangers), true),
         ]));
     }
 
@@ -385,17 +319,16 @@ final class IntegrityCheck
 
     /**
      * @param  list<int>  $runs
-     * @param  string|null  $key  set for a hard finding: its evidence (the full run ids, or $items) is kept for evidence()
-     * @param  list<int|string>|null  $items
+     * @param  bool  $evidence  keep the full run ids for VerifyStudy (the rules that can pause)
      * @return array{rule: string, message: string, runs: list<int>}
      */
-    private function finding(string $rule, string $message, array $runs, ?string $key = null, ?array $items = null): array
+    private function finding(string $rule, string $message, array $runs, bool $evidence = false): array
     {
         $runs = array_values(array_unique($runs));
         sort($runs);
 
-        if ($key !== null) {
-            $this->evidence[$key] = $items ?? $runs;
+        if ($evidence) {
+            $this->evidence[$rule] = $runs;
         }
 
         return ['rule' => $rule, 'message' => $message, 'runs' => array_slice($runs, 0, config('study.verify.max_run_ids'))];

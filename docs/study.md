@@ -288,7 +288,7 @@ Hard rules (a violation raises the `integrity` alert and shows on the panel; onl
 
 | Key | Rule |
 |---|---|
-| `plan` | `PlanCheck` (the same as `study:check`) finds no deviation. It replans every wave and loads every run with its personas and tags, too heavy every 10 minutes on thousands of runs, so it runs **at most hourly** (`STUDY_VERIFY_PLAN_EVERY_MINUTES`, 60); in between the last result, deviations included, is reused (cache `study.verify.plan`), but not once the set of applied waves changed. Waves without `applied_at` (being written by `WavePlanning::apply`) are ignored, and so are their projects. A replacement run (`:a2` to `:a9`) is not a stray. A fixed plan therefore clears within the hour; `study:verify --fresh` replans now. Run keys are mapped to project ids for the findings; newness (`study.verify.known`) uses the deviation keys themselves (run key, `project N` for a stray), internally only, so a planned run that is missing (no project) still counts as new. |
+| `plan` | `PlanCheck` (the same as `study:check`) finds no deviation. It replans every wave and loads every run with its personas and tags, too heavy every 10 minutes on thousands of runs, so it runs **at most hourly** (`STUDY_VERIFY_PLAN_EVERY_MINUTES`, 60); in between the last result, deviations included, is reused (cache `study.verify.plan`), but not once the set of applied waves changed. Waves without `applied_at` (being written by `WavePlanning::apply`) are ignored, and so are their projects. A replacement run (`:a2` to `:a9`) is not a stray. A fixed plan therefore clears within the hour; `study:verify --fresh` replans now. Run keys are mapped to project ids for the findings. |
 | `provenance` | All started runs of one wave share one commit, one prompt hash (`run_config.provenance`) and one model (`run_config.model.key` and `.model`), and none has `dirty: true`. The runs outside the most common value are listed. |
 | `overrun` | No run has more spoken turns (`SpokenTurns`) than its `turn_budget`. A run is done at its budget (`StudyProgress`), so "done means exactly the budget" is the same rule. |
 | `foreign_speaker` | Every spoken turn's speaker is in the run's recorded cast (`run_config.cast`, written at the start), so a persona who spoke and left stays legitimate, as in `SpokenTurns`. A run without a cast falls back to its seated experts. |
@@ -312,20 +312,16 @@ rule passes again.
 `study:resume`) after the cause is fixed, or deliberately despite it: only a **new** violation pauses again, so a finding that cannot be undone (runs started from a dirty checkout) does not block the study
 for good. The panel and the `integrity` alert keep showing it.
 
-**What is new.** Cache `study.verify.known:{study}` keeps, per rule (per wave and aspect for `provenance`), the run ids
-(for provenance the distinct commits, prompt hashes, models, or `dirty`) already reported. A violation is new only
-if it brings an id or value not known for its rule: a changed message, a longer or capped run list, or a majority
-that flips is not new. The known set only grows while the rule keeps failing and is dropped once it passes. A
-violation of a pausing rule becomes known only after the pause worked, or when the study is already paused by
-`integrity`; if the pause fails or a manual pause is active, the next check tries again. A violation of a rule that
-does not pause has no pause to wait for and is known at once. The `integrity` alert text says whether the study is
-paused by the integrity check, or that it is not (and which rules pause).
+**What is new.** Cache `study.verify.known:{study}` keeps, per rule that lists run ids for a pause (`overrun`,
+`foreign_speaker`), the run ids already reported. A violation is new only if it brings a run id not known for its rule:
+a changed message or a capped run list is not new. The known set only grows while the rule keeps failing and is
+dropped once it passes. A violation of a pausing rule becomes known only after the pause worked, or when the study is
+already paused by `integrity`; if the pause fails or a manual pause is active, the next check tries again. The
+`integrity` alert text says whether the study is paused by the integrity check, or that it is not (and which rules
+pause).
 
-**Incremental scan.** The scheduled run reads only what is new (cache `study.verify.scan:{study}`): messages above the last
-seen id, and the turn rules (`overrun`, `foreign_speaker`) only for runs with a `job_logs` row
-updated since the last scan. Findings of earlier scans stay until `study:verify --fresh` (and the first run) scans
-everything again; a touched run is judged again and can clear. Provenance (all `run_config`) and the one-hour
-selector window are read every time. Rerun with `--fresh` after repairing data by hand. `study:verify --fresh` also runs daily at 03:30 (scheduler, `withoutOverlapping`, only while the module is on): stale findings clear and messages the cursor missed (a lower id committed late) are counted. The message cursor is not rewound, because counts are added and a re-read window would count twice.
+**Full scan.** Every run reads all runs, turns and messages of the applied waves again, in chunks of runs; a fixed run
+clears at the next check. Only the plan check is cached (hourly, see `plan`); `--fresh` replans now.
 
 **Panel and status text.** `/study` has an "Integrity" card: the time of the last check, green when clean, amber with
 warnings, red with violations (rule key, message, run ids), "Never checked" without a cache entry. `StatusText` (Discord

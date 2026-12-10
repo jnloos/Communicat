@@ -114,8 +114,7 @@ class StudyVerifyTest extends TestCase
 
         $known = Cache::get('study.verify.known:tiny');
         $this->assertSame([$this->runs[2]->id], $known['foreign_speaker']);
-        $this->assertEqualsCanonicalizing(['aaa', 'bbb'], $known['provenance:1:commit']);
-        $this->assertSame(['dirty'], $known['provenance:1:dirty']);
+        $this->assertArrayNotHasKey('provenance', $known);
     }
 
     public function test_the_pausing_rules_come_from_the_config(): void
@@ -389,7 +388,7 @@ class StudyVerifyTest extends TestCase
     public function test_the_hourly_plan_result_is_dropped_when_the_applied_waves_change(): void
     {
         $this->runs[0]->update(['seed' => 7]);
-        Cache::forever(IntegrityCheck::PLAN_KEY, ['study' => 'tiny', 'at' => now()->timestamp, 'waves' => [], 'finding' => null, 'evidence' => []]);
+        Cache::forever(IntegrityCheck::PLAN_KEY, ['study' => 'tiny', 'at' => now()->timestamp, 'waves' => [], 'finding' => null]);
 
         $this->artisan('study:verify')->assertFailed();
     }
@@ -434,23 +433,6 @@ class StudyVerifyTest extends TestCase
         $this->assertTrue(app(PauseFlag::class)->active());
     }
 
-    public function test_a_flipped_provenance_majority_keeps_every_value_known(): void
-    {
-        $this->skipPlanCheck();
-        foreach ($this->runs as $index => $run) {
-            $this->start($run, commit: $index === 0 ? 'bbb' : 'aaa');
-        }
-        $this->artisan('study:verify')->assertFailed();
-
-        foreach ($this->runs as $index => $run) {
-            $this->start($run, commit: $index === 1 ? 'aaa' : 'bbb');
-        }
-        $this->start($this->runs[2], commit: 'ccc');
-        $this->artisan('study:verify')->assertFailed();
-
-        $this->assertEqualsCanonicalizing(['aaa', 'bbb', 'ccc'], Cache::get('study.verify.known:tiny')['provenance:1:commit']);
-        $this->assertFalse(app(PauseFlag::class)->active());
-    }
 
     public function test_a_speaker_who_sat_in_the_recorded_cast_but_left_is_no_stranger(): void
     {
@@ -466,7 +448,7 @@ class StudyVerifyTest extends TestCase
         $this->assertSame([$this->runs[0]->id], $this->finding('violations', 'foreign_speaker')['runs']);
     }
 
-    public function test_the_scheduled_scan_reads_new_messages_only_and_keeps_what_it_found(): void
+    public function test_every_check_counts_all_messages(): void
     {
         $this->skipPlanCheck();
         $this->say($this->runs[0], '');
@@ -480,18 +462,13 @@ class StudyVerifyTest extends TestCase
         $this->assertStringStartsWith('2 ', $this->finding('warnings', 'message_short')['message']);
     }
 
-    public function test_findings_stay_until_a_fresh_scan_but_a_touched_run_is_judged_again(): void
+    public function test_a_fixed_run_clears_at_the_next_check(): void
     {
         $this->skipPlanCheck();
         $this->runs[0]->update(['turn_budget' => 2]);
         foreach ([1, 2, 3] as $turn) {
             $this->speak($this->runs[0], $turn);
         }
-        $this->artisan('study:verify')->assertFailed();
-
-        DB::table('job_logs')->update(['updated_at' => now()->subDay()]);
-        $this->travel(10)->minutes();
-        $this->skipPlanCheck();
         $this->artisan('study:verify')->assertFailed();
         $this->assertSame([$this->runs[0]->id], $this->finding('violations', 'overrun')['runs']);
 
@@ -500,24 +477,6 @@ class StudyVerifyTest extends TestCase
         $this->artisan('study:verify')->assertSuccessful();
     }
 
-    public function test_a_fresh_scan_recomputes_the_findings_of_untouched_runs(): void
-    {
-        $this->skipPlanCheck();
-        $budget = $this->runs[0]->turn_budget;
-        $this->runs[0]->update(['turn_budget' => 1]);
-        foreach ([1, 2] as $turn) {
-            $this->speak($this->runs[0], $turn);
-        }
-        $this->artisan('study:verify')->assertFailed();
-
-        DB::table('job_logs')->delete();
-        $this->travel(10)->minutes();
-        $this->skipPlanCheck();
-        $this->artisan('study:verify')->assertFailed();
-        // --fresh also replans: the budget must match the plan again, or the plan rule fails instead.
-        $this->runs[0]->update(['turn_budget' => $budget]);
-        $this->artisan('study:verify', ['--fresh' => true])->assertSuccessful();
-    }
 
     public function test_the_scheduler_runs_it_every_ten_minutes_while_the_module_is_on(): void
     {
@@ -530,16 +489,6 @@ class StudyVerifyTest extends TestCase
         $this->assertFalse($event->filtersPass(app()));
     }
 
-    public function test_a_daily_fresh_run_is_scheduled_while_the_module_is_on(): void
-    {
-        $event = collect(app(Schedule::class)->events())->first(fn ($e) => str_contains($e->command, 'study:verify') && str_contains($e->command, '--fresh'));
-
-        $this->assertNotNull($event);
-        $this->assertSame('30 3 * * *', $event->expression);
-        $this->assertTrue($event->withoutOverlapping);
-        config(['study.enabled' => false]);
-        $this->assertFalse($event->filtersPass(app()));
-    }
 
     /** The strays() replacement loop only runs with planned runs: a removed constant once went unnoticed. */
     public function test_the_plan_check_runs_over_planned_runs_and_finds_no_deviation(): void
@@ -560,7 +509,6 @@ class StudyVerifyTest extends TestCase
         $this->assertFalse(app(PauseFlag::class)->active());
         $this->assertSame([], $this->finding('violations', 'plan')['runs']);
         $this->assertStringNotContainsString('tiny:', json_encode(Cache::get('study.verify.last')));
-        $this->assertNotSame([], Cache::get('study.verify.known:tiny')['plan']);
     }
 
     public function test_known_findings_are_kept_per_study(): void
@@ -569,14 +517,13 @@ class StudyVerifyTest extends TestCase
         $this->artisan('study:verify')->assertFailed();
 
         $this->assertNotNull(Cache::get('study.verify.known:tiny'));
-        $this->assertNotNull(Cache::get('study.verify.scan:tiny'));
         $this->assertNull(Cache::get('study.verify.known:other'));
     }
 
     /** Hands the plan check a clean, fresh result so the other rules are judged alone (the runs below carry no real run_config). */
     private function skipPlanCheck(): void
     {
-        Cache::forever(IntegrityCheck::PLAN_KEY, ['study' => 'tiny', 'at' => now()->timestamp, 'waves' => StudyWave::whereNotNull('applied_at')->orderBy('number')->pluck('id')->all(), 'finding' => null, 'evidence' => []]);
+        Cache::forever(IntegrityCheck::PLAN_KEY, ['study' => 'tiny', 'at' => now()->timestamp, 'waves' => StudyWave::whereNotNull('applied_at')->orderBy('number')->pluck('id')->all(), 'finding' => null]);
     }
 
     private function start(Project $run, string $commit = 'aaa', string $prompt = 'p1', string $model = 'm1', bool $dirty = false): void

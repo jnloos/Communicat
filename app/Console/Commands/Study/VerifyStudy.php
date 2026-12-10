@@ -21,14 +21,13 @@ use RuntimeException;
  * overrun). The other hard rules (plan, provenance, foreign_speaker) alert and show on the panel but never pause.
  * It never resumes: a person does, after the cause is fixed.
  *
- * What is "new" (cache KNOWN_KEY:study): per evidence key of IntegrityCheck (a rule, or a wave's provenance aspect)
- * the run ids, or provenance values, already reported. A violation is new only when it brings an id or value
- * not known for its key, so a changing message, a growing or capped run list or a flipped majority is not news.
+ * What is "new" (cache KNOWN_KEY:study): per rule with evidence (overrun, foreign_speaker) the run ids already
+ * reported. A violation is new only when it brings a run id not known for its rule.
  * Known state only grows while a key keeps failing and is dropped once it passes. A violation of a pausing rule
  * becomes known only after the pause succeeded or the study is already paused by integrity: if the pause fails (a
  * write error, a manual pause already active) the next run tries again. A violation of any other rule has no pause
  * to wait for and is known at once. So a person can resume deliberately despite a finding
- * that cannot be undone (e.g. runs started from a dirty checkout) and it does not pause again.
+ * that cannot be undone and it does not pause again.
  */
 class VerifyStudy extends Command
 {
@@ -52,7 +51,7 @@ class VerifyStudy extends Command
         // A key that passes again is forgotten.
         $known = array_intersect_key(Cache::get($knownKey, []), $evidence);
         $new = array_keys(array_filter($evidence, fn (array $items, string $key) => array_diff($items, $known[$key] ?? []) !== [], ARRAY_FILTER_USE_BOTH));
-        $pausing = array_values(array_filter($new, fn (string $key) => in_array(explode(':', $key)[0], config('study.verify.pause_rules'), true)));
+        $pausing = array_values(array_intersect($new, config('study.verify.pause_rules')));
         $paused = $pausing !== [] && $this->pauseStudy($pause, $pausing);
 
         foreach ($evidence as $key => $items) {
@@ -82,12 +81,12 @@ class VerifyStudy extends Command
     }
 
     /**
-     * @param  list<string>  $keys  evidence keys of the new violations of pausing rules
+     * @param  list<string>  $keys  the pausing rules with new violations
      * @return bool whether the study is now paused by the integrity check
      */
     private function pauseStudy(PauseFlag $pause, array $keys): bool
     {
-        $rules = implode(', ', array_unique(array_map(fn (string $key) => explode(':', $key)[0], $keys)));
+        $rules = implode(', ', $keys);
 
         try {
             // false: a pause is already active; it only counts when it is ours, a manual one may be resumed before the next check.

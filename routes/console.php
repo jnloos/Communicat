@@ -16,5 +16,3 @@ Schedule::command('study:watch')->everyMinute()->withoutOverlapping(5)->when(fn 
 Schedule::command('study:feed')->everyMinute()->withoutOverlapping(5)->when(fn () => config('study.enabled'));
 Schedule::command('study:backup')->hourly()->withoutOverlapping(30)->when(fn () => config('study.enabled'));
 Schedule::command('study:verify')->everyTenMinutes()->withoutOverlapping(30)->when(fn () => config('study.enabled'));
-// Daily full scan: stale incremental findings clear, messages the cursor missed (a lower id committed late) are counted.
-Schedule::command('study:verify --fresh')->dailyAt('03:30')->withoutOverlapping(60)->when(fn () => config('study.enabled'));
