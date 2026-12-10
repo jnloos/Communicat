@@ -3,6 +3,7 @@
 namespace App\Services\Transfer;
 
 use App\Discussion\Values\AttributeVisibility;
+use Illuminate\Support\Facades\Validator;
 
 /**
  * Checks a project file's fields have the types ProjectWriter reads, before
@@ -14,55 +15,63 @@ use App\Discussion\Values\AttributeVisibility;
  */
 final class ProjectFileShape
 {
-    private const TEXTS = ['uuid', 'title', 'description', 'pipeline', 'model', 'long_term_memory'];
-
-    private const NUMBERS = ['seed', 'turn_budget', 'summarize_threshold', 'summarize_oldest', 'summarized_until_message'];
-
-    private const LISTS = ['run_config', 'tags', 'expert_ids', 'seats', 'messages', 'summaries', 'jobs'];
-
-    private const JOB_TEXTS = ['job_class', 'status', 'error', 'expert'];
-
-    private const JOB_NUMBERS = ['turn_index', 'seat', 'words', 'chars', 'thought_words', 'thought_chars', 'reasoning_tokens'];
-
-    private const PROMPT_TEXTS = ['label', 'model', 'prompt', 'response', 'provider', 'checkpoint', 'model_served', 'purpose', 'expert', 'reasoning', 'status', 'error'];
-
-    private const PROMPT_NUMBERS = ['latency_ms', 'tokens_in', 'tokens_out', 'tokens_reasoning', 'tokens_cached'];
-
-    /** @throws UnreadableEntry */
+    /** @throws UnreadableEntry with the first finding */
     public static function check(mixed $data): void
     {
         $data = EntryFields::entry($data);
-        self::fields($data, self::TEXTS, self::NUMBERS, ['created_at']);
+        $validator = Validator::make($data, self::rules());
 
-        foreach (self::LISTS as $key) {
-            EntryFields::map($data, $key);
+        if ($validator->fails()) {
+            throw new UnreadableEntry($validator->errors()->first());
         }
-
-        EntryFields::texts($data, 'expert_ids');
 
         self::visibility($data);
+    }
 
-        foreach (EntryFields::map($data, 'seats') as $seat) {
-            $seat = EntryFields::entry($seat);
-            EntryFields::required($seat, 'expert');
-            self::fields($seat, ['expert'], ['seat']);
-        }
+    /** Texts may be any scalar, as EntryFields::text() reads them; numbers are whole; times must parse. */
+    private static function rules(): array
+    {
+        $text = ['nullable', fn (string $field, mixed $value, \Closure $fail) => is_scalar($value) || $fail("The field {$field} is not a text.")];
+        $number = ['nullable', 'integer'];
+        $time = [...$text, 'date'];
+        $list = ['nullable', 'array'];
+        $entry = ['array'];
 
-        foreach (EntryFields::map($data, 'messages') as $message) {
-            $message = EntryFields::entry($message);
-            EntryFields::required($message, 'key');
-            self::fields($message, ['content', 'expert', 'addressee'], ['key', 'job'], ['created_at']);
-        }
+        return [
+            ...array_fill_keys(['uuid', 'title', 'description', 'pipeline', 'model', 'long_term_memory'], $text),
+            ...array_fill_keys(['seed', 'turn_budget', 'summarize_threshold', 'summarize_oldest', 'summarized_until_message'], $number),
+            'created_at' => $time,
+            ...array_fill_keys(['run_config', 'tags', 'expert_ids', 'seats', 'messages', 'summaries', 'jobs'], $list),
+            'expert_ids.*' => $text,
 
-        foreach (EntryFields::map($data, 'summaries') as $summary) {
-            $summary = EntryFields::entry($summary);
-            EntryFields::required($summary, 'expert');
-            self::fields($summary, ['expert', 'content'], [], ['updated_at']);
-        }
+            'seats.*' => $entry,
+            'seats.*.expert' => ['required', ...$text],
+            'seats.*.seat' => $number,
 
-        foreach (EntryFields::map($data, 'jobs') as $job) {
-            self::job(EntryFields::entry($job));
-        }
+            'messages.*' => $entry,
+            'messages.*.key' => ['required', 'integer'],
+            ...array_fill_keys(['messages.*.content', 'messages.*.expert', 'messages.*.addressee'], $text),
+            'messages.*.job' => $number,
+            'messages.*.created_at' => $time,
+
+            'summaries.*' => $entry,
+            'summaries.*.expert' => ['required', ...$text],
+            'summaries.*.content' => $text,
+            'summaries.*.updated_at' => $time,
+
+            'jobs.*' => $entry,
+            'jobs.*.key' => ['required', 'integer'],
+            ...array_fill_keys(['jobs.*.job_class', 'jobs.*.status', 'jobs.*.error', 'jobs.*.expert'], $text),
+            ...array_fill_keys(['jobs.*.turn_index', 'jobs.*.seat', 'jobs.*.words', 'jobs.*.chars', 'jobs.*.thought_words', 'jobs.*.thought_chars', 'jobs.*.reasoning_tokens'], $number),
+            ...array_fill_keys(['jobs.*.started_at', 'jobs.*.finished_at'], $time),
+            'jobs.*.selection' => $list,
+            'jobs.*.prompts' => $list,
+
+            'jobs.*.prompts.*' => $entry,
+            ...array_fill_keys(array_map(fn (string $field) => "jobs.*.prompts.*.{$field}", ['label', 'model', 'prompt', 'response', 'provider', 'checkpoint', 'model_served', 'purpose', 'expert', 'reasoning', 'status', 'error']), $text),
+            ...array_fill_keys(array_map(fn (string $field) => "jobs.*.prompts.*.{$field}", ['latency_ms', 'tokens_in', 'tokens_out', 'tokens_reasoning', 'tokens_cached']), $number),
+            'jobs.*.prompts.*.created_at' => $time,
+        ];
     }
 
     /**
@@ -89,37 +98,6 @@ final class ProjectFileShape
             if (! is_string($level) || AttributeVisibility::tryFrom($level) === null) {
                 throw new UnreadableEntry('The field attribute_visibility is not a known visibility.');
             }
-        }
-    }
-
-    private static function job(array $job): void
-    {
-        EntryFields::required($job, 'key');
-        self::fields($job, self::JOB_TEXTS, ['key', ...self::JOB_NUMBERS], ['started_at', 'finished_at']);
-        EntryFields::map($job, 'selection');
-
-        foreach (EntryFields::map($job, 'prompts') as $prompt) {
-            self::fields(EntryFields::entry($prompt), self::PROMPT_TEXTS, self::PROMPT_NUMBERS, ['created_at']);
-        }
-    }
-
-    /**
-     * @param  list<string>  $texts
-     * @param  list<string>  $numbers
-     * @param  list<string>  $times
-     */
-    private static function fields(array $entry, array $texts, array $numbers, array $times = []): void
-    {
-        foreach ($texts as $key) {
-            EntryFields::assertText($entry, $key);
-        }
-
-        foreach ($numbers as $key) {
-            EntryFields::integer($entry, $key);
-        }
-
-        foreach ($times as $key) {
-            EntryFields::time($entry, $key);
         }
     }
 }

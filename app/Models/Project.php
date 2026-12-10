@@ -280,19 +280,11 @@ class Project extends Model
 
     public function addMessage(string $content, Expert|User|null $sender = null): Message
     {
-        $message = new Message;
-        $message->project_id = $this->id;
-        $message->content = $content;
-
-        if ($sender instanceof Expert) {
-            $message->expert_id = $sender->id;
-        } elseif ($sender instanceof User) {
-            $message->user_id = $sender->id;
-        }
-
-        $message->save();
-
-        return $message;
+        return $this->messages()->forceCreate([
+            'content' => $content,
+            'expert_id' => $sender instanceof Expert ? $sender->id : null,
+            'user_id' => $sender instanceof User ? $sender->id : null,
+        ]);
     }
 
     /** Messages from participants (expert or user), excluding system/assistant. */

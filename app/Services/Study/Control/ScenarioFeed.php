@@ -20,13 +20,12 @@ class ScenarioFeed
     /** @return array{wave: int, scenario: string, order_seed: string|null, started_at: string}|null wave is the StudyWave id */
     public function state(): ?array
     {
-        $json = @file_get_contents($this->path());
+        // false: no file (also one stop() removed a moment ago); null: not JSON.
+        $state = rescue(fn () => File::json($this->path()), false, report: false);
 
-        if ($json === false) {
+        if ($state === false) {
             return null;
         }
-
-        $state = json_decode($json, true);
 
         if (! is_int($state['wave'] ?? null) || ! is_string($state['scenario'] ?? null)) {
             Log::warning("Study feed: {$this->path()} is corrupt; treated as no feed.");
@@ -51,22 +50,16 @@ class ScenarioFeed
 
     public function stop(): void
     {
-        if (! @unlink($this->path()) && is_file($this->path())) {
+        if (! File::delete($this->path()) && File::exists($this->path())) {
             throw new RuntimeException("Could not remove the feed file {$this->path()}.");
         }
     }
 
-    /** Written aside and renamed, so a reader never sees half a file. */
+    /** File::replace writes aside and renames, so a reader never sees half a file. */
     private function write(array $state): void
     {
         File::ensureDirectoryExists(dirname($this->path()));
-        $temp = $this->path().'.'.getmypid().'.tmp';
-
-        if (file_put_contents($temp, json_encode($state)) === false || ! rename($temp, $this->path())) {
-            @unlink($temp);
-
-            throw new RuntimeException("Could not write the feed file {$this->path()}.");
-        }
+        File::replace($this->path(), json_encode($state));
     }
 
     private function path(): string

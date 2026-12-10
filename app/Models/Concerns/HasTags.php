@@ -24,9 +24,7 @@ trait HasTags
         // taggables has no foreign key to the tagged row (it is polymorphic), so
         // the assignments go with the model here. A mass delete bypasses this.
         static::deleting(function (Model $model): void {
-            Taggable::where('taggable_type', $model->getMorphClass())
-                ->where('taggable_id', $model->getKey())
-                ->delete();
+            $model->tagValues()->detach();
         });
     }
 

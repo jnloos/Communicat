@@ -8,7 +8,6 @@ use App\Discussion\Support\ModelIdentity;
 use App\Discussion\Values\JevDecisionModel;
 use App\Discussion\Values\JevReply;
 use App\Discussion\Values\Purpose;
-use Closure;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Log;
@@ -67,58 +66,48 @@ class JevClient
     {
         $this->assertConfigured($model);
 
-        $record = fn (JevReply $reply) => $this->record->record($reply, $purpose, $jobLogId, $expertId, $state, $questions);
         $context = ['purpose' => $purpose->value, 'job_log_id' => $jobLogId];
         $started = hrtime(true);
         $attempts = 0;
 
-        do {
-            $attempts++;
+        try {
+            $response = retry(
+                (int) config('ai.jev.retries', 2) + 1,
+                function (int $attempt) use (&$attempts, $model, $state, $questions) {
+                    $attempts = $attempt;
 
-            try {
-                // Asked first, measured after: arguments are evaluated left to right, so the clock would stop before the call.
-                $response = $this->classify($model, $state, $questions);
-                $reply = JevReply::answered($model, $attempts, self::millisecondsSince($started), $response);
-            } catch (FailoverableException|ConnectionException|RequestException $e) {
-                $reply = $this->retryOrGiveUp($e, $model, $attempts, $started, $record, $context);
+                    return $this->classify($model, $state, $questions);
+                },
+                fn (int $attempt, Throwable $e) => self::delayMs($e, $attempt),
+                function (Throwable $e) use (&$attempts, $context): bool {
+                    return self::isTransient($e) && self::logRetry($context + ['attempt' => $attempts, 'exception' => $e]);
+                },
+            );
+            $reply = JevReply::answered($model, $attempts, self::millisecondsSince($started), $response);
+        } catch (FailoverableException|ConnectionException|RequestException $e) {
+            if (! self::isTransient($e)) {
+                $rejection = self::rejection($e, $model);
+                $this->record->record(JevReply::failed($model, $attempts, self::millisecondsSince($started), class_basename($rejection).': '.$rejection->getMessage()), $purpose, $jobLogId, $expertId, $state, $questions);
+
+                throw $rejection;
             }
-        } while ($reply === null);
 
-        $record($reply);
+            Log::warning('A Jev request failed after every attempt; the selector falls back.', $context + ['attempt' => $attempts, 'exception' => $e]);
+            $reply = JevReply::failed($model, $attempts, self::millisecondsSince($started), class_basename($e).': '.$e->getMessage()." (after {$attempts} attempts)");
+        }
+
+        $this->record->record($reply, $purpose, $jobLogId, $expertId, $state, $questions);
         $this->guardAgainstDrift($reply);
 
         return $reply;
     }
 
-    /**
-     * Null: the request goes out again (after the backoff). A failed reply: out of retries.
-     *
-     * @param  Closure(JevReply): void  $record
-     * @param  array<string, mixed>  $context  for the log lines
-     *
-     * @throws JevRejected
-     */
-    private function retryOrGiveUp(Throwable $e, JevDecisionModel $model, int $attempts, int|float $started, Closure $record, array $context): ?JevReply
+    /** @param  array<string, mixed>  $context  for the log line */
+    private static function logRetry(array $context): bool
     {
-        if (! self::isTransient($e)) {
-            $rejection = self::rejection($e, $model);
-            $record(JevReply::failed($model, $attempts, self::millisecondsSince($started), class_basename($rejection).': '.$rejection->getMessage()));
+        Log::warning('A Jev request failed transiently; it is sent again.', $context);
 
-            throw $rejection;
-        }
-
-        $context += ['attempt' => $attempts, 'exception' => $e];
-
-        if ($attempts <= (int) config('ai.jev.retries', 2)) {
-            Log::warning('A Jev request failed transiently; it is sent again.', $context);
-            Sleep::for(self::delayMs($e, $attempts))->milliseconds();
-
-            return null;
-        }
-
-        Log::warning('A Jev request failed after every attempt; the selector falls back.', $context);
-
-        return JevReply::failed($model, $attempts, self::millisecondsSince($started), class_basename($e).': '.$e->getMessage()." (after {$attempts} attempts)");
+        return true;
     }
 
     /** @param  array<string, Question>  $questions */
