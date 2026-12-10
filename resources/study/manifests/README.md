@@ -21,8 +21,8 @@ the planner checks the content. The hashes are over the canonical form, so how t
 out never matters.
 
 People, seats and seeds are not in the manifest: the planner derives them from `master_seed`, so
-the same parts always give the same study. A later wave may only append scenarios; changing one an
-earlier wave planned is refused (`WaveRules`); a changed core needs a new study name. Keep the role template `You are :value.` as it is.
+the same parts always give the same study. A later wave should only append scenarios: changing
+the core or a scenario an earlier wave planned is not refused, but it changes the study. Keep the role template `You are :value.` as it is.
 
 `probegptsix/` is the probe run of 24.11.2026; it assembles to the manifest its wave was applied
 with (pinned by `ManifestFolderTest`).

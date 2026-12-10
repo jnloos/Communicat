@@ -156,24 +156,7 @@ class ManifestTest extends TestCase
         $other = Manifest::fromJson($reordered);
 
         $this->assertSame($original->sha256(), $other->sha256());
-        $this->assertSame($original->coreHash(), $other->coreHash());
         $this->assertSame($original->canonical(), $other->canonical());
-    }
-
-    public function test_an_appended_scenario_keeps_the_core_and_the_old_scenario_hashes(): void
-    {
-        $data = json_decode(self::fixture('probe-manifest.json'), true);
-        $original = Manifest::fromJson(json_encode($data));
-
-        $data['scenarios'][] = ['id' => 7] + array_slice($data['scenarios'][0], 1);
-        $data['scenarios'][6]['topic'] = 'Should the ferry run at night?';
-        $appended = Manifest::fromJson(json_encode($data));
-
-        $this->assertSame($original->coreHash(), $appended->coreHash());
-        foreach (range(1, 6) as $scenario) {
-            $this->assertSame($original->scenarioHash($scenario), $appended->scenarioHash($scenario));
-        }
-        $this->assertNotSame($original->sha256(), $appended->sha256());
     }
 
     public static function fixture(string $name): string

@@ -11,9 +11,7 @@ use JsonException;
  * attribute templates, name pools and scenarios. Read through fromJson() on upload,
  * which refuses anything the planner could not turn into a study.
  *
- * Three hashes over the canonical form (spec 1.3): the core (everything but the
- * scenarios) and each scenario on its own let a later wave append scenarios while
- * proving it changed none an earlier wave planned; sha256() covers the whole file.
+ * sha256() over the canonical form (spec 1.3) pins the file a wave was planned from.
  */
 final class Manifest
 {
@@ -171,16 +169,6 @@ final class Manifest
     public function sha256(): string
     {
         return hash('sha256', $this->canonical());
-    }
-
-    public function coreHash(): string
-    {
-        return hash('sha256', self::canonicalize(array_diff_key($this->data, ['scenarios' => true])));
-    }
-
-    public function scenarioHash(int $id): string
-    {
-        return hash('sha256', self::canonicalize($this->scenario($id)));
     }
 
     /** Objects sorted by key at every depth, lists kept in order: equal content, equal bytes. */

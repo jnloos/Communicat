@@ -37,7 +37,7 @@ class ProgressPageRunControlsTest extends TestCase
         $this->actingAs(User::factory()->create(['is_admin' => true]));
         $this->wave = StudyWave::create([
             'study' => 'T', 'number' => 1, 'first_scenario' => 1, 'last_scenario' => 2,
-            'manifest' => '{}', 'manifest_sha256' => str_repeat('a', 64), 'core_sha256' => str_repeat('b', 64), 'applied_at' => now(),
+            'manifest' => '{}', 'manifest_sha256' => str_repeat('a', 64), 'applied_at' => now(),
         ]);
     }
 

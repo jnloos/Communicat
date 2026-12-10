@@ -18,7 +18,7 @@ class StudyWave extends Model
 {
     protected $fillable = [
         'study', 'number', 'first_scenario', 'last_scenario',
-        'manifest', 'manifest_sha256', 'core_sha256', 'user_id', 'project_group_id', 'applied_at',
+        'manifest', 'manifest_sha256', 'user_id', 'project_group_id', 'applied_at',
     ];
 
     protected $casts = ['applied_at' => 'datetime'];
@@ -32,7 +32,6 @@ class StudyWave extends Model
             'last_scenario' => $to,
             'manifest' => $manifest->canonical(),
             'manifest_sha256' => $manifest->sha256(),
-            'core_sha256' => $manifest->coreHash(),
             'user_id' => $userId,
         ]);
     }

@@ -23,7 +23,7 @@ its pages off.
 | Planning: manifest, pure planner (`"seating": "block"`: focus seat drawn per scenario and block; `"name_draw": "reuse"`: names come back across scenarios, unique within one), idempotent writer, check (spec `2026-11-15-studie-planung-design.md`) | `app/Services/Study/Planning/` |
 | Manifests: one folder per study (`study.json`, `names.json`, `scenarios/sNN.json`), read directly by `study:plan` | `resources/study/manifests/`, `app/Services/Study/Planning/ManifestFolder.php` |
 | `php artisan study:plan {manifest} --wave=N --scenarios=FROM-TO [--user=ID] (--dry-run \| --apply)` (`--apply` writes the wave in the command, scenario by scenario) | `app/Console/Commands/Study/PlanStudyWave.php` |
-| Table `study_waves` (one row per wave: range, manifest copy, hashes, group, `applied_at`) | `app/Models/StudyWave.php`, `database/migrations/2026_11_15_*` |
+| Table `study_waves` (one row per wave: range, manifest copy and its hash, group, `applied_at`) | `app/Models/StudyWave.php`, `database/migrations/2026_11_15_*` |
 | Table `study_events` (monitoring log: kind, level, message; the dashboard's "Latest messages") | `app/Models/StudyEvent.php`, `database/migrations/2026_11_15_*` |
 | Read model for dashboard and watcher | `app/Services/Study/Progress/StudySnapshot.php` |
 | `php artisan study:watch` (scheduled every minute in `routes/console.php` while on): standstill, pause, finished wave, low disk, then the healthchecks ping | `app/Console/Commands/Study/WatchStudy.php`, `app/Services/Study/Watch/` |
@@ -46,9 +46,9 @@ pure function (no DB, no global RNG; pinned by `PlannerGoldenTest`): run key
 `{study}:s03:b07:hl:ScorePipeline` → seed, seats, three personas. Projects and
 experts get uuid5s from run key and persona content, so `WaveWriter` finds them
 again: writing twice changes nothing, an abort resumes, one transaction per
-instance (scenario × block). Wave N > 1 needs wave N−1 applied, the same core
-hash, unchanged earlier scenarios, and the next scenario
-(`WaveRules`, no override: a changed core or scenario needs a new study name). Tags it sets: project `study`, `wave`, `scenario`, `block`,
+instance (scenario × block). `WaveRules` checks only that the range lies in the file
+and that an existing wave is continued with the very same file and range; which wave
+follows which, and whether a later wave changes the core, is the planner's decision. Tags it sets: project `study`, `wave`, `scenario`, `block`,
 `focus profile`, `duo profile`, `focus seat`; persona `study`, `first name`,
 `subgroup`, `focus persona` (`true` on the focus place, `false` on the duo; a wave
 applied before 25.11.2026 gets it by applying it again), `description` (the letter

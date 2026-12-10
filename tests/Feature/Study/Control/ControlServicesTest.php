@@ -118,7 +118,7 @@ class ControlServicesTest extends TestCase
     public function test_startable_offers_only_applied_unstarted_waves_with_open_runs_of_the_newest_study(): void
     {
         $old = StudyWave::create(['study' => 'OLD', 'number' => 1, 'first_scenario' => 1, 'last_scenario' => 1,
-            'manifest' => '{}', 'manifest_sha256' => str_repeat('a', 64), 'core_sha256' => str_repeat('b', 64), 'applied_at' => now()]);
+            'manifest' => '{}', 'manifest_sha256' => str_repeat('a', 64), 'applied_at' => now()]);
         $wave = $this->wave();
         $this->scenarioRun('S01');
 
@@ -177,7 +177,7 @@ class ControlServicesTest extends TestCase
     private function wave(): StudyWave
     {
         return StudyWave::create(['study' => 'T', 'number' => 1, 'first_scenario' => 1, 'last_scenario' => 2,
-            'manifest' => '{}', 'manifest_sha256' => str_repeat('a', 64), 'core_sha256' => str_repeat('b', 64), 'applied_at' => now()]);
+            'manifest' => '{}', 'manifest_sha256' => str_repeat('a', 64), 'applied_at' => now()]);
     }
 
     private function scenarioRun(string $scenario): Project
