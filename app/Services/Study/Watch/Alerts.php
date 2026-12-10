@@ -10,7 +10,6 @@ use App\Services\Study\Control\RunHealth;
 use App\Services\Study\Progress\HostSize;
 use App\Services\Study\Progress\StatusText;
 use App\Services\Study\Progress\StudySnapshot;
-use App\Services\Study\Verify\IntegrityCheck;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 
@@ -62,32 +61,6 @@ class Alerts
                 ? __('study.watch.backup_stale.none')
                 : __('study.watch.backup_stale.title', ['ago' => Carbon::createFromTimestamp($snapshot->backup['at'])->diffForHumans(syntax: Carbon::DIFF_ABSOLUTE)]),
             __('study.watch.backup_stale.body', ['hours' => config('study.watch.backup_max_age_hours')]));
-    }
-
-    /** @param  list<array{rule: string, message: string, runs: list<int>}>  $findings */
-    public function integrity(array $findings): Alert
-    {
-        return new Alert('integrity', AlertLevel::Crit, __('study.watch.integrity.title', ['count' => count($findings)]), $this->findings($findings).' '.$this->integrityPauseNote());
-    }
-
-    /** Paused only counts when the integrity check paused it; a manual pause says nothing about these findings. */
-    private function integrityPauseNote(): string
-    {
-        return $this->pause->state()?->source === PauseSource::Integrity
-            ? __('study.watch.integrity.paused')
-            : __('study.watch.integrity.not_paused', ['rules' => implode(', ', config('study.verify.pause_rules'))]);
-    }
-
-    /** @param  list<array{rule: string, message: string, runs: list<int>}>  $findings */
-    public function integrityWarning(array $findings): Alert
-    {
-        return new Alert('integrity_warning', AlertLevel::Warn, __('study.watch.integrity_warning.title', ['count' => count($findings)]), $this->findings($findings));
-    }
-
-    /** One line per finding; DiscordClient cuts the message to Discord's limit, the mail keeps all. */
-    private function findings(array $findings): string
-    {
-        return implode("\n", array_map(IntegrityCheck::line(...), $findings));
     }
 
     public function runParked(Project $project, RunHealth $health, int $seconds): Alert

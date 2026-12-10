@@ -12,8 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * Thesis study, see docs/study.md.
  *
  * One planned wave of a study: its scenario range and the canonical copy of
- * the manifest it was planned from. The copies are what lets a later wave prove it changed nothing
- * an earlier one planned, and study:verify recompute every wave as it was.
+ * the manifest it was planned from, so study:replace can recompute a run as it was planned.
  */
 class StudyWave extends Model
 {

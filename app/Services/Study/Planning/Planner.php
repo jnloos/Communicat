@@ -7,8 +7,8 @@ namespace App\Services\Study\Planning;
  *
  * The pure function at the heart of the planning (spec 2): run key → cast. It
  * reads the manifest and nothing else -- no database, no global RNG -- so the
- * same manifest always yields the same runs, and study:verify can recompute
- * them at any time to compare with what was written.
+ * same manifest always yields the same runs, and study:replace can recompute
+ * a run at any time.
  */
 final class Planner
 {

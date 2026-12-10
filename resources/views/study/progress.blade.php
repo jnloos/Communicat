@@ -53,36 +53,6 @@
                 : __('study.progress.running_idle')" />
     @endif
 
-    {{-- study:verify's last result. --}}
-    @php($verify = $snapshot->verify)
-    <flux:card class="mt-6" data-integrity>
-        <flux:heading>{{ __('study.progress.integrity.heading') }}</flux:heading>
-        @if ($verify === null)
-            <flux:text class="mt-2" data-integrity-never>{{ __('study.progress.integrity.never') }}</flux:text>
-        @else
-            @php($checked = \Illuminate\Support\Carbon::createFromTimestamp($verify['at']))
-            @php($state = $verify['violations'] !== [] ? 'violations' : ($verify['warnings'] !== [] ? 'warnings' : 'ok'))
-            <flux:text class="mt-2 {{ ['violations' => 'text-red-600 dark:text-red-400', 'warnings' => 'text-amber-600 dark:text-amber-400', 'ok' => 'text-green-700 dark:text-green-400'][$state] }}" data-integrity-state="{{ $state }}">
-                {{ __("study.progress.integrity.{$state}", ['ago' => $checked->diffForHumans(), 'at' => $checked->format('d.m. H:i')]) }}
-            </flux:text>
-            <ul class="mt-2 space-y-2">
-                @foreach (['violations' => 'red', 'warnings' => 'amber'] as $kind => $color)
-                    @foreach ($verify[$kind] as $finding)
-                        <li class="flex items-baseline gap-3 text-sm" data-finding="{{ $kind }}">
-                            <flux:badge size="sm" class="shrink-0 font-mono" :color="$color">{{ $finding['rule'] }}</flux:badge>
-                            <span class="min-w-0 break-words">
-                                {{ $finding['message'] }}
-                                @if ($finding['runs'] !== [])
-                                    <span class="text-zinc-500 dark:text-zinc-400">· {{ __('study.progress.integrity.runs') }} {{ implode(', ', $finding['runs']) }}</span>
-                                @endif
-                            </span>
-                        </li>
-                    @endforeach
-                @endforeach
-            </ul>
-        @endif
-    </flux:card>
-
     {{-- The console's controls. Every button asks for confirmation first. --}}
     <flux:card class="mt-6" data-control>
         <flux:heading>{{ __('study.control.heading') }}</flux:heading>

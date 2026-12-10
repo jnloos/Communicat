@@ -9,7 +9,6 @@ use App\Models\StudyWave;
 use App\Models\User;
 use App\Services\Study\Control\GiveUp;
 use App\Services\Study\Control\ReplaceRun;
-use App\Services\Study\Planning\PlanCheck;
 use App\Services\Study\Planning\Planner;
 use App\Services\Study\Planning\RunPlan;
 use App\Services\Study\Planning\WaveWriter;
@@ -71,20 +70,6 @@ class ReplaceStudyRunTest extends TestCase
         $this->assertStringContainsString($this->plan->key.':a2', $event->message);
     }
 
-    public function test_a_replacement_is_not_reported_as_a_stray_but_a_real_stray_is(): void
-    {
-        app(GiveUp::class)->mark($this->original);
-        $this->artisan('study:replace', ['project' => $this->original->id])->assertSuccessful();
-        $study = StudyWave::sole()->study;
-
-        $this->assertNotContains('study project', array_column(app(PlanCheck::class)->run($study)['deviations'], 1));
-
-        $new = Project::where('uuid', $this->plan->attempt(2)->uuid)->firstOrFail();
-        $new->forceFill(['uuid' => (string) Str::uuid()])->save();
-
-        $this->assertContains('study project', array_column(app(PlanCheck::class)->run($study)['deviations'], 1));
-    }
-
     public function test_it_refuses_a_run_that_is_not_given_up(): void
     {
         $this->artisan('study:replace', ['project' => $this->original->id])->assertFailed();
@@ -131,28 +116,6 @@ class ReplaceStudyRunTest extends TestCase
             ->expectsOutputToContain('at most :a'.ReplaceRun::MAX_ATTEMPT)
             ->assertFailed();
         $this->assertSame(64 + 8, Project::count());
-    }
-
-    public function test_a_replacement_is_a_known_run_not_a_stray_and_can_itself_be_replaced(): void
-    {
-        $previous = $this->original;
-        foreach (range(2, 4) as $attempt) {
-            app(GiveUp::class)->mark($previous);
-            $this->artisan('study:replace', ['project' => $previous->id])->assertSuccessful();
-            $previous = Project::where('uuid', $this->plan->attempt($attempt)->uuid)->firstOrFail();
-        }
-
-        $this->assertNotContains('study project', array_column(app(PlanCheck::class)->run(StudyWave::sole()->study)['deviations'], 1));
-        $this->assertNotContains('study project', array_column(app(PlanCheck::class)->run(StudyWave::sole()->study, appliedOnly: true)['deviations'], 1));
-    }
-
-    public function test_a_project_beyond_the_ceiling_is_still_a_stray(): void
-    {
-        app(GiveUp::class)->mark($this->original);
-        $this->artisan('study:replace', ['project' => $this->original->id])->assertSuccessful();
-        Project::where('uuid', $this->plan->attempt(2)->uuid)->firstOrFail()->forceFill(['uuid' => RunPlan::uuidOf($this->plan->key.':a10')])->save();
-
-        $this->assertContains('study project', array_column(app(PlanCheck::class)->run(StudyWave::sole()->study)['deviations'], 1));
     }
 
     public function test_a_run_that_is_in_no_plan_fails_clearly(): void

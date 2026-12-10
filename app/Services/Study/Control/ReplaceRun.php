@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class ReplaceRun
 {
-    /** PlanCheck accepts every attempt up to it, so a replacement is no stray. */
+    /** The highest replacement attempt (:a2 to :a9). */
     public const MAX_ATTEMPT = 9;
 
     public function __construct(

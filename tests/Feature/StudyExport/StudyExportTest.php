@@ -19,7 +19,6 @@ use App\Models\User;
 use App\Services\StudyExport\StudyExport;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\TemporaryFiles;
 use Tests\TestCase;
@@ -184,25 +183,6 @@ class StudyExportTest extends TestCase
 
         $this->assertStringContainsString('Data > From Text/CSV', $readme);
         $this->assertStringContainsString('never 0', $readme);
-    }
-
-    public function test_a_failed_integrity_check_travels_with_the_export(): void
-    {
-        $viewer = User::factory()->create();
-        $path = $this->temporaryPath();
-
-        app(StudyExport::class)->write(collect(), $viewer, $path);
-        $zip = new ZipArchive;
-        $zip->open($path);
-        $this->assertFalse($zip->getFromName('INTEGRITY_WARNING.txt'));
-        $zip->close();
-
-        Cache::forever('study.verify.last', ['at' => now()->timestamp, 'ok' => false, 'warnings' => [],
-            'violations' => [['rule' => 'overrun', 'message' => '1 run(s) spoke more turns than the budget', 'runs' => [7]]]]);
-        app(StudyExport::class)->write(collect(), $viewer, $path);
-        $zip->open($path);
-
-        $this->assertStringContainsString('- overrun: 1 run(s) spoke more turns than the budget (runs 7)', $zip->getFromName('INTEGRITY_WARNING.txt'));
     }
 
     public function test_empty_files_still_carry_their_header(): void

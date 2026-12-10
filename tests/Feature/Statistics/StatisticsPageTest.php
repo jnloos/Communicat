@@ -9,7 +9,6 @@ use App\Models\TagScope;
 use App\Models\User;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -45,20 +44,6 @@ class StatisticsPageTest extends TestCase
             ->assertSeeHtml('href="'.route('statistics.export', $template).'"')
             ->assertSeeHtml('href="'.route('statistics.export', $question).'"')
             ->assertDontSeeHtml('moveTemplate(');
-    }
-
-    public function test_the_export_entry_warns_while_the_last_integrity_check_failed(): void
-    {
-        $user = User::factory()->create();
-        $user->questions()->create(['name' => 'Mine']);
-        $this->actingAs($user);
-
-        Livewire::test(StatisticsPage::class)->assertDontSeeHtml('data-integrity-warning');
-
-        Cache::forever('study.verify.last', ['at' => now()->timestamp, 'ok' => false, 'warnings' => [],
-            'violations' => [['rule' => 'overrun', 'message' => '1 run(s) spoke more turns than the budget', 'runs' => [7]]]]);
-
-        Livewire::test(StatisticsPage::class)->assertSeeHtml('data-integrity-warning');
     }
 
     public function test_the_editor_loads_lazily_behind_a_skeleton(): void

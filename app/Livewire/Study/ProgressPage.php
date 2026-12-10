@@ -17,9 +17,7 @@ use App\Services\Study\Control\ReplaceRun;
 use App\Services\Study\Control\ScenarioFeed;
 use App\Services\Study\Control\StartFeed;
 use App\Services\Study\Progress\StudySnapshot;
-use App\Services\Study\Verify\IntegrityCheck;
 use App\Services\Study\Watch\AlertLevel;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -108,10 +106,8 @@ class ProgressPage extends Component
         }
 
         [$scenario, $ids] = $next;
-        $violations = $this->violatedRules();
-        $message = __('study.control.start.message', ['wave' => $wave->number, 'scenario' => $scenario, 'runs' => count($ids)]);
 
-        $this->askControl('start', 'startWave', $violations === [] ? $message : $message.' '.__('study.control.start.integrity', ['rules' => implode(', ', $violations)]), 'primary', $wave->number);
+        $this->askControl('start', 'startWave', __('study.control.start.message', ['wave' => $wave->number, 'scenario' => $scenario, 'runs' => count($ids)]), 'primary', $wave->number);
     }
 
     public function askToStopFeed(): void
@@ -313,14 +309,6 @@ class ProgressPage extends Component
     {
         $this->notice = __("study.control.refused.{$e->reason}", $e->params);
         $this->noticeVariant = 'warning';
-    }
-
-    /** Rule keys of the hard violations the last study:verify found, if any: shown, never blocking. @return list<string> */
-    private function violatedRules(): array
-    {
-        $verify = Cache::get(IntegrityCheck::LAST_KEY);
-
-        return ($verify['ok'] ?? true) === false ? array_values(array_unique(array_column($verify['violations'] ?? [], 'rule'))) : [];
     }
 
     /** @param  array<string, scalar>  $params */

@@ -47,10 +47,6 @@ class ExportStudyTurns extends Command
         $export->write($selected, $user, (string) $this->argument('path'));
         $this->info("{$selected->count()} runs written to {$this->argument('path')}.");
 
-        if (($warning = StudyExport::integrityWarning()) !== null) {
-            $this->warn($warning);
-        }
-
         return self::SUCCESS;
     }
 }

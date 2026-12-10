@@ -111,14 +111,6 @@ return [
         'db_size' => 'Database size',
         'backup' => 'Last backup',
         'backup_value' => ':ago · :size',
-        'integrity' => [
-            'heading' => 'Integrity',
-            'never' => 'Never checked',
-            'ok' => 'No violations, checked :ago (:at)',
-            'violations' => 'Violations, checked :ago (:at)',
-            'warnings' => 'Warnings, checked :ago (:at)',
-            'runs' => 'runs',
-        ],
     ],
 
     'watch' => [
@@ -135,8 +127,6 @@ return [
             'disk_low' => 'Disk space',
             'backup_stale' => 'Backup age',
             'run_parked' => 'Run parked',
-            'integrity' => 'Integrity',
-            'integrity_warning' => 'Integrity warning',
             'run_given_up' => 'Run given up',
             'manual' => 'Admin',
         ],
@@ -175,17 +165,9 @@ return [
             'title' => 'Run :id (:run) given up',
             'body' => ':failed failed and :abandoned abandoned turns in a row. Marked superseded.',
         ],
-        'integrity' => [
-            'title' => 'Integrity violated: :count finding(s)',
-            'paused' => 'The study is paused. Fix the cause, then resume it on /study.',
-            'not_paused' => 'The study is not paused by this check. Only new :rules findings pause it; otherwise the finding is known, the rule does not pause, or the pause failed. Check /study.',
-        ],
-        'integrity_warning' => [
-            'title' => 'Integrity warning: :count finding(s)',
-        ],
         'report' => 'Status report',
         'discord_rejected' => 'Discord rejected (:status)',
-        'source' => ['breaker' => 'circuit breaker', 'manual' => 'manual', 'integrity' => 'integrity check', 'unknown' => 'unknown'],
+        'source' => ['breaker' => 'circuit breaker', 'manual' => 'manual', 'unknown' => 'unknown'],
         'status' => [
             'no_cells' => 'No study cells yet. Missing project tag categories: :categories.',
             'running' => 'running',
@@ -198,8 +180,6 @@ return [
             'tokens' => 'Tokens: :in in / :out out',
             'cost' => 'cost ≈ :cost',
             'host' => 'Disk :free free · database :db · last backup :backup',
-            'integrity' => 'Integrity: :violations violation(s), :warnings warning(s), checked :ago',
-            'integrity_never' => 'Integrity: never checked',
         ],
         'manual_paused' => 'Paused by :user',
         'manual_resumed' => 'Resumed by :user',
@@ -233,7 +213,6 @@ return [
             'label' => 'Start wave',
             'button' => 'Start',
             'message' => 'Queues the open runs of the first scenario with open runs of wave :wave (scenario :scenario, :runs runs) and starts the feed that queues the next scenario when this one is done.',
-            'integrity' => 'Warning: the last integrity check found hard violations (:rules). Starting is not blocked.',
         ],
         'stop' => [
             'label' => 'Stop feed',

@@ -17,7 +17,6 @@ from scipy import stats
 
 # Column names: tag columns are the values of the 'tags' / 'persona_tags' maps in config/study.php.
 COL_SCENARIO, COL_FOCUS, COL_DUO, COL_SUPERSEDED = "scenario", "focus profile", "duo profile", "superseded"
-INTEGRITY_FILE = "INTEGRITY_WARNING.txt"
 COL_FOCUS_PERSONA = "focus persona"
 PIPELINES = ["ScorePipeline", "OrchestratorPipeline", "BlindQualityPipeline"]
 SHORT = {"ScorePipeline": "Score", "OrchestratorPipeline": "Orchestrator", "BlindQualityPipeline": "BlindQuality"}
@@ -75,12 +74,6 @@ def _read_csv(path: Path | str, name: str) -> pd.DataFrame:
     if data is None:
         raise FileNotFoundError(f"{name} not in {path}")
     return pd.read_csv(io.BytesIO(data), dtype=str, keep_default_na=False)
-
-
-def integrity_warning(path: Path | str) -> str | None:
-    """The INTEGRITY_WARNING.txt the app adds while study:verify reports hard violations, else None."""
-    data = _member(path, INTEGRITY_FILE)
-    return None if data is None else data.decode("utf-8")
 
 
 def load_export(path) -> pd.DataFrame:
@@ -307,10 +300,7 @@ def leave_one_out(runs, baseline=None):
 # ---------- driver ----------
 def run_all(path, out=None, echo=True) -> dict:
     raw = load_export(path)
-    integrity = integrity_warning(path)
     runs, excl, warns = select_runs(raw)
-    if integrity:
-        warns = [f"export carries {INTEGRITY_FILE} (study:verify reported hard violations):\n{integrity}"] + warns
     res = analyze(runs)
     long, summ = leave_one_out(runs, res)
     bal = balance_table(runs)
@@ -323,9 +313,6 @@ def run_all(path, out=None, echo=True) -> dict:
                           ("equivalence", "equivalence"), ("leave_one_out", "leave_one_out"),
                           ("exclusions", "exclusions"), ("balance", "balance")):
             res[key].to_csv(out / f"{name}.csv", index=False)
-        # The mark travels with the results; a clean rerun into the same folder removes a stale one.
-        marker = out / INTEGRITY_FILE
-        marker.write_text(integrity, encoding="utf-8") if integrity else marker.unlink(missing_ok=True)
     if echo:
         print(summary(res))
     return res

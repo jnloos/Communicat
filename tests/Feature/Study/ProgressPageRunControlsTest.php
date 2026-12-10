@@ -14,9 +14,7 @@ use App\Services\Study\Control\PauseSource;
 use App\Services\Study\Control\ScenarioFeed;
 use App\Services\Study\Planning\Planner;
 use App\Services\Study\Planning\WaveWriter;
-use App\Services\Study\Verify\IntegrityCheck;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
@@ -131,29 +129,6 @@ class ProgressPageRunControlsTest extends TestCase
         $this->spokenTurn($started, 1);
 
         Livewire::test(ProgressPage::class)->assertSee('data-start-wave', false);
-    }
-
-    public function test_a_hard_integrity_violation_warns_in_the_confirmation_but_does_not_block(): void
-    {
-        $this->makeRun('S01');
-        Cache::forever(IntegrityCheck::LAST_KEY, ['at' => now()->timestamp, 'ok' => false, 'warnings' => [],
-            'violations' => [['rule' => 'provenance', 'message' => 'Mixed commits.', 'runs' => [1]]]]);
-
-        $page = Livewire::test(ProgressPage::class)->set('waveToStart', 1)->call('askToStartWave');
-
-        $this->assertStringContainsString('provenance', $page->get('confirmMessage'));
-        $page->assertSet('pendingMethod', 'startWave')->call('executeConfirmed');
-        $this->assertCount(1, $this->pushedIds());
-    }
-
-    public function test_a_clean_integrity_result_adds_no_warning(): void
-    {
-        $this->makeRun('S01');
-        Cache::forever(IntegrityCheck::LAST_KEY, ['at' => now()->timestamp, 'ok' => true, 'violations' => [], 'warnings' => []]);
-
-        $page = Livewire::test(ProgressPage::class)->set('waveToStart', 1)->call('askToStartWave');
-
-        $this->assertStringNotContainsString('integrity', $page->get('confirmMessage'));
     }
 
     public function test_starting_while_paused_says_so(): void

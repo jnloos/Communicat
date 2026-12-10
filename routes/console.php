@@ -15,4 +15,3 @@ Schedule::command('prompts:prune')->hourly()->withoutOverlapping(60);
 Schedule::command('study:watch')->everyMinute()->withoutOverlapping(5)->when(fn () => config('study.enabled'));
 Schedule::command('study:feed')->everyMinute()->withoutOverlapping(5)->when(fn () => config('study.enabled'));
 Schedule::command('study:backup')->hourly()->withoutOverlapping(30)->when(fn () => config('study.enabled'));
-Schedule::command('study:verify')->everyTenMinutes()->withoutOverlapping(30)->when(fn () => config('study.enabled'));

@@ -8,10 +8,8 @@ use App\Models\Project;
 use App\Models\TagCategory;
 use App\Models\TagScope;
 use App\Models\User;
-use App\Services\Study\Verify\IntegrityCheck;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 /**
@@ -43,24 +41,7 @@ final class StudyExport
             'runs.csv' => [$runTable->columns(), $runTable->rows($runs, $reports, $viewer)],
             'participants.csv' => [$participantTable->columns(), $participantTable->rows($runs, $reports)],
             'turns.csv' => [$this->turns->columns(), $this->turns->rows($runs)],
-        ], self::integrityWarning());
-    }
-
-    /**
-     * The hard findings of the last study:verify, if it failed: an export taken then carries them
-     * as INTEGRITY_WARNING.txt, which analysis/confirmatory.py reports and copies next to its results.
-     */
-    public static function integrityWarning(): ?string
-    {
-        $last = Cache::get(IntegrityCheck::LAST_KEY);
-
-        if (($last['ok'] ?? true) === true) {
-            return null;
-        }
-
-        $lines = array_map(fn (array $finding) => '- '.IntegrityCheck::line($finding), $last['violations']);
-
-        return 'study:verify reported hard violations at '.date('Y-m-d H:i:s', $last['at']).". Check them before relying on this export.\n".implode("\n", $lines);
+        ]);
     }
 
     public function filename(string $label): string

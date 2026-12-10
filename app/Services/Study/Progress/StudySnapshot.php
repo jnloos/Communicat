@@ -6,7 +6,6 @@ use App\Models\StudyEvent;
 use App\Services\Study\Backup\StudyBackup;
 use App\Services\Study\Control\PauseFlag;
 use App\Services\Study\Control\PauseState;
-use App\Services\Study\Verify\IntegrityCheck;
 use App\Services\Study\Watch\WorkerHeartbeat;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -34,8 +33,6 @@ final readonly class StudySnapshot
         public ?int $dbBytes = null,
         /** @var array{at: int, path: string, bytes: int}|null StudyBackup's last successful copy */
         public ?array $backup = null,
-        /** @var array{at: int, ok: bool, violations: list<array>, warnings: list<array>}|null study:verify's last result */
-        public ?array $verify = null,
     ) {}
 
     public static function read(?int $wave = null): self
@@ -52,7 +49,6 @@ final readonly class StudySnapshot
             // information_schema is costly and only refreshed by MySQL now and then anyway.
             Cache::remember('study.db_bytes', 300, fn () => app(HostSize::class)->dbBytes()),
             Cache::get('study.backup.last') ?? StudyBackup::newestOnDisk(),
-            Cache::get(IntegrityCheck::LAST_KEY),
         );
     }
 
