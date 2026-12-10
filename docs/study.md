@@ -344,6 +344,27 @@ The index only catches two jobs that read the same `max(turn_index)`. The primar
 `INTEGRITY_WARNING.txt` with the hard findings, and `study:export-turns` prints them. `analysis/confirmatory.py` analyses
 such an export with a warning and copies the file next to its results.
 
+## Smoke run without a model
+
+`STUDY_FAKE_LLM=true` gives every agent a canned answer and draws the next speaker at random
+(`App\Services\Study\Smoke\FakeLlm`). A wave then runs end to end at no cost: planning, 30 turns
+per run, `study:verify`, `/study`, export and the analysis script. It says nothing about the model.
+The switch refuses any database but SQLite, so fake turns never reach the study database; tidying
+up is deleting the file. Real environment variables win over `.env`, so the study `.env` stays as it is:
+
+```bash
+export DB_CONNECTION=sqlite DB_DATABASE="$PWD/database/smoke.sqlite" STUDY_FAKE_LLM=true STUDY_MODULE=true
+touch database/smoke.sqlite && php artisan migrate --force
+php artisan auth:create-user                                     # the planner needs an admin
+php artisan study:plan main --wave=1 --scenarios=1-1 --apply     # one scenario: 192 runs
+php artisan study:queue --by-scenario --wave=1
+php artisan queue:work study --queue=study --stop-when-empty
+php artisan study:verify
+php artisan study:export-turns storage/app/smoke.zip             # runs.csv lists every run: the matrix to check
+python3 analysis/confirmatory.py storage/app/smoke.zip --out storage/app/smoke-results
+rm database/smoke.sqlite
+```
+
 ## Backup
 
 `study:backup` runs hourly on the scheduler (while `STUDY_MODULE` is on). The default connection decides

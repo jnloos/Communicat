@@ -10,6 +10,7 @@ use App\Livewire\Study\ProgressPage;
 use App\Services\Study\Control\BreakerStreak;
 use App\Services\Study\Control\CircuitBreaker;
 use App\Services\Study\Control\PauseFlag;
+use App\Services\Study\Smoke\FakeLlm;
 use App\Services\Study\Watch\AnnounceHalt;
 use App\Services\Study\Watch\WorkerHeartbeat;
 use Illuminate\Queue\Events\Looping;
@@ -69,6 +70,11 @@ class StudyServiceProvider extends ServiceProvider
         Queue::looping(fn (Looping $event) => $event->connectionName === RunStudyProject::CONNECTION && $this->app->make(PauseFlag::class)->active() ? false : null);
 
         $this->silencePail();
+
+        // Every process (web, workers, commands) arms it itself: a fake lives in one process only.
+        if (config('study.fake_llm')) {
+            FakeLlm::arm();
+        }
 
         if (! config('study.enabled')) {
             return;
