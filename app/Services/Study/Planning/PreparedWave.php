@@ -26,16 +26,10 @@ final class PreparedWave
         public readonly array $overridable = [],
     ) {}
 
-    /** @return list<string> */
-    public function hardProblems(): array
-    {
-        return array_values(array_diff($this->problems, $this->overridable));
-    }
-
     /** Whether every problem is one that study:plan --reason (or the page's reason field) may waive. */
     public function canOverride(): bool
     {
-        return $this->overridable !== [] && $this->hardProblems() === [];
+        return $this->overridable !== [] && array_diff($this->problems, $this->overridable) === [];
     }
 
     public function isAcceptable(): bool

@@ -37,7 +37,7 @@ final class RunPlan
         public readonly string $topic,
         public readonly string $model,
         public readonly int $turnBudget,
-        /** 1 for the planned run, 2 or 3 for a replacement (study:replace). */
+        /** 1 for the planned run, 2 up to ReplaceRun::MAX_ATTEMPT for a replacement (study:replace). */
         public readonly int $attempt = 1,
     ) {
         $this->key = self::keyOf($study, $scenario, $block, $focusStatus.$duoStatus, $pipeline).($attempt > 1 ? ":a{$attempt}" : '');

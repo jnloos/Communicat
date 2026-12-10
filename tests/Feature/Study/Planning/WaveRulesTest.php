@@ -103,8 +103,6 @@ class WaveRulesTest extends TestCase
         // The same wave over another file or range exists already: hard.
         $this->assertNotSame([], $rules->check($core, 1, 1, 3)['hard']);
         $this->assertNotSame([], $rules->check($core, 1, 1, 2)['hard']);
-        // problems() is both lists together.
-        $this->assertSame($rules->problems($core, 2, 5, 6), [...$rules->check($core, 2, 5, 6)['hard'], ...$rules->check($core, 2, 5, 6)['overridable']]);
     }
 
     public function test_the_same_wave_again_is_accepted_only_with_the_same_file_and_range(): void
@@ -132,7 +130,9 @@ class WaveRulesTest extends TestCase
 
     private function problems(Manifest $manifest, int $number, int $from, int $to): array
     {
-        return (new WaveRules)->problems($manifest, $number, $from, $to);
+        $check = (new WaveRules)->check($manifest, $number, $from, $to);
+
+        return [...$check['hard'], ...$check['overridable']];
     }
 
     private function manifest(?callable $change = null): Manifest

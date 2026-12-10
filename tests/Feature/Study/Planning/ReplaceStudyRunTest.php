@@ -143,6 +143,7 @@ class ReplaceStudyRunTest extends TestCase
         }
 
         $this->assertNotContains('study project', array_column(app(PlanCheck::class)->run(StudyWave::sole()->study)['deviations'], 1));
+        $this->assertNotContains('study project', array_column(app(PlanCheck::class)->run(StudyWave::sole()->study, appliedOnly: true)['deviations'], 1));
     }
 
     public function test_a_project_beyond_the_ceiling_is_still_a_stray(): void

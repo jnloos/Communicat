@@ -50,7 +50,7 @@ final class PlanCheck
                 : $this->compare($run, $wave, $project, $definitions);
         }
 
-        $this->strays($study, $planned + ($appliedOnly ? $this->pending($all->diff($waves)) : []));
+        $this->strays($study, $planned, $appliedOnly ? $this->pending($all->diff($waves)) : []);
 
         return [
             'waves' => $waves->count(),
@@ -171,14 +171,18 @@ final class PlanCheck
         return $definitions->mapWithKeys(fn (PersonaAttribute $definition) => [$definition->name => $levels[$definition->id]->value])->all();
     }
 
-    /** Projects tagged with this study that no wave planned. A replacement run (study:replace, key suffix :a2 up to :a9) is no stray. */
-    private function strays(string $study, array $planned): void
+    /**
+     * Projects tagged with this study that no wave planned. A replacement run (study:replace, key suffix :a2 up to :a9) is no stray.
+     *
+     * @param  array<string, array{0: RunPlan, 1: int}>  $planned
+     * @param  array<string, true>  $pending  uuids of waves not applied yet
+     */
+    private function strays(string $study, array $planned, array $pending): void
     {
-        foreach ($planned as $run) {
-            if (is_array($run)) {
-                for ($attempt = 2; $attempt <= ReplaceRun::MAX_ATTEMPT; $attempt++) {
-                    $planned[RunPlan::uuidOf("{$run[0]->key}:a{$attempt}")] = true;
-                }
+        foreach ($planned as $uuid => [$run]) {
+            $pending[$uuid] = true;
+            foreach (range(2, ReplaceRun::MAX_ATTEMPT) as $attempt) {
+                $pending[$run->attempt($attempt)->uuid] = true;
             }
         }
 
@@ -186,7 +190,7 @@ final class PlanCheck
 
         Project::whereHas('tagValues', fn ($query) => $query->whereIn('tag_values.tag_category_id', $categoryIds)->where('tag_values.name', $study))
             ->get(['id', 'uuid', 'title'])
-            ->reject(fn (Project $project) => isset($planned[$project->uuid]))
+            ->reject(fn (Project $project) => isset($pending[$project->uuid]))
             ->each(fn (Project $project) => $this->deviate("project {$project->id}", 'study project', 'in a plan', "not in any plan ({$project->title})"));
     }
 

@@ -21,14 +21,6 @@ use App\Models\StudyWave;
  */
 final class WaveRules
 {
-    /** @return list<string> why the wave is refused, overridable reasons included; empty = accepted */
-    public function problems(Manifest $manifest, int $number, int $from, int $to): array
-    {
-        $check = $this->check($manifest, $number, $from, $to);
-
-        return [...$check['hard'], ...$check['overridable']];
-    }
-
     /**
      * Why the wave is refused; the overridable ones may be waived, but never together with a hard one.
      *
@@ -36,20 +28,15 @@ final class WaveRules
      */
     public function check(Manifest $manifest, int $number, int $from, int $to): array
     {
-        if ($number < 1 || ! self::rangeFits($manifest, $from, $to)) {
-            return ['hard' => ["Wave {$number}, scenarios {$from} to {$to}: the wave is numbered from 1 and its range lies within scenarios 1 to ".count($manifest->scenarios()).'.'], 'overridable' => []];
-        }
-
         $existing = $this->wave($manifest->study(), $number);
-        if ($existing !== null) {
-            return ['hard' => $this->sameWave($existing, $manifest, $from, $to), 'overridable' => []];
-        }
+        $hard = match (true) {
+            $number < 1 || ! self::rangeFits($manifest, $from, $to) => ["Wave {$number}, scenarios {$from} to {$to}: the wave is numbered from 1 and its range lies within scenarios 1 to ".count($manifest->scenarios()).'.'],
+            $existing !== null => $this->sameWave($existing, $manifest, $from, $to),
+            $number === 1 => $from === 1 ? [] : ['Wave 1 must start at scenario 1.'],
+            default => null,
+        };
 
-        if ($number === 1) {
-            return ['hard' => $from === 1 ? [] : ['Wave 1 must start at scenario 1.'], 'overridable' => []];
-        }
-
-        return $this->nextWave($manifest, $number, $from);
+        return $hard === null ? $this->nextWave($manifest, $number, $from) : ['hard' => $hard, 'overridable' => []];
     }
 
     /** Whether from..to is a non-empty range of the file's scenarios; the planner needs nothing more. */
