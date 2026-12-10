@@ -1,7 +1,6 @@
 # Study manifests
 
-One folder per study. `study:plan` and the plan page (`/study/plan`, source "Study folder")
-read a folder directly; there is no build step before planning:
+One folder per study. `study:plan` reads a folder directly; there is no build step before planning:
 
 ```bash
 php artisan study:plan main --wave=1 --scenarios=1-3 --dry-run     # a folder here, by name
@@ -23,7 +22,7 @@ out never matters.
 
 People, seats and seeds are not in the manifest: the planner derives them from `master_seed`, so
 the same parts always give the same study. A later wave may only append scenarios; changing one an
-earlier wave planned is refused (`WaveRules`), unless overridden with `study:plan --apply --reason="…"` (docs/study.md). Keep the role template `You are :value.` as it is.
+earlier wave planned is refused (`WaveRules`); a changed core needs a new study name. Keep the role template `You are :value.` as it is.
 
 `probegptsix/` is the probe run of 24.11.2026; it assembles to the manifest its wave was applied
 with (pinned by `ManifestFolderTest`).

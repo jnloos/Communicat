@@ -10,27 +10,25 @@ its pages off.
 | What Laravel does not find by itself: queue connection `study`, worker hooks, and while on: pages, alert listener | `app/Providers/StudyServiceProvider.php` |
 | Switch, tag names, queue connection `study` | `config/study.php` (`STUDY_MODULE`, default off) |
 | Progress page `/study` (admins, polls 30 s; controls: pause/resume, start wave, stop feed, continue, replace, see "Dashboard controls") | `app/Livewire/Study/ProgressPage.php`, `app/Services/Study/Progress/StudyProgress.php`, `resources/views/study/` |
-| Routes `/study`, `/study/plan` (named `study.*`, admins) | `routes/study.php` |
+| Route `/study` (named `study.progress`, admins) | `routes/study.php` |
 | Texts | `lang/{de,en}/study.php` (`study.plan.…`, `study.progress.…`, `study.watch.…`) |
 | One queue job per turn, re-queues its run (spec `2026-11-15-studie-steuerung-design.md`) | `app/Jobs/RunStudyProject.php` |
 | `php artisan study:queue [ids…] [--group=ID] [--order-seed=N]` (skips `superseded` runs) | `app/Console/Commands/Study/QueueStudyRuns.php` |
 | `study:queue --wave=N --by-scenario [--order-seed=…]`, `php artisan study:feed [--stop\|--status]` (scenario feed, see "Scenario by scenario") | `QueueStudyRuns.php`, `FeedStudy.php`, `app/Services/Study/Control/{ScenarioFeed,OpenScenarios}.php` |
 | `php artisan study:continue [ids…] [--group=ID]`, `study:replace ID` (given-up runs, see "Failed runs") | `app/Console/Commands/Study/{ContinueStudyRuns,ReplaceStudyRun}.php` |
 | The work behind `study:queue`, `study:continue`, `study:replace` and the dashboard buttons (one code path, so they cannot drift) | `app/Services/Study/Control/{QueueRuns,StartFeed,ContinueRuns,ReplaceRun}.php` (+ `ControlRefused`, report classes) |
-| `php artisan study:pause {reason?}`, `php artisan study:resume` | `app/Console/Commands/Study/PauseStudy.php`, `ResumeStudy.php` |
-| Pause flag, circuit breaker, per-run health, giving up a run, queued runs | `app/Services/Study/Control/` |
+| Pause and resume: Laravel's `php artisan queue:pause study:study`, `php artisan queue:continue study:study` (or the dashboard) | `app/Services/Study/Control/PauseFlag.php` |
+| Pause flag, circuit breaker, giving up a run, queued runs | `app/Services/Study/Control/` |
 | `BreakerTripped` (fired once per breaker pause, for alerting) | `app/Events/BreakerTripped.php` |
 | Planning: manifest, pure planner (`"seating": "block"`: focus seat drawn per scenario and block; `"name_draw": "reuse"`: names come back across scenarios, unique within one), idempotent writer, check (spec `2026-11-15-studie-planung-design.md`) | `app/Services/Study/Planning/` |
-| Manifests: one folder per study (`study.json`, `names.json`, `scenarios/sNN.json`), read directly by `study:plan` and the plan page | `resources/study/manifests/`, `app/Services/Study/Planning/ManifestFolder.php` |
-| `php artisan study:plan {manifest} --wave=N --scenarios=FROM-TO [--user=ID] (--dry-run \| --apply [--reason="…"])` | `app/Console/Commands/Study/PlanStudyWave.php` |
-| Planning page `/study/plan` (admins: study folder or upload, preview, apply) | `app/Livewire/Study/PlanWavePage.php`, `resources/views/study/plan.blade.php` |
-| Writes a confirmed wave, on the app's **default** queue | `app/Jobs/ApplyWave.php` |
-| Table `study_waves` (one row per wave: range, manifest copy, hashes, group, `applied_at`, `override_reason` of a forced wave) | `app/Models/StudyWave.php`, `database/migrations/2026_11_15_*` |
+| Manifests: one folder per study (`study.json`, `names.json`, `scenarios/sNN.json`), read directly by `study:plan` | `resources/study/manifests/`, `app/Services/Study/Planning/ManifestFolder.php` |
+| `php artisan study:plan {manifest} --wave=N --scenarios=FROM-TO [--user=ID] (--dry-run \| --apply)` (`--apply` writes the wave in the command, scenario by scenario) | `app/Console/Commands/Study/PlanStudyWave.php` |
+| Table `study_waves` (one row per wave: range, manifest copy, hashes, group, `applied_at`) | `app/Models/StudyWave.php`, `database/migrations/2026_11_15_*` |
 | Table `study_events` (monitoring log: kind, level, message; the dashboard's "Latest messages") | `app/Models/StudyEvent.php`, `database/migrations/2026_11_15_*` |
-| Read model for dashboard and watcher and its text form | `app/Services/Study/Progress/StudySnapshot.php`, `StatusText.php` |
-| `php artisan study:watch` (scheduled every minute in `routes/console.php` while on): standstill, pause, finished wave, report, then the healthchecks ping | `app/Console/Commands/Study/WatchStudy.php`, `app/Services/Study/Watch/` |
-| `php artisan study:verify [--study=NAME] [--fresh]` (scheduled every 10 minutes while on): integrity rules, `integrity` alert, auto pause, panel on `/study` (see "Integrity check") | `app/Console/Commands/Study/VerifyStudy.php`, `app/Services/Study/Verify/IntegrityCheck.php` |
-| Discord over a channel webhook | `app/Services/Discord/` |
+| Read model for dashboard and watcher | `app/Services/Study/Progress/StudySnapshot.php` |
+| `php artisan study:watch` (scheduled every minute in `routes/console.php` while on): standstill, pause, finished wave, low disk, then the healthchecks ping | `app/Console/Commands/Study/WatchStudy.php`, `app/Services/Study/Watch/` |
+| `php artisan study:verify [--study=NAME]` (on demand, not scheduled): integrity rules (see "Integrity check") | `app/Console/Commands/Study/VerifyStudy.php`, `app/Services/Study/Verify/IntegrityCheck.php` |
+| Discord over a channel webhook: a Laravel notification with its own channel | `app/Notifications/StudyAlert.php`, `app/Notifications/Channels/DiscordChannel.php` |
 | Worker unit | `deploy/systemd/communicat-study@.service` |
 | Tests | `tests/Feature/Study/` |
 
@@ -50,7 +48,7 @@ experts get uuid5s from run key and persona content, so `WaveWriter` finds them
 again: writing twice changes nothing, an abort resumes, one transaction per
 instance (scenario × block). Wave N > 1 needs wave N−1 applied, the same core
 hash, unchanged earlier scenarios, and the next scenario
-(`WaveRules`); see "Overriding the wave rules" for the two checks that can be waived. Tags it sets: project `study`, `wave`, `scenario`, `block`,
+(`WaveRules`, no override: a changed core or scenario needs a new study name). Tags it sets: project `study`, `wave`, `scenario`, `block`,
 `focus profile`, `duo profile`, `focus seat`; persona `study`, `first name`,
 `subgroup`, `focus persona` (`true` on the focus place, `false` on the duo; a wave
 applied before 25.11.2026 gets it by applying it again), `description` (the letter
@@ -58,31 +56,7 @@ A, B or C of the scenario description the persona reads; since 03.12.2026, an ol
 wave gets it by applying it again). Attributes Role, Gender, Origin are shown `all`, every other
 attribute `none`. Each wave files its runs in the owner's sidebar group
 `Studie {study} · Welle {n}`, so `study:queue --group=<id>` takes them; queue
-only after `applied_at` is set (the page shows it).
-
-**Overriding the wave rules (`study:plan --apply --reason="…"`).** A deliberate change of the
-core (everything but the scenarios, `names.json` included) or of a scenario an earlier wave already planned is
-refused by default. Two checks of `WaveRules` can be overridden, because they describe a decision and not a
-corrupt state; every other check stays hard, with or without a reason:
-
-| Check | Overridable |
-|---|---|
-| The manifest's core differs from the previous wave's | yes |
-| Scenario N differs from the one the previous wave planned | yes |
-| Wave numbering (from 1), a gap (the previous wave does not exist), the previous wave not applied yet | no |
-| The wave does not start at the previous wave's last scenario + 1, wave 1 not at scenario 1, a range outside the file | no |
-| The wave exists already with another range or another manifest | no |
-| An invalid manifest (`ManifestProblems`, including the `NameDraw` capacity), the catalog and attribute template checks, a planned name that belongs to another persona, a persona edited by hand | no |
-
-`--reason` needs `--apply`. It waives the overridable problems only when no hard one is left. The wave row
-stores `override_reason`; a `wave_forced` event (warn) names wave, waived problems and reason. On `/study/plan`,
-when the preview reports only overridable problems, a required reason field appears and "Apply wave" stays
-enabled; applying without a reason is refused. The paper must state
-every forced wave: it breaks "the core and the earlier scenarios stay as planned".
-`study:verify` (rule `plan`) judges each wave against its own manifest copy as always. It
-**skips the cross-check of older scenarios against the newest manifest for every wave before the newest forced
-wave** (a forced core change would otherwise be reported for every older run forever); from the forced wave
-on, the cross-check applies as before, so a later wave that leaves the forced wave's core is still caught.
+only after `applied_at` is set (`study:plan --apply` prints each written scenario).
 
 **Seats, descriptions and tokens (since 03.12.2026, decision of 26.11.2026).**
 With `"seating": "block"` two independent draws per scenario and block, each over
@@ -104,31 +78,30 @@ from the text (`detectDesignation()`); here the addressee is a structured field
 holding a seat token, and the name stays in the visible contribution.
 
 **Running (control).** `RunStudyProject` runs **one turn** under a cache lock
-(`study-run:{id}`) and then queues the run's next turn itself; it is unique per
-project until it starts, so `study:queue` may run twice. Delays: 0 after a spoken
-or failed turn, `60 s · 2^(n−1)` up to 900 s after `n` silent turns in a row
-(interrupted, `jev_outage`). `Control/RunHealth` reads those chains from
-`job_logs` (spoken = `words` not null). A run with 10 failed turns in a row (no
-words, status failed) is **parked**: its successor waits `study.run.park_seconds`
-(1 h), then it tries again; the next failure (the 11th) carries on at once, the
-20th parks again, and at 30 (`max_failed_in_a_row * (max_parks + 1)`) it is given up.
-Abandoned turns (a dead worker or a timeout: the next job closes the leftover
-`running` row with `RunHealth::ABANDONED` and checks this before the next turn)
-park the run at 3 and 6 in a row and give it up at 9; it parks only when that job
-closed rows, so the job coming back from the park runs its turn. Giving up sets the
-project tag `superseded: true` plus a
-`failed_jobs` row; a replacement is the planner's job. **Neither parking nor giving up
-happens while the study is paused.** Every park and give-up writes a `study_events`
-row (`run_parked` info, `run_given_up` crit with mail) carrying `project_id`, so the
-export can count parks per run. `study:queue` skips any run that already has a job row, delayed ones included.
+(`study-run:{id}`). A spoken turn queues the run's next turn as a **fresh job**. A turn that
+fails (no words: status failed, interrupted, `jev_outage`, or a transient exception) releases
+**the same job**, so Laravel's `attempts()` counts the failed turns in a row; a worker that died
+mid-turn or a turn past its timeout counts too, because the job comes back after `retry_after`
+(the next job closes the leftover `running` row with `RunStudyProject::ABANDONED`). Delay: 0
+after a failed turn, `60 s · 2^(attempts−1)` up to 900 s after an infrastructure interruption.
+Every `study.run.park_every` (10) attempts the run rests `study.run.park_seconds` (1 h). After
+`study.run.max_attempts` (30, the job's `$tries`) Laravel fails the job and `failed()` gives the
+run up: project tag `superseded: true`, a `failed_jobs` row and a `run_given_up` event (crit,
+with `project_id`). A turn that spoke before it failed (e.g. in Summarize) counts as spoken and
+starts a fresh job. When the turn trips the circuit breaker, the run waits as a fresh job, so an
+outage does not count towards its give-up. `study:queue` skips any run that already has a job row,
+delayed ones included.
 
 **Deviation from the preregistration:** it says "10 failed turns in a row → replaced";
-the run is now parked twice first and replaced only at 30 (abandoned: 9). State this
-in the thesis. Infrastructure interruptions and `jev_outage` never give a run up; silent
-turns only set the backoff. A deleted project ends the chain quietly. A transient
-exception outside the turn retries with backoff 10/60/300 s; a bug (any other
-exception) fails the job and ends the chain; `study:queue` restores it and prints
-"Queued" / "Already queued" / "Already finished".
+the run now rests twice for an hour first and is given up only at 30 failed or abandoned turns
+in a row. State this in the thesis. A deleted project ends the chain quietly. A bug (any
+other exception) fails the job and ends the chain; `study:queue` restores it and prints
+"Queued" / "Already queued" / "Already finished". A job Laravel failed while reserving it (a
+locked database) is queued again.
+
+**Finished runs** pack their prompt texts at once into a zstd archive (`PromptArchiver::archiveRun`,
+the same archive `prompts:prune` writes after `PROMPT_RETENTION_HOURS`), about 80 times smaller.
+Best effort: without ext-zstd or on an error the hourly `prompts:prune` does it later.
 
 **Scenario by scenario.** Every turn re-queues its run at the back of the queue, so all
 queued runs interleave round-robin. To finish one scenario after the other, run 2 workers
@@ -139,8 +112,8 @@ superseded) of the lowest scenario of the wave and writes the feed state to
 `storage/app/study/feed.json` (`config('study.feed_file')`, a file, so `cache:clear` does not end a feed).
 `study:feed` (scheduled every minute while the module is on) advances it: the current
 scenario is done when none of its runs has a job row that is available now or reserved.
-Before that it queues again any open run of the current or an earlier scenario that has no job row at all (its chain ended; event `feed_requeued`, warn) and waits a tick. Then it queues the next scenario with open runs (same order seed), writes a `feed_scenario`
-event (info, no Discord) and, after the last, ends the feed with `feed_done`. **Parked runs
+Before that it queues again any open run of the current or an earlier scenario that has no job row at all (its chain ended; event `feed_requeued`, warn) and waits a tick. Then it queues the next scenario with open runs (same order seed), sends a `scenario_done`
+message (info, dashboard and Discord) and, after the last, ends the feed with `feed_done`. **Resting runs
 wait as delayed rows and do not hold up the next scenario**; they go on by themselves, as
 do finished and superseded runs. It does nothing while the study is paused.
 `study:feed --status` prints the state, `study:feed --stop` ends the feed (queued runs go on).
@@ -154,11 +127,8 @@ never queued by `study:queue`. Two commands bring it back, both only for given-u
   removes the tag, writes a `run_continued` event (info, with `project_id`) and queues the
   run through the same `Control/RunQueue` as `study:queue`; the run goes on from its last
   spoken turn to its `turn_budget` (finished runs and runs not given up are skipped).
-  The event also stores `job_log_id`, the newest `job_logs` id at that moment, and
-  `RunHealth::of` counts failed and abandoned turns only after the newest such id: the
-  run gets a fresh 10/20/30 budget instead of being given up again at its next failure
-  (the old 30 failed rows stay in `job_logs`). Same run, same project, no deviation in
-  the data.
+  It queues a fresh job, so the run gets a fresh budget of 30 attempts. Same run, same
+  project, no deviation in the data.
 - `study:replace ID` is for emergencies only, when a run cannot get through
   at all. It recomputes the run's `RunPlan` from the wave's stored manifest (the Planner
   is pure and deterministic, so the plan is the one `study:plan` wrote) and writes it
@@ -168,9 +138,7 @@ never queued by `study:queue`. Two commands bring it back, both only for given-u
   uuid). The old run stays given up and in the export. The new project's title ends in
   ` a2`/` a3` (the key itself is not stored; its uuid is `uuid5(key)`), and a
   `run_replaced` event (warn, `project_id` = the old run) names the new project and key.
-  An earlier attempt must be given up first. `study:verify` does not
-  report the replacement as a stray (a project whose uuid is the `:a2` to `:a9` uuid of a planned run is
-  accepted); a project that matches no attempt of any run still is one. **The paper treats a
+  An earlier attempt must be given up first. **The paper treats a
   replacement as a noted deviation; state each one.**
 
 **Dashboard controls.** `/study` has a "Control" card so the study can be run without the console
@@ -179,9 +147,7 @@ never queued by `study:queue`. Two commands bring it back, both only for given-u
 - **Start wave:** a select offers the waves of the newest study that are applied and have open runs
   (`StartFeed::startable()`), so a stopped or half-done wave can be started again. Same as `study:queue --wave=N --by-scenario`
   (`Control\StartFeed`). Both refuse an unapplied wave and refuse while another feed is active: stop it first
-  (`study:feed --stop`), then start again. If the last
-  `study:verify` found a hard violation (`study.verify.last`, `ok` false) the confirmation names the rule
-  keys; it warns, it does not block.
+  (`study:feed --stop`), then start again.
 - **Feed status / Stop feed:** the state `study:feed --status` prints, and `study:feed --stop`.
 - **Continue** per given-up run and for all given-up runs that are not finished (`study:continue`,
   `Control\ContinueRuns`: unmark, `run_continued` event, queue). **Replace** per given-up run
@@ -192,21 +158,18 @@ Every button goes through the confirm modal (`NeedsConfirmation`). The service c
 (`$notice`, a callout with `data-notice`): e.g. "2 runs queued,
 1 were already in the queue", "Feed stopped", "Run 123 continued", "Replacement :a2 of run 123 created and
 queued", or why nothing happened. Start, stop (`manual` events) are recorded in `study_events`; continue and
-replace write their usual `run_continued` / `run_replaced` events. If the study is paused, the notice of start, continue and replace says the runs wait for `study:resume`.
+replace write their usual `run_continued` / `run_replaced` events. If the study is paused, the notice of start, continue and replace says the runs wait for the resume.
 
 **Pause.** Laravel's queue pause on the study queue (`queue:pause study:study`, `Queue::pause`)
-pauses the whole study: no worker takes a job from it. Why and since when sit beside it in the
-cache (`PauseFlag`). Both are cache entries, so `cache:clear` and `optimize:clear` lift a pause:
-never clear the cache while the study runs. `study:pause "reason"` sets it, `study:resume` prints
-and lifts it and resets the breaker's streak (use case `CircuitBreaker::resume()`, also behind
-the dashboard button). A bare `queue:pause study:study` also counts as a pause, without a reason.
-The circuit breaker sets it with source
-`breaker` on any `AbortsRun` (model drift, Jev rejected), on an error text matching
-`study.breaker.fatal_patterns` (HTTP 401/402/403, exhausted credit, `insufficient_quota`: core's `ErrorText` appends the provider's error code
-to the SDK's body-less 429 message), or after 8
-turns in a row without a word over all runs (cache, 6 h TTL). It never lifts
-itself. Workers and web app must share the host and be able to write
-`storage/app/study`.
+pauses the whole study: no worker takes a job from it; `queue:continue study:study` or the
+dashboard lifts it (`PauseFlag`). It is a cache entry, so `cache:clear` and `optimize:clear` lift
+a pause: never clear the cache while the study runs. The reason is in the `paused` message
+(dashboard events, Discord). The circuit breaker pauses on any `AbortsRun` (model drift, Jev
+rejected), on an error text matching `study.breaker.fatal_patterns` (HTTP 401/402/403, exhausted
+credit, `insufficient_quota`: core's `ErrorText` appends the provider's error code to the SDK's
+body-less 429 message), or after 8 turns in a row without a word over all runs (cache, 6 h TTL;
+reset when it trips). It never lifts itself. Workers and web app must share the host and be able
+to write `storage/app/study`.
 
 **Manifests.** One folder per study under `resources/study/manifests/` (`study.json`, `names.json`,
 `scenarios/sNN.json`), read directly by `study:plan` (see the README there).
@@ -227,92 +190,51 @@ counts a run as given up by its `superseded` tag, not by a `failed_jobs` row. St
 workers write no Pail file (`StudyServiceProvider::silencePail()`): concurrent workers raced
 on unlinking a stale one and failed turns.
 
-**Monitoring** (spec `2026-11-15-studie-ueberwachung-design.md`). Discord gets the alerts and
-reports over the webhook; it controls nothing (pause and resume: dashboard buttons, which go
-through the confirm modal, and `study:pause`/`study:resume`). `StudySnapshot` is the one source; the standstill rule exists once, in
-`StudyProgress` (`stale`). `study:watch` runs on the scheduler (`schedule:work` in
-`composer dev`, the scheduler unit in production; the cache must be persistent, not
-`array`). Alert states live in the cache (`study.alert.*`): send on start, remind after
-`STUDY_ALERT_REPEAT_MINUTES` (180), one all clear; `wave_finished` once, no reminder. A
-pause suppresses the standstill alert (the pause is the cause), and so does the
-`study.stale_after_minutes` (20, above the longest 15 min backoff) after the last watch that saw it (the last turn predates the pause). Runs that are all parked (job row more than 960 s ahead, `QueuedRuns::parked()`) wait by design and make no standstill. Reports
-(`STUDY_REPORT_EVERY_HOURS`, 6, 0 = off) go to Discord only, as a text-less `report`
-row in `study_events`. A failing channel is logged and stops neither the other nor the
-checks; the ping to `STUDY_HEALTHCHECK_URL` comes last and only when the checks did not
-throw (healthchecks.io: period 1 min, grace 10 min). The worker signal
-(`study.worker.seen`, cache) is written from the queue loop for the `study` queue, at
-most every 15 s per process, **one shared signal**: it shows that some worker lives, not
-how many.
+**Monitoring** (spec `2026-11-15-studie-ueberwachung-design.md`, since slimmed down). `StudySnapshot`
+is the one source; the standstill rule exists once, in `StudyProgress` (`stale`). `study:watch` runs on
+the scheduler (`schedule:work` in `composer dev`, the scheduler unit in production; the cache must be
+persistent, not `array`). Each message goes through `Notifier`: a `study_events` row (the dashboard's
+"Latest messages"), then Discord when `DISCORD_WEBHOOK_URL` is set; each step fails alone and is logged
+with the exception class only (a failed request's message holds the secret URL). `AlertBook` keeps a
+condition's state in the cache (`study.alert.*`): one message when it starts, one all clear when it ends,
+no reminders. The messages:
 
-The report and `/study` also show operations figures, never shares: the current turn (the up
-to 10 started runs with the latest `job_logs` row, spoken/budget), input/output tokens over
-the study's runs (sum over `prompt_logs`) and, only when `STUDY_COST_PRICES` is set (JSON,
-`{"model-id":{"input":1.25,"output":10}}`, price per 1M tokens), an estimated cost (marked
-"at least" when a model has no price; reasoning tokens are not added). Free disk space of the
-storage disk and the database size (sqlite: file size; mysql: `data_length + index_length` of
-the schema) are shown with the last backup (`study.backup.last`). Two more alerts, both by
-mail: `disk_low` (Crit) below `STUDY_MIN_FREE_GB` (2) and `backup_stale` (Warn) when the last
-successful backup is older than `STUDY_BACKUP_MAX_AGE_HOURS` (3) while the module is on and
-runs remain; with no backup recorded yet it counts as stale.
+| Kind | Level | When |
+|---|---|---|
+| `paused` | crit | At once when the breaker trips (with its reason), otherwise by the watcher within a minute (also a manual pause). All clear on resume. |
+| `standstill` | crit | No turn finished for `study.stale_after_minutes` (20) with open runs. Not while paused nor for 20 min after a pause; runs that all rest (job row more than 960 s ahead) make none. All clear when turns finish again. |
+| `disk_low` | crit | Free space on the storage disk below `STUDY_MIN_FREE_GB` (2). All clear when space returns. |
+| `backup_failed` | crit | Every failed hourly `study:backup`. |
+| `run_given_up` | crit | Once per run, after 30 failed or abandoned turns in a row. |
+| `scenario_done` | info | The feed moves to the next scenario. |
+| `wave_finished` | info | Once, when every run is done or given up. |
 
-**Discord.** Alerts and reports go to a channel webhook (channel settings, Integrations,
-Webhooks): put its URL in `DISCORD_WEBHOOK_URL` in the server's `.env`. The URL is a secret,
-never commit it. The status itself is on `/study`.
-`STUDY_ALERT_MAIL` adds mail for alerts and all clears (the app's `MAIL_*` settings).
+The ping to `STUDY_HEALTHCHECK_URL` comes last and only when the checks did not throw (healthchecks.io:
+period 1 min, grace 10 min). The worker signal (`study.worker.seen`, cache) is written from the queue
+loop for the `study` queue, at most every 15 s per process, **one shared signal**: it shows that some
+worker lives, not how many. `/study` also shows the current turn (the up to 10 started runs with the
+latest `job_logs` row, spoken/budget), the free disk space and the last backup (`study.backup.last`).
+
+**Discord.** A channel webhook (channel settings, Integrations, Webhooks): put its URL in
+`DISCORD_WEBHOOK_URL` in the server's `.env`. The URL is a secret, never commit it. Discord controls
+nothing; the status itself is on `/study`.
 
 Stays in core on purpose (useful for every run): `App\Discussion\TransientFailure`
 and `JobStatus::Interrupted`.
 
 ## Integrity check (`study:verify`)
 
-`study:verify` runs every 10 minutes on the scheduler (`withoutOverlapping`, only while the module is on) and
-checks the newest study (the study of the newest `study_waves` row; `--study=NAME` picks another). The result is
-kept with `Cache::forever('study.verify.last', ['at' => ts, 'ok' => bool, 'violations' => [...], 'warnings' => [...]])`
-(persistent cache needed, like the alerts). A finding is `['rule' => key, 'message' => short English text, 'runs' => at
-most 20 project ids]`. Exit code is FAILURE on any hard violation.
-
-Hard rules (a violation raises the `integrity` alert and shows on the panel; only a new `overrun` also pauses the study, see below):
+`study:verify [--study=NAME]` runs on demand (not scheduled), over the newest study (the study of the
+newest `study_waves` row) unless `--study` names another. It prints each violation (rule key, message,
+up to 20 run ids) and exits FAILURE on any. Rules:
 
 | Key | Rule |
 |---|---|
-| `plan` | `PlanCheck` finds no deviation. It replans every wave and loads every run with its personas and tags, too heavy every 10 minutes on thousands of runs, so it runs **at most hourly** (`STUDY_VERIFY_PLAN_EVERY_MINUTES`, 60); in between the last result, deviations included, is reused (cache `study.verify.plan`), but not once the set of applied waves changed. Waves without `applied_at` (being written by `WavePlanning::apply`) are ignored, and so are their projects. A replacement run (`:a2` to `:a9`) is not a stray. A fixed plan therefore clears within the hour; `study:verify --fresh` replans now. Run keys are mapped to project ids for the findings. |
 | `provenance` | All started runs of one wave share one commit, one prompt hash (`run_config.provenance`) and one model (`run_config.model.key` and `.model`), and none has `dirty: true`. The runs outside the most common value are listed. |
-| `overrun` | No run has more spoken turns (`SpokenTurns`) than its `turn_budget`. A run is done at its budget (`StudyProgress`), so "done means exactly the budget" is the same rule. |
+| `overrun` | No run has more spoken turns (`SpokenTurns`) than its `turn_budget`. |
 | `foreign_speaker` | Every spoken turn's speaker is in the run's recorded cast (`run_config.cast`, written at the start), so a persona who spoke and left stays legitimate, as in `SpokenTurns`. A run without a cast falls back to its seated experts. |
 
-Warnings (never pause, never block; alert `integrity_warning`):
-
-| Key | Rule |
-|---|---|
-| `message_short` | Spoken messages (`messages.expert_id` set) that are empty or shorter than `study.verify.min_message_chars` (20). |
-| `message_refusal` | Spoken messages whose first 200 characters match `study.verify.refusal_patterns` (regexes, English and German: "I can't", "I cannot", "As an AI", "Als KI", "Ich kann nicht"). A heuristic: it also catches a persona who really says "I can't agree". |
-| `selector_failures` | Per pipeline in `study.verify.selector_pipelines` (Score and Orchestrator, Jev variants included), over the finished turns (success or failed) of the last hour: turns that failed on a `ParseFailure` (error class on `job_logs.error`, see `ErrorClass`) plus turns whose `job_logs.selection.signals` record a fallback (`fallback: true` of Orchestrator and Judge, a non-empty `fallbacks` of the bid selectors). Warns when either count exceeds `study.verify.selector_failure_rate` (0.10) of the turns, and only from `study.verify.selector_min_turns` (20) turns. Counts per turn, not per attempt; message and ids. |
-
-**Alerts.** `integrity` (Crit, Discord and mail) for hard violations, `integrity_warning` (Warn) for warnings, both
-through `AlertBook::sync` like `disk_low`: sent once, reminded after `STUDY_ALERT_REPEAT_MINUTES`, one all clear when the
-rule passes again.
-
-**Auto pause.** Only data errors pause: a new hard violation of a rule in `study.verify.pause_rules` (default
-`overrun`) sets the pause flag with source `integrity` (`PauseSource::Integrity`, reason
-`integrity: <pausing rule keys>`), so the usual `paused` alert follows. The other hard rules (`plan`, `provenance`,
-`foreign_speaker`) alert (`integrity`, Crit) and show on the panel, but never pause. Verify **never resumes**: resume by hand (`/study` or
-`study:resume`) after the cause is fixed, or deliberately despite it: only a **new** violation pauses again, so a finding that cannot be undone (runs started from a dirty checkout) does not block the study
-for good. The panel and the `integrity` alert keep showing it.
-
-**What is new.** Cache `study.verify.known:{study}` keeps, per rule that lists run ids for a pause (`overrun`,
-`foreign_speaker`), the run ids already reported. A violation is new only if it brings a run id not known for its rule:
-a changed message or a capped run list is not new. The known set only grows while the rule keeps failing and is
-dropped once it passes. A violation of a pausing rule becomes known only after the pause worked, or when the study is
-already paused by `integrity`; if the pause fails or a manual pause is active, the next check tries again. The
-`integrity` alert text says whether the study is paused by the integrity check, or that it is not (and which rules
-pause).
-
-**Full scan.** Every run reads all runs, turns and messages of the applied waves again, in chunks of runs; a fixed run
-clears at the next check. Only the plan check is cached (hourly, see `plan`); `--fresh` replans now.
-
-**Panel and status text.** `/study` has an "Integrity" card: the time of the last check, green when clean, amber with
-warnings, red with violations (rule key, message, run ids), "Never checked" without a cache entry. `StatusText` (the
-Discord report) carries one line with the counts and rule keys, never a percentage.
+Run it before an export and after anything unusual. It neither pauses nor alerts.
 
 **Duplicate turns, hard guard.** `job_logs` has a unique index `(project_id, turn_index)` (migration
 `2026_12_09_000003`, replacing the plain `job_logs_project_turn_index`; NULL turn indexes stay allowed). The migration
@@ -321,10 +243,6 @@ first lists existing duplicates (project, index, count) and stops without changi
 model (`TurnResult::stop('turn_taken')`) and `RunStudyProject` queues no successor, because the other job owns the chain.
 The index only catches two jobs that read the same `max(turn_index)`. The primary guard is the per-run
 `Cache::lock` in `RunStudyProject`; the `overrun` rule is the net if both fail.
-
-**Exports.** While the last verify failed, every export (`study:export-turns`, the statistics download) carries
-`INTEGRITY_WARNING.txt` with the hard findings, and `study:export-turns` prints them. `analysis/confirmatory.py` analyses
-such an export with a warning and copies the file next to its results.
 
 ## Smoke run without a model
 
@@ -335,8 +253,8 @@ Point it at a database of its own (SQLite or MySQL): fake turns are ordinary tur
 tidying up is deleting the file. Real environment variables win over `.env`, so the study `.env` stays as it is.
 Run it in a separate checkout, never next to a running study: the feed file lives in
 `storage/app/study/` and would be shared (the pause sits in the cache, here the smoke database). `BROADCAST_CONNECTION=log` keeps turns from failing when no
-Reverb server runs. A paused study (circuit breaker) makes `--stop-when-empty` return at once; `php artisan study:pause`
-then prints why. One scenario takes about 20 minutes:
+Reverb server runs. A paused study (circuit breaker) makes `--stop-when-empty` return at once; the
+`paused` event in `study_events` says why. One scenario takes about 20 minutes:
 
 ```bash
 export DB_CONNECTION=sqlite DB_DATABASE="$PWD/database/smoke.sqlite" STUDY_FAKE_LLM=true STUDY_MODULE=true BROADCAST_CONNECTION=log
@@ -357,20 +275,17 @@ rm -rf database/smoke.sqlite storage/app/smoke.zip storage/app/smoke-results sto
 what it does; other drivers are refused. Files go to `STUDY_BACKUP_PATH` (default
 `storage/app/study/backups`); only the newest `STUDY_BACKUP_KEEP` (48) `study-*.sqlite` and
 `study-*.sql.gz` files stay (no other file is touched). A failing backup is deleted and raises a
-`backup_failed` alert (dashboard, Discord, mail); a good one is silent. The last success is in the cache
+`backup_failed` alert (dashboard, Discord); a good one is silent. The last success is in the cache
 key `study.backup.last`.
 
 **sqlite:** `VACUUM INTO` (one consistent snapshot while workers write) to
-`study-<date>-<time>.sqlite`, then the copy is opened on its own, `PRAGMA integrity_check` runs and
-`projects`, `messages` and `job_logs` must have at least the rows the source had before the copy.
+`study-<date>-<time>.sqlite`.
 
 **mysql / mariadb:** `mysqldump --single-transaction --quick --routines --no-tablespaces --hex-blob`
 (binary: `STUDY_BACKUP_MYSQLDUMP`, default `mysqldump`), streamed into `study-<date>-<time>.sql.gz`. The
-password goes to mysqldump in `MYSQL_PWD`, never on the command line. The check does not restore the dump
-(the DB user may not create a database): it reads the gzip file to its end, requires mysqldump's final
-`-- Dump completed` line and a `CREATE TABLE` for `projects`, `messages` and `job_logs` (each if the
-table exists). That proves the dump is **complete, not that it restores.** Test a restore by hand now and
-then, on another machine:
+password goes to mysqldump in `MYSQL_PWD`, never on the command line. A non-zero exit fails the backup.
+The copy is **not** opened or restored automatically: test a restore by hand now and then, on another
+machine:
 
 ```
 gunzip -c study-<date>-<time>.sql.gz | mysql -u <user> -p <scratch_db>
