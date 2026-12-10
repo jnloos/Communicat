@@ -21,8 +21,7 @@ use Illuminate\Support\Facades\DB;
  *
  * Where a study batch stands, for the progress page: how many runs are done,
  * how fast turns come in, whether the workers still move, what went wrong in the
- * last hour. Operations only -- it never reads a share or an effect, so looking
- * at it during a batch cannot steer when to stop.
+ * last hour.
  *
  * A study cell is a project tagged with the `focus profile` category; its grid
  * position comes from that tag and `duo profile`, its batch from `wave`.

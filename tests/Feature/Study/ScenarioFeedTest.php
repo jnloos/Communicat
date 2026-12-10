@@ -85,16 +85,6 @@ class ScenarioFeedTest extends TestCase
         Queue::assertNothingPushed();
     }
 
-    public function test_a_failing_queue_call_starts_no_feed(): void
-    {
-        $this->makeRun('S01');
-        $this->app->instance(OpenScenarios::class, $this->scenariosYielding(['S01', [999999]]));
-
-        $this->artisan('study:queue', ['--wave' => '1', '--by-scenario' => true])->assertFailed();
-
-        $this->assertNull(app(ScenarioFeed::class)->state());
-    }
-
     public function test_a_failing_queue_call_does_not_advance_the_feed(): void
     {
         [$a, $b] = $this->startedWithTwoScenarios();

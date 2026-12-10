@@ -16,7 +16,6 @@ use App\Services\Study\Planning\WaveWriter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
-use ReflectionMethod;
 use Tests\TestCase;
 
 class ReplaceStudyRunTest extends TestCase
@@ -120,67 +119,30 @@ class ReplaceStudyRunTest extends TestCase
         $this->assertSame(2, StudyEvent::where('kind', 'run_replaced')->count());
     }
 
-    public function test_the_attempt_option_forces_a_free_attempt_within_the_limit(): void
-    {
-        app(GiveUp::class)->mark($this->original);
-
-        $this->artisan('study:replace', ['project' => $this->original->id, '--attempt' => 4])->assertFailed();
-        $this->artisan('study:replace', ['project' => $this->original->id, '--attempt' => 3])->assertSuccessful();
-
-        $this->assertTrue(Project::where('uuid', $this->plan->attempt(3)->uuid)->exists());
-        $this->assertFalse(Project::where('uuid', $this->plan->attempt(2)->uuid)->exists());
-    }
-
-    public function test_force_allows_attempts_up_to_the_hard_ceiling_and_no_further(): void
+    public function test_attempts_go_up_to_the_ceiling_and_no_further(): void
     {
         $previous = $this->original;
-        foreach (range(2, ReplaceRun::HARD_MAX_ATTEMPT) as $attempt) {
+        foreach (range(2, ReplaceRun::MAX_ATTEMPT) as $attempt) {
             app(GiveUp::class)->mark($previous);
-            $arguments = ['project' => $this->original->id] + ($attempt > ReplaceRun::MAX_ATTEMPT ? ['--force' => true] : []);
 
-            $this->artisan('study:replace', $arguments)->expectsOutputToContain($this->plan->key.':a'.$attempt)->assertSuccessful();
+            $this->artisan('study:replace', ['project' => $this->original->id])->expectsOutputToContain($this->plan->key.':a'.$attempt)->assertSuccessful();
 
             $previous = Project::where('uuid', $this->plan->attempt($attempt)->uuid)->firstOrFail();
         }
 
         app(GiveUp::class)->mark($previous);
-        $this->artisan('study:replace', ['project' => $this->original->id, '--force' => true])
-            ->expectsOutputToContain('at most :a'.ReplaceRun::HARD_MAX_ATTEMPT)
+        $this->artisan('study:replace', ['project' => $this->original->id])
+            ->expectsOutputToContain('at most :a'.ReplaceRun::MAX_ATTEMPT)
             ->assertFailed();
         $this->assertSame(64 + 8, Project::count());
     }
 
-    public function test_without_force_a4_is_refused_and_the_message_points_to_force(): void
-    {
-        $previous = $this->original;
-        foreach ([2, 3] as $attempt) {
-            app(GiveUp::class)->mark($previous);
-            $this->artisan('study:replace', ['project' => $this->original->id])->assertSuccessful();
-            $previous = Project::where('uuid', $this->plan->attempt($attempt)->uuid)->firstOrFail();
-        }
-        app(GiveUp::class)->mark($previous);
-
-        $this->artisan('study:replace', ['project' => $this->original->id])->expectsOutputToContain('--force')->assertFailed();
-        $this->artisan('study:replace', ['project' => $this->original->id, '--attempt' => 5])->assertFailed();
-        $this->assertFalse(Project::where('uuid', $this->plan->attempt(4)->uuid)->exists());
-    }
-
-    public function test_force_with_an_attempt_above_the_ceiling_is_refused(): void
-    {
-        app(GiveUp::class)->mark($this->original);
-
-        $this->artisan('study:replace', ['project' => $this->original->id, '--attempt' => 10, '--force' => true])->assertFailed();
-        $this->artisan('study:replace', ['project' => $this->original->id, '--attempt' => 7, '--force' => true])->assertSuccessful();
-
-        $this->assertTrue(Project::where('uuid', $this->plan->attempt(7)->uuid)->exists());
-    }
-
-    public function test_a_forced_replacement_is_a_known_run_not_a_stray_and_can_itself_be_replaced(): void
+    public function test_a_replacement_is_a_known_run_not_a_stray_and_can_itself_be_replaced(): void
     {
         $previous = $this->original;
         foreach (range(2, 4) as $attempt) {
             app(GiveUp::class)->mark($previous);
-            $this->artisan('study:replace', ['project' => $previous->id, '--force' => true])->assertSuccessful();
+            $this->artisan('study:replace', ['project' => $previous->id])->assertSuccessful();
             $previous = Project::where('uuid', $this->plan->attempt($attempt)->uuid)->firstOrFail();
         }
 
@@ -190,19 +152,10 @@ class ReplaceStudyRunTest extends TestCase
     public function test_a_project_beyond_the_ceiling_is_still_a_stray(): void
     {
         app(GiveUp::class)->mark($this->original);
-        $this->artisan('study:replace', ['project' => $this->original->id, '--attempt' => 9, '--force' => true])->assertSuccessful();
-        Project::where('uuid', $this->plan->attempt(9)->uuid)->firstOrFail()->forceFill(['uuid' => RunPlan::uuidOf($this->plan->key.':a10')])->save();
+        $this->artisan('study:replace', ['project' => $this->original->id])->assertSuccessful();
+        Project::where('uuid', $this->plan->attempt(2)->uuid)->firstOrFail()->forceFill(['uuid' => RunPlan::uuidOf($this->plan->key.':a10')])->save();
 
         $this->assertContains('study project', array_column(app(PlanCheck::class)->run(StudyWave::sole()->study)['deviations'], 1));
-    }
-
-    public function test_the_dashboard_replace_stays_within_the_default_limit(): void
-    {
-        $signature = (new ReflectionMethod(ReplaceRun::class, 'replace'))->getParameters();
-
-        $this->assertSame('force', $signature[3]->getName());
-        $this->assertFalse($signature[3]->getDefaultValue());
-        $this->assertStringNotContainsString('force', file_get_contents(app_path('Livewire/Study/ProgressPage.php')));
     }
 
     public function test_a_run_that_is_in_no_plan_fails_clearly(): void

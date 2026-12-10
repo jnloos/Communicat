@@ -32,7 +32,7 @@ final class PreparedWave
         return array_values(array_diff($this->problems, $this->overridable));
     }
 
-    /** Whether every problem is one that study:plan --force (or the page's override) may waive. */
+    /** Whether every problem is one that study:plan --reason (or the page's reason field) may waive. */
     public function canOverride(): bool
     {
         return $this->overridable !== [] && $this->hardProblems() === [];

@@ -48,7 +48,7 @@ final class StudyExport
 
     /**
      * The hard findings of the last study:verify, if it failed: an export taken then carries them
-     * as INTEGRITY_WARNING.txt, and analysis/confirmatory.py refuses such an export by default.
+     * as INTEGRITY_WARNING.txt, which analysis/confirmatory.py reports and copies next to its results.
      */
     public static function integrityWarning(): ?string
     {
@@ -60,7 +60,7 @@ final class StudyExport
 
         $lines = array_map(fn (array $finding) => "- {$finding['rule']}: {$finding['message']} [runs ".implode(', ', $finding['runs']).']', $last['violations']);
 
-        return 'study:verify reported hard violations at '.date('Y-m-d H:i:s', $last['at']).". Resolve them before the confirmatory analysis.\n".implode("\n", $lines);
+        return 'study:verify reported hard violations at '.date('Y-m-d H:i:s', $last['at']).". Check them before relying on this export.\n".implode("\n", $lines);
     }
 
     public function filename(string $label): string

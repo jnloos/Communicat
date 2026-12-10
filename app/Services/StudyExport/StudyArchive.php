@@ -71,7 +71,7 @@ final class StudyArchive
 
     /**
      * @param  array<string, array{list<string>, list<array<string, scalar|null>>}>  $tables  file name => [columns, rows]
-     * @param  string|null  $warning  written as INTEGRITY_WARNING.txt, which the analysis script refuses to read past
+     * @param  string|null  $warning  written as INTEGRITY_WARNING.txt, which the analysis script reports
      */
     public function write(string $path, array $tables, ?string $warning = null): void
     {

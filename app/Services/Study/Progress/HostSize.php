@@ -9,7 +9,6 @@ use Illuminate\Support\Facades\DB;
  * Thesis study, see docs/study.md.
  *
  * What the study's host has left: free space of the storage disk and the size of the database.
- * Operations only, like StudyProgress.
  */
 class HostSize
 {

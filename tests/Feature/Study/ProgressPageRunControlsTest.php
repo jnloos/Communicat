@@ -93,15 +93,15 @@ class ProgressPageRunControlsTest extends TestCase
         Queue::assertNothingPushed();
     }
 
-    public function test_a_stale_start_of_a_started_wave_is_refused_on_the_server(): void
+    public function test_a_stale_start_of_an_unapplied_wave_is_refused_on_the_server(): void
     {
-        $started = $this->makeRun('S01');
-        $this->spokenTurn($started, 1);
+        $this->makeRun('S01');
+        $this->wave->forceFill(['applied_at' => null])->save();
 
         $page = Livewire::test(ProgressPage::class)->call('startWave', 1);
 
         $page->assertSet('noticeVariant', 'warning');
-        $this->assertStringContainsString('not startable', $page->get('notice'));
+        $this->assertStringContainsString('not applied', $page->get('notice'));
         Queue::assertNothingPushed();
         $this->assertNull(app(ScenarioFeed::class)->state());
     }
@@ -167,24 +167,20 @@ class ProgressPageRunControlsTest extends TestCase
         $this->assertSame(0, StudyEvent::count());
     }
 
-    public function test_a_wave_that_cannot_be_started_is_not_offered_and_not_confirmable(): void
+    public function test_an_unapplied_wave_is_not_offered_and_not_confirmable(): void
     {
-        $started = $this->makeRun('S01');
-        $this->spokenTurn($started, 1);
+        $this->makeRun('S01');
+        $this->wave->forceFill(['applied_at' => null])->save();
 
         Livewire::test(ProgressPage::class)->assertSee(__('study.control.no_startable'))
             ->set('waveToStart', 1)->call('askToStartWave')->assertSet('pendingMethod', null)
             ->assertSee(__('study.control.notice.wave_not_startable'));
-
-        $this->wave->forceFill(['applied_at' => null])->save();
-        $this->makeRun('S02');
-
-        Livewire::test(ProgressPage::class)->set('waveToStart', 1)->call('askToStartWave')->assertSet('pendingMethod', null);
     }
 
-    public function test_an_applied_unstarted_wave_is_offered(): void
+    public function test_an_applied_wave_with_open_runs_is_offered_even_once_started(): void
     {
-        $this->makeRun('S01');
+        $started = $this->makeRun('S01');
+        $this->spokenTurn($started, 1);
 
         Livewire::test(ProgressPage::class)->assertSee('data-start-wave', false);
     }

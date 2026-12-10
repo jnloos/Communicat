@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Cache;
  *
  * Everything the dashboard, the watcher and /status show, read once: StudyProgress's report
  * plus pause, worker signal and latest events. The one source for all three, so none of them
- * builds its own standstill rule. Operations only, like StudyProgress: no share, no effect.
+ * builds its own standstill rule.
  */
 final readonly class StudySnapshot
 {

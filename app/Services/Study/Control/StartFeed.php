@@ -2,7 +2,6 @@
 
 namespace App\Services\Study\Control;
 
-use App\Models\JobLog;
 use App\Models\Project;
 use App\Models\StudyWave;
 use Illuminate\Support\Collection;
@@ -24,26 +23,25 @@ final class StartFeed
 
     /**
      * @param  (callable(string): void)|null  $warn
-     * @param  bool  $replace  false refuses while another feed is active (the dashboard); the console replaces it
      *
      * @throws ControlRefused
      */
-    public function start(StudyWave $wave, ?string $seed = null, ?callable $warn = null, bool $replace = true): FeedStart
+    public function start(StudyWave $wave, ?string $seed = null, ?callable $warn = null): FeedStart
     {
         $active = $this->feed->state();
 
-        if (! $replace && $active !== null) {
+        // One feed at a time, for every caller: replacing one silently would leave its scenario queued.
+        if ($active !== null) {
             throw new ControlRefused(
-                "A feed is already active (scenario {$active['scenario']}); stop it first.",
+                "A feed is already active (scenario {$active['scenario']}); stop it first (study:feed --stop).",
                 'feed_active',
                 ['scenario' => $active['scenario']],
             );
         }
 
-        // The dashboard offers only startable waves: a stale modal or a direct call must not start another one.
-        // The console may restart a started wave (replacing its feed), so it is not checked there.
-        if (! $replace && ! $this->startable()->contains('id', $wave->id)) {
-            throw new ControlRefused("Wave {$wave->number} is not startable (not applied, no open runs or already started).", 'not_startable', ['wave' => $wave->number]);
+        // A wave without applied_at is still being written; its runs are not complete yet.
+        if ($wave->applied_at === null) {
+            throw new ControlRefused("Wave {$wave->number} is not applied yet; no feed started.", 'not_startable', ['wave' => $wave->number]);
         }
 
         $next = $this->scenarios->next($wave);
@@ -53,24 +51,14 @@ final class StartFeed
         }
 
         [$scenario, $ids] = $next;
-        $projects = Project::whereKey($ids)->get();
-
-        // Like study:queue with explicit ids: an id that does not exist is a failure, and no feed state is written.
-        if ($projects->count() !== count($ids)) {
-            $missing = implode(', ', array_diff($ids, $projects->modelKeys()));
-
-            throw new ControlRefused("Runs not found: {$missing}; no feed started.", 'unknown_runs', ['ids' => $missing]);
-        }
-
-        $report = $this->queueRuns->queue($projects, $seed, $warn);
+        $report = $this->queueRuns->queue(Project::whereKey($ids)->get(), $seed, $warn);
         $this->feed->start($wave->id, $scenario, $seed);
 
         return new FeedStart($scenario, $report);
     }
 
     /**
-     * The waves of the newest study the dashboard offers: applied, with open runs, and not started
-     * yet (no run has a job log). The cheap started check goes first, `next()` reads every run.
+     * The waves of the newest study the dashboard offers: applied and with open runs.
      *
      * @return Collection<int, StudyWave>
      */
@@ -83,8 +71,7 @@ final class StartFeed
         }
 
         return StudyWave::where('study', $study)->whereNotNull('applied_at')->orderBy('number')->get()
-            ->filter(fn (StudyWave $wave) => ! JobLog::whereIn('project_id', $wave->runs()->select('projects.id'))->exists()
-                && $this->scenarios->next($wave) !== null)
+            ->filter(fn (StudyWave $wave) => $this->scenarios->next($wave) !== null)
             ->values();
     }
 }

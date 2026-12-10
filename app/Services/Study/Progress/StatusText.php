@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
  * Thesis study, see docs/study.md.
  *
  * The compact text of a snapshot for /status, the report and the mail. Counts, pace and
- * failure classes only (never the error text): see StudyBlindnessTest.
+ * failure classes (never the error text, which may hold paths or keys).
  */
 class StatusText
 {

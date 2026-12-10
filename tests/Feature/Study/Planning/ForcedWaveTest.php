@@ -12,7 +12,7 @@ use App\Services\Study\Planning\WaveRefused;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** study:plan --force --reason: the overridable WaveRules, what is stored, and that PlanCheck follows (docs/study.md). */
+/** study:plan --reason: the overridable WaveRules, what is stored, and that PlanCheck follows (docs/study.md). */
 class ForcedWaveTest extends TestCase
 {
     use RefreshDatabase;
@@ -58,33 +58,31 @@ class ForcedWaveTest extends TestCase
         return json_encode($data);
     }
 
-    public function test_without_force_a_changed_core_is_refused_and_the_hint_names_the_override(): void
+    public function test_without_a_reason_a_changed_core_is_refused_and_the_hint_names_the_override(): void
     {
         $this->artisan('study:plan', $this->arguments(self::changedCore()) + ['--apply' => true])
             ->expectsOutputToContain('core differs')
-            ->expectsOutputToContain('--force')
+            ->expectsOutputToContain('--reason')
             ->assertFailed();
 
         $this->assertSame(1, StudyWave::count());
         $this->assertSame(0, StudyEvent::where('kind', 'wave_forced')->count());
     }
 
-    public function test_force_needs_a_reason_and_apply(): void
+    public function test_a_reason_needs_apply_and_text(): void
     {
         $arguments = $this->arguments(self::changedCore());
 
-        $this->artisan('study:plan', $arguments + ['--apply' => true, '--force' => true])->expectsOutputToContain('--reason')->assertFailed();
-        $this->artisan('study:plan', $arguments + ['--apply' => true, '--force' => true, '--reason' => '   '])->assertFailed();
-        $this->artisan('study:plan', $arguments + ['--dry-run' => true, '--force' => true, '--reason' => 'why'])->assertFailed();
-        $this->artisan('study:plan', $arguments + ['--apply' => true, '--reason' => 'why'])->assertFailed();
+        $this->artisan('study:plan', $arguments + ['--apply' => true, '--reason' => '   '])->assertFailed();
+        $this->artisan('study:plan', $arguments + ['--dry-run' => true, '--reason' => 'why'])->expectsOutputToContain('--apply')->assertFailed();
 
         $this->assertSame(1, StudyWave::count());
         $this->assertSame(64, Project::count());
     }
 
-    public function test_force_with_a_reason_writes_the_wave_and_stores_what_was_overridden(): void
+    public function test_a_reason_writes_the_wave_and_logs_what_was_overridden(): void
     {
-        $this->artisan('study:plan', $this->arguments(self::changedCore()) + ['--apply' => true, '--force' => true, '--reason' => '  Budget raised for the main run.  '])
+        $this->artisan('study:plan', $this->arguments(self::changedCore()) + ['--apply' => true, '--reason' => '  Budget raised for the main run.  '])
             ->expectsOutputToContain('Wave 2 applied')
             ->assertSuccessful();
 
@@ -92,15 +90,13 @@ class ForcedWaveTest extends TestCase
         $this->assertNotNull($wave->applied_at);
         $this->assertTrue($wave->isForced());
         $this->assertSame('Budget raised for the main run.', $wave->override_reason);
-        $this->assertCount(1, $wave->overridden);
-        $this->assertStringContainsString("core differs from wave 1's", $wave->overridden[0]);
         $this->assertSame(128, Project::count());
 
         $event = StudyEvent::where('kind', 'wave_forced')->sole();
         $this->assertSame('warn', $event->level);
         $this->assertStringContainsString('Wave 2', $event->message);
         $this->assertStringContainsString('Budget raised for the main run.', $event->message);
-        $this->assertStringContainsString('core differs', $event->message);
+        $this->assertStringContainsString("core differs from wave 1's", $event->message);
         $this->assertNull(StudyWave::where('number', 1)->sole()->override_reason);
     }
 
@@ -108,14 +104,14 @@ class ForcedWaveTest extends TestCase
     {
         $this->artisan('study:plan', $this->arguments(self::changedScenario()) + ['--apply' => true])->expectsOutputToContain('Scenario 1 differs')->assertFailed();
 
-        $this->artisan('study:plan', $this->arguments(self::changedScenario()) + ['--apply' => true, '--force' => true, '--reason' => 'Typo in the topic.'])->assertSuccessful();
+        $this->artisan('study:plan', $this->arguments(self::changedScenario()) + ['--apply' => true, '--reason' => 'Typo in the topic.'])->assertSuccessful();
 
-        $this->assertStringContainsString('Scenario 1 differs', StudyWave::where('number', 2)->sole()->overridden[0]);
+        $this->assertStringContainsString('Scenario 1 differs', StudyEvent::where('kind', 'wave_forced')->sole()->message);
     }
 
-    public function test_force_never_waives_a_hard_problem(): void
+    public function test_a_reason_never_waives_a_hard_problem(): void
     {
-        $force = ['--apply' => true, '--force' => true, '--reason' => 'why'];
+        $force = ['--apply' => true, '--reason' => 'why'];
 
         // A gap: wave 3 without a wave 2.
         $this->artisan('study:plan', ['--wave' => 3, '--scenarios' => '2-2'] + ['manifest' => $this->file(self::changedCore())] + $force)->expectsOutputToContain('Wave 2 does not exist')->assertFailed();
@@ -130,11 +126,11 @@ class ForcedWaveTest extends TestCase
         $this->assertSame(0, StudyEvent::where('kind', 'wave_forced')->count());
     }
 
-    public function test_a_wave_that_is_not_applied_yet_cannot_be_followed_even_with_force(): void
+    public function test_a_wave_that_is_not_applied_yet_cannot_be_followed_even_with_a_reason(): void
     {
         StudyWave::query()->update(['applied_at' => null]);
 
-        $this->artisan('study:plan', $this->arguments(self::changedCore()) + ['--apply' => true, '--force' => true, '--reason' => 'why'])
+        $this->artisan('study:plan', $this->arguments(self::changedCore()) + ['--apply' => true, '--reason' => 'why'])
             ->expectsOutputToContain('not applied yet')
             ->assertFailed();
 
@@ -170,7 +166,7 @@ class ForcedWaveTest extends TestCase
 
     public function test_a_forced_wave_is_not_held_against_its_older_waves_by_the_plan_check(): void
     {
-        $this->artisan('study:plan', $this->arguments(self::changedCore()) + ['--apply' => true, '--force' => true, '--reason' => 'Budget raised.'])->assertSuccessful();
+        $this->artisan('study:plan', $this->arguments(self::changedCore()) + ['--apply' => true, '--reason' => 'Budget raised.'])->assertSuccessful();
 
         $report = app(PlanCheck::class)->run('tiny');
         $this->assertSame([], $report['deviations']);
@@ -186,7 +182,7 @@ class ForcedWaveTest extends TestCase
 
     public function test_each_wave_is_still_checked_against_its_own_manifest(): void
     {
-        $this->artisan('study:plan', $this->arguments(self::changedCore()) + ['--apply' => true, '--force' => true, '--reason' => 'Budget raised.'])->assertSuccessful();
+        $this->artisan('study:plan', $this->arguments(self::changedCore()) + ['--apply' => true, '--reason' => 'Budget raised.'])->assertSuccessful();
         Project::orderBy('id')->firstOrFail()->update(['turn_budget' => 99]);
         Project::orderByDesc('id')->firstOrFail()->update(['turn_budget' => 99]);
 

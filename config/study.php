@@ -60,7 +60,7 @@ return [
         'mysqldump' => env('STUDY_BACKUP_MYSQLDUMP', 'mysqldump'),
     ],
 
-    // study:verify (every 10 minutes, docs/study.md): integrity rules over the newest study. Counts and run ids only.
+    // study:verify (every 10 minutes, docs/study.md): integrity rules over the newest study.
     'verify' => [
         // Hard rules whose new violation also pauses the study (data errors). The other hard rules (plan, provenance,
         // foreign_speaker) raise the alert and show on the panel, but never pause.

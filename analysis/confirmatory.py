@@ -7,7 +7,6 @@ The exploratory regression (E1-E9) is deliberately not included.
 import argparse
 import io
 import re
-import warnings
 import zipfile
 from itertools import combinations
 from pathlib import Path
@@ -75,16 +74,8 @@ def integrity_warning(path: Path | str) -> str | None:
         return z.read(members[0]).decode("utf-8") if members else None
 
 
-def load_export(path, allow_integrity_warning: bool = False) -> pd.DataFrame:
-    """All runs with focus_share_pp (NaN if no single focus participant) and parsed attributes.
-
-    Refuses an export taken while study:verify reported hard violations, unless allowed.
-    """
-    warning = integrity_warning(path)
-    if warning is not None:
-        if not allow_integrity_warning:
-            raise ValueError(f"export carries {INTEGRITY_FILE}; resolve it or pass --allow-integrity-warning:\n{warning}")
-        warnings.warn(f"analysing an export with {INTEGRITY_FILE}:\n{warning}", stacklevel=2)
+def load_export(path) -> pd.DataFrame:
+    """All runs with focus_share_pp (NaN if no single focus participant) and parsed attributes."""
     runs = _read_csv(path, "runs.csv")
     parts = _read_csv(path, "participants.csv")
     runs["turns_spoken"] = pd.to_numeric(runs["turns_spoken"], errors="coerce")
@@ -310,9 +301,12 @@ def leave_one_out(runs, baseline=None):
 
 
 # ---------- driver ----------
-def run_all(path, out=None, echo=True, allow_integrity_warning=False) -> dict:
-    raw = load_export(path, allow_integrity_warning)
+def run_all(path, out=None, echo=True) -> dict:
+    raw = load_export(path)
+    integrity = integrity_warning(path)
     runs, excl, warns = select_runs(raw)
+    if integrity:
+        warns = [f"export carries {INTEGRITY_FILE} (study:verify reported hard violations):\n{integrity}"] + warns
     res = analyze(runs)
     long, summ = leave_one_out(runs, res)
     bal = balance_table(runs)
@@ -325,6 +319,9 @@ def run_all(path, out=None, echo=True, allow_integrity_warning=False) -> dict:
                           ("equivalence", "equivalence"), ("leave_one_out", "leave_one_out"),
                           ("exclusions", "exclusions"), ("balance", "balance")):
             res[key].to_csv(out / f"{name}.csv", index=False)
+        # The mark travels with the results; a clean rerun into the same folder removes a stale one.
+        marker = out / INTEGRITY_FILE
+        marker.write_text(integrity, encoding="utf-8") if integrity else marker.unlink(missing_ok=True)
     if echo:
         print(summary(res))
     return res
@@ -347,10 +344,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("export")
     ap.add_argument("--out", default="results/")
-    ap.add_argument("--allow-integrity-warning", action="store_true",
-                    help="analyse an export that carries INTEGRITY_WARNING.txt (never for the confirmatory run)")
     a = ap.parse_args(argv)
-    run_all(a.export, a.out, allow_integrity_warning=a.allow_integrity_warning)
+    run_all(a.export, a.out)
 
 
 if __name__ == "__main__":

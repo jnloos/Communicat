@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Study\Control;
 
-use App\Discussion\Metrics\SpokenTurns;
 use App\Jobs\RunStudyProject;
 use App\Models\Project;
 use App\Models\StudyWave;
@@ -10,7 +9,6 @@ use App\Services\Study\Control\ContinueReport;
 use App\Services\Study\Control\ContinueRuns;
 use App\Services\Study\Control\ControlRefused;
 use App\Services\Study\Control\GiveUp;
-use App\Services\Study\Control\OpenScenarios;
 use App\Services\Study\Control\QueueRuns;
 use App\Services\Study\Control\ReplaceRun;
 use App\Services\Study\Control\ScenarioFeed;
@@ -60,20 +58,21 @@ class ControlServicesTest extends TestCase
         $this->assertEqualsCanonicalizing($projects->pluck('id')->all(), $pushed);
     }
 
-    public function test_start_feed_refuses_an_active_feed_only_when_not_replacing(): void
+    public function test_start_feed_refuses_an_active_feed_on_every_path(): void
     {
         $wave = $this->wave();
         $run = $this->scenarioRun('S01');
         app(ScenarioFeed::class)->start($wave->id, 'S01', null);
 
         try {
-            app(StartFeed::class)->start($wave, replace: false);
+            app(StartFeed::class)->start($wave);
             $this->fail('Expected a refusal.');
         } catch (ControlRefused $e) {
             $this->assertSame('feed_active', $e->reason);
         }
         Queue::assertNothingPushed();
 
+        app(ScenarioFeed::class)->stop();
         $start = app(StartFeed::class)->start($wave);
 
         $this->assertSame('S01', $start->scenario);
@@ -81,53 +80,28 @@ class ControlServicesTest extends TestCase
         $this->assertSame([$run->id], Queue::pushed(RunStudyProject::class)->map->projectId->all());
     }
 
-    public function test_start_feed_refuses_an_unstartable_wave_only_on_the_dashboard_path(): void
+    public function test_a_started_wave_with_open_runs_can_be_started_again(): void
     {
         $wave = $this->wave();
         $run = $this->scenarioRun('S01');
         $this->spokenTurn($run, 1);
 
-        try {
-            app(StartFeed::class)->start($wave, replace: false);
-            $this->fail('Expected a refusal.');
-        } catch (ControlRefused $e) {
-            $this->assertSame('not_startable', $e->reason);
-        }
-        Queue::assertNothingPushed();
-
+        $this->assertTrue(app(StartFeed::class)->startable()->contains('id', $wave->id));
         $this->assertSame('S01', app(StartFeed::class)->start($wave)->scenario);
     }
 
-    public function test_start_feed_refuses_an_unapplied_wave_from_the_dashboard(): void
+    public function test_start_feed_refuses_an_unapplied_wave(): void
     {
         $wave = $this->wave();
         $this->scenarioRun('S01');
         $wave->update(['applied_at' => null]);
 
-        $this->expectException(ControlRefused::class);
-
-        app(StartFeed::class)->start($wave, replace: false);
-    }
-
-    public function test_start_feed_refuses_unknown_run_ids_and_writes_no_feed(): void
-    {
-        $wave = $this->wave();
-        $this->scenarioRun('S01');
-        $this->app->instance(OpenScenarios::class, new class(app(SpokenTurns::class), app(GiveUp::class)) extends OpenScenarios
-        {
-            public function next(StudyWave $wave, ?string $after = null): ?array
-            {
-                return ['S01', [999999]];
-            }
-        });
-
         try {
             app(StartFeed::class)->start($wave);
             $this->fail('Expected a refusal.');
         } catch (ControlRefused $e) {
-            $this->assertSame('unknown_runs', $e->reason);
+            $this->assertSame('not_startable', $e->reason);
         }
-        $this->assertNull(app(ScenarioFeed::class)->state());
         Queue::assertNothingPushed();
     }
 

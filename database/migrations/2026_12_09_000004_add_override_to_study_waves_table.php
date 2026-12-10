@@ -12,14 +12,13 @@ return new class extends Migration
     {
         Schema::table('study_waves', function (Blueprint $table) {
             $table->text('override_reason')->nullable();
-            $table->json('overridden')->nullable();
         });
     }
 
     public function down(): void
     {
         Schema::table('study_waves', function (Blueprint $table) {
-            $table->dropColumn(['override_reason', 'overridden']);
+            $table->dropColumn('override_reason');
         });
     }
 };

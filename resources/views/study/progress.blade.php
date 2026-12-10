@@ -1,4 +1,4 @@
-{{-- Thesis study, see docs/study.md. Operations only: no share, no effect. --}}
+{{-- Thesis study, see docs/study.md. --}}
 {{-- Cell tints are Flux's own badge colours, so text keeps AA contrast in both themes. --}}
 @php($states = [
     'done' => 'bg-green-400/20 text-green-800 dark:bg-green-400/40 dark:text-green-200',
@@ -57,7 +57,7 @@
                 : __('study.progress.running_idle')" />
     @endif
 
-    {{-- study:verify's last result: rule keys, short messages and run ids only. --}}
+    {{-- study:verify's last result. --}}
     @php($verify = $snapshot->verify)
     <flux:card class="mt-6" data-integrity>
         <flux:heading>{{ __('study.progress.integrity.heading') }}</flux:heading>
@@ -87,7 +87,7 @@
         @endif
     </flux:card>
 
-    {{-- The console's controls: counts and run ids only. Every button asks for confirmation first. --}}
+    {{-- The console's controls. Every button asks for confirmation first. --}}
     <flux:card class="mt-6" data-control>
         <flux:heading>{{ __('study.control.heading') }}</flux:heading>
 

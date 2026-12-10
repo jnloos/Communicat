@@ -2,7 +2,7 @@
 
 namespace App\Services\Study\Control;
 
-/** What ContinueRuns did per project id: counts and run ids only. */
+/** What ContinueRuns did per project id. */
 final readonly class ContinueReport
 {
     public const CONTINUED = 'continued';

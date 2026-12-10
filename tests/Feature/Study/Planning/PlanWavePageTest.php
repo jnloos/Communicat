@@ -116,12 +116,6 @@ class PlanWavePageTest extends TestCase
             ->call('preview')
             ->assertSee('core differs')
             ->assertSee(__('study.plan.override'))
-            ->assertDontSee(__('study.plan.reason'))
-            ->call('confirmApply')
-            ->assertNotDispatched('open-confirm');
-
-        $page->set('override', true)
-            ->assertSee(__('study.plan.reason'))
             ->call('confirmApply')
             ->assertHasErrors('reason')
             ->assertNotDispatched('open-confirm');
@@ -134,10 +128,9 @@ class PlanWavePageTest extends TestCase
 
         $wave = StudyWave::where('number', 2)->sole();
         $this->assertSame('Budget raised for the main run.', $wave->override_reason);
-        $this->assertStringContainsString('core differs', $wave->overridden[0]);
         $this->assertSame(1, StudyEvent::where('kind', 'wave_forced')->count());
         Queue::assertPushed(ApplyWave::class, fn (ApplyWave $job) => $job->waveId === $wave->id);
-        $page->assertSet('override', false)->assertSet('reason', '');
+        $page->assertSet('reason', '');
     }
 
     public function test_the_override_is_not_offered_for_a_hard_problem_or_without_problems(): void
@@ -148,7 +141,7 @@ class PlanWavePageTest extends TestCase
         $this->secondWave(ForcedWaveTest::changedCore())->set('from', 1)->call('preview')
             ->assertSee('must start at scenario 2')
             ->assertDontSee(__('study.plan.override'))
-            ->set('override', true)->set('reason', 'why')
+            ->set('reason', 'why')
             ->call('confirmApply')
             ->assertNotDispatched('open-confirm');
 
@@ -158,17 +151,16 @@ class PlanWavePageTest extends TestCase
         $this->assertSame(1, StudyWave::count());
     }
 
-    public function test_the_override_flag_alone_does_not_waive_anything_when_the_preview_found_no_problem_to_waive(): void
+    public function test_a_reason_alone_does_not_waive_anything_when_the_preview_found_no_problem_to_waive(): void
     {
         Queue::fake();
         $this->asAdmin();
 
-        $this->page()->set('override', true)->set('reason', 'why')->call('preview')->assertDontSee(__('study.plan.override'))
+        $this->page()->set('reason', 'why')->call('preview')->assertDontSee(__('study.plan.override'))
             ->call('confirmApply')->call('executeConfirmed');
 
         $wave = StudyWave::sole();
         $this->assertNull($wave->override_reason);
-        $this->assertNull($wave->overridden);
         $this->assertSame(0, StudyEvent::where('kind', 'wave_forced')->count());
     }
 

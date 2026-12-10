@@ -21,8 +21,7 @@ use Illuminate\Support\Facades\DB;
  *
  * The integrity rules of study:verify over the newest study. Hard rules (a violation alerts; a
  * new duplicate_turn or overrun also pauses the study, see study.verify.pause_rules): plan conformance, one provenance per wave, complete turns, no duplicate turn index.
- * Warnings: odd message text, a selector that fails to parse. Blind like all monitoring: counts,
- * rule keys and run ids only, never a share of speaking, a profile or a pipeline's outcome.
+ * Warnings: odd message text, a selector that fails to parse.
  *
  * A finding is `['rule' => key, 'message' => short English text, 'runs' => up to max_run_ids project ids]`.
  *
@@ -186,7 +185,7 @@ final class IntegrityCheck
 
     /**
      * The evidence is the deviation keys (a planned run's key, "project N" for a stray), not project ids: a planned
-     * run that is missing resolves to no project, and would never be new. Internal only, a key encodes the profile.
+     * run that is missing resolves to no project, and would never be new.
      *
      * @return array{0: array{rule: string, message: string, runs: list<int>}|null, 1: list<string>} the finding and every deviation key behind it
      */
@@ -367,7 +366,7 @@ final class IntegrityCheck
         ]));
     }
 
-    /** Rule 7. Technical errors of the speaker selection only; no outcome is compared between pipelines. */
+    /** Rule 7. Technical errors of the speaker selection. */
     private function selectorHealth(): array
     {
         $rate = config('study.verify.selector_failure_rate');

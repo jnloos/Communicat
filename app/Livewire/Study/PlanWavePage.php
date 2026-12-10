@@ -30,7 +30,7 @@ class PlanWavePage extends Component
 {
     use NeedsConfirmation, WithFileUploads;
 
-    private const REASON_RULES = 'required|string|min:3|max:2000';
+    private const REASON_RULES = 'required|string|max:2000';
 
     /** Where the manifest comes from: a study folder in the repository, or an uploaded file. */
     public string $source = 'folder';
@@ -45,9 +45,7 @@ class PlanWavePage extends Component
 
     public ?int $to = null;
 
-    /** Override the wave rules a changed core or earlier scenario breaks (only offered when the preview says it can). */
-    public bool $override = false;
-
+    /** Why the wave rules a changed core or earlier scenario breaks are overridden (only asked when the preview says it can). */
     public string $reason = '';
 
     /** PlanPreview::of() of the last preview; empty before one. */
@@ -82,7 +80,7 @@ class PlanWavePage extends Component
 
     public function confirmApply(): void
     {
-        $forced = $this->overview !== [] && $this->overview['problems'] !== [] && $this->overview['can_override'] && $this->override;
+        $forced = $this->overview !== [] && $this->overview['problems'] !== [] && $this->overview['can_override'];
 
         if ($this->overview === [] || ($this->overview['problems'] !== [] && ! $forced)) {
             return;
@@ -111,7 +109,7 @@ class PlanWavePage extends Component
             return;
         }
 
-        $force = ! $prepared->isAcceptable() && $prepared->canOverride() && $this->override;
+        $force = ! $prepared->isAcceptable() && $prepared->canOverride();
 
         if (! $prepared->isAcceptable() && ! $force) {
             $this->overview = app(WavePlanning::class)->preview($prepared, auth()->user(), withPrompts: false);
@@ -127,7 +125,6 @@ class PlanWavePage extends Component
         ApplyWave::dispatch($wave->id);
         $this->applying = $wave->id;
         $this->overview = [];
-        $this->override = false;
         $this->reason = '';
     }
 

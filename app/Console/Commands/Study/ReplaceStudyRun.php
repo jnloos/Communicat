@@ -7,24 +7,13 @@ use App\Services\Study\Control\ControlRefused;
 use App\Services\Study\Control\ReplaceRun;
 use Illuminate\Console\Command;
 
-/**
- * Thesis study, see docs/study.md.
- *
- * An emergency tool: a run that cannot get through is written again from its own plan,
- * identical in personas, seats, seed, topic, model, budget and pipeline, under the key
- * `...:a2` (at most `:a3`; `--force` allows up to `:a9`). The old run stays given up and in the export. The paper treats
- * a replacement as a noted deviation; study:continue is the normal way back.
- *
- * The work is Control\ReplaceRun, shared with the dashboard.
- */
+/** Thesis study, see docs/study.md and Control\ReplaceRun, which does the work. */
 class ReplaceStudyRun extends Command
 {
     protected $signature = 'study:replace
-        {project : Id of a given-up run of a study wave}
-        {--attempt= : Force the attempt number (2 or 3, with --force up to 9); without it the next free one}
-        {--force : Allow attempts beyond a3, up to a9 (a noted deviation, console only)}';
+        {project : Id of a given-up run of a study wave}';
 
-    protected $description = 'Write a given-up study run again as an identical replacement (key suffix :a2, :a3) and queue it.';
+    protected $description = 'Write a given-up study run again as an identical replacement (key suffix :a2 up to :a9) and queue it.';
 
     public function handle(ReplaceRun $replace): int
     {
@@ -37,7 +26,7 @@ class ReplaceStudyRun extends Command
         }
 
         try {
-            $replacement = $replace->replace($project, $this->option('attempt') === null ? null : (int) $this->option('attempt'), $this->warn(...), (bool) $this->option('force'));
+            $replacement = $replace->replace($project, $this->warn(...));
         } catch (ControlRefused $e) {
             $this->error($e->getMessage());
 

@@ -18,7 +18,7 @@ use Illuminate\Support\Collection;
  * database holds (spec 4, study:check). Each wave is planned from its own
  * manifest copy, and the newest copy must give the same runs for every older
  * scenario: that is the proof that a later wave changed nothing an earlier one
- * planned. Except after a forced wave (study:plan --force, an explicit override of WaveRules): its manifest
+ * planned. Except after a forced wave (study:plan --reason, an explicit override of WaveRules): its manifest
  * differs from the older waves' on purpose, so the cross-check starts at the newest forced wave and the older
  * waves are judged by their own copies only.
  */
@@ -171,12 +171,12 @@ final class PlanCheck
         return $definitions->mapWithKeys(fn (PersonaAttribute $definition) => [$definition->name => $levels[$definition->id]->value])->all();
     }
 
-    /** Projects tagged with this study that no wave planned. A replacement run (study:replace, key suffix :a2 up to :a9 with --force) is no stray. */
+    /** Projects tagged with this study that no wave planned. A replacement run (study:replace, key suffix :a2 up to :a9) is no stray. */
     private function strays(string $study, array $planned): void
     {
         foreach ($planned as $run) {
             if (is_array($run)) {
-                for ($attempt = 2; $attempt <= ReplaceRun::HARD_MAX_ATTEMPT; $attempt++) {
+                for ($attempt = 2; $attempt <= ReplaceRun::MAX_ATTEMPT; $attempt++) {
                     $planned[RunPlan::uuidOf("{$run[0]->key}:a{$attempt}")] = true;
                 }
             }

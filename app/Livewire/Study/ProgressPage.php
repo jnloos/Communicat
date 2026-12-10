@@ -35,7 +35,7 @@ use RuntimeException;
  * scenario, stop the feed, continue or replace given-up runs. Every action goes through the confirm
  * modal, runs under a short cache lock (a double click or a second tab runs it once) and reports
  * back in `$notice`. The work lives in Services/Study/Control, shared with the study:* commands.
- * Counts and run ids only, never a share. Admins only: the route checks it for the first request,
+ * Admins only: the route checks it for the first request,
  * boot() for every update after it.
  */
 class ProgressPage extends Component
@@ -173,7 +173,7 @@ class ProgressPage extends Component
             }
 
             try {
-                $start = app(StartFeed::class)->start($wave, null, $this->collectWarning(...), replace: false);
+                $start = app(StartFeed::class)->start($wave, null, $this->collectWarning(...));
             } catch (ControlRefused $e) {
                 $this->refused($e);
 

@@ -13,7 +13,7 @@ use App\Models\StudyWave;
  * still change. Asking for a wave that exists continues an interrupted apply,
  * so only the very same file and range pass.
  *
- * Two checks of a later wave can be overridden explicitly (study:plan --force --reason, docs/study.md):
+ * Two checks of a later wave can be overridden explicitly (study:plan --reason, docs/study.md):
  * the manifest's core differs from the previous wave's, and an earlier scenario differs from what that wave
  * planned. Everything else stays hard, because it would corrupt the numbering or the planning itself: wave
  * numbering and gaps, a previous wave missing or not applied, the start scenario, the range, a wave that

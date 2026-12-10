@@ -51,7 +51,7 @@ final class WavePlanning
      * The wave's row: created, or the existing one when an interrupted apply
      * continues (WaveRules let it through only with the same file and range, and only for its own user).
      *
-     * @param  string|null  $overrideReason  set (study:plan --force, the page's override) to waive the overridable
+     * @param  string|null  $overrideReason  set (study:plan --reason, the page's reason field) to waive the overridable
      *                                       WaveRules problems; a blank reason is refused, a hard problem never waived
      *
      * @throws WaveRefused
@@ -64,24 +64,21 @@ final class WavePlanning
             throw new WaveRefused(['An override needs a reason.']);
         }
 
-        $overridden = null;
-        if (! $wave->isAcceptable()) {
-            if ($overrideReason === null || ! $wave->canOverride()) {
-                throw new WaveRefused($wave->problems);
-            }
-            $overridden = $wave->overridable;
+        $forced = ! $wave->isAcceptable();
+        if ($forced && ($overrideReason === null || ! $wave->canOverride())) {
+            throw new WaveRefused($wave->problems);
         }
 
         $existing = StudyWave::where('study', $wave->manifest->study())->where('number', $wave->number)->first();
 
         if ($existing === null) {
-            $row = StudyWave::record($wave->manifest, $wave->number, $wave->from, $wave->to, $owner->id, $overridden === null ? null : $overrideReason, $overridden);
+            $row = StudyWave::record($wave->manifest, $wave->number, $wave->from, $wave->to, $owner->id, $forced ? $overrideReason : null);
 
-            if ($overridden !== null) {
+            if ($forced) {
                 StudyEvent::create([
                     'kind' => 'wave_forced',
                     'level' => 'warn',
-                    'message' => "Wave {$row->number} of study {$row->study} planned over overridden wave rules: ".implode(' ', $overridden)." Reason: {$overrideReason}",
+                    'message' => "Wave {$row->number} of study {$row->study} planned over overridden wave rules: ".implode(' ', $wave->overridable)." Reason: {$overrideReason}",
                 ]);
             }
 

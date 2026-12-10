@@ -20,16 +20,13 @@ class StudyWave extends Model
     protected $fillable = [
         'study', 'number', 'first_scenario', 'last_scenario',
         'manifest', 'manifest_sha256', 'core_sha256', 'user_id', 'project_group_id', 'applied_at', 'failed_reason', 'failed_at',
-        'override_reason', 'overridden',
+        'override_reason',
     ];
 
-    protected $casts = ['applied_at' => 'datetime', 'failed_at' => 'datetime', 'overridden' => 'array'];
+    protected $casts = ['applied_at' => 'datetime', 'failed_at' => 'datetime'];
 
-    /**
-     * @param  string|null  $overrideReason  why WaveRules were overridden (study:plan --force); null for a normal wave
-     * @param  list<string>|null  $overridden  the WaveRules problems that were overridden
-     */
-    public static function record(Manifest $manifest, int $number, int $from, int $to, ?int $userId, ?string $overrideReason = null, ?array $overridden = null): self
+    /** @param  string|null  $overrideReason  why WaveRules were overridden; null for a normal wave */
+    public static function record(Manifest $manifest, int $number, int $from, int $to, ?int $userId, ?string $overrideReason = null): self
     {
         return static::create([
             'study' => $manifest->study(),
@@ -41,7 +38,6 @@ class StudyWave extends Model
             'core_sha256' => $manifest->coreHash(),
             'user_id' => $userId,
             'override_reason' => $overrideReason,
-            'overridden' => $overridden,
         ]);
     }
 
@@ -96,7 +92,7 @@ class StudyWave extends Model
         return $this->failed_at !== null;
     }
 
-    /** Planned over an explicit override of WaveRules (study:plan --force): PlanCheck does not hold its older scenarios against it. */
+    /** Planned over an explicit override of WaveRules (study:plan --reason): PlanCheck does not hold its older scenarios against it. */
     public function isForced(): bool
     {
         return $this->override_reason !== null;

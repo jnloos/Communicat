@@ -15,18 +15,18 @@ its pages off.
 | One queue job per turn, re-queues its run (spec `2026-11-15-studie-steuerung-design.md`) | `app/Jobs/RunStudyProject.php` |
 | `php artisan study:queue [ids…] [--group=ID] [--order-seed=N]` (skips `superseded` runs) | `app/Console/Commands/Study/QueueStudyRuns.php` |
 | `study:queue --wave=N --by-scenario [--order-seed=…]`, `php artisan study:feed [--stop\|--status]` (scenario feed, see "Scenario by scenario") | `QueueStudyRuns.php`, `FeedStudy.php`, `app/Services/Study/Control/{ScenarioFeed,OpenScenarios}.php` |
-| `php artisan study:continue [ids…] [--group=ID]`, `study:replace ID [--attempt=N] [--force]` (given-up runs, see "Failed runs") | `app/Console/Commands/Study/{ContinueStudyRuns,ReplaceStudyRun}.php` |
+| `php artisan study:continue [ids…] [--group=ID]`, `study:replace ID` (given-up runs, see "Failed runs") | `app/Console/Commands/Study/{ContinueStudyRuns,ReplaceStudyRun}.php` |
 | The work behind `study:queue`, `study:continue`, `study:replace` and the dashboard buttons (one code path, so they cannot drift) | `app/Services/Study/Control/{QueueRuns,StartFeed,ContinueRuns,ReplaceRun}.php` (+ `ControlRefused`, report classes) |
 | `php artisan study:pause {reason?}`, `php artisan study:resume` | `app/Console/Commands/Study/PauseStudy.php`, `ResumeStudy.php` |
 | Pause flag, circuit breaker, per-run health, giving up a run, queued runs | `app/Services/Study/Control/` |
 | `BreakerTripped` (fired once per breaker pause, for alerting) | `app/Events/BreakerTripped.php` |
 | Planning: manifest, pure planner (`"seating": "block"`: focus seat drawn per scenario and block; `"name_draw": "reuse"`: names come back across scenarios, unique within one), idempotent writer, check (spec `2026-11-15-studie-planung-design.md`) | `app/Services/Study/Planning/` |
 | Manifests: one folder per study (`study.json`, `names.json`, `scenarios/sNN.json`), read directly by `study:plan` and the plan page; `study:manifest` / `build.sh` write the joined file | `resources/study/manifests/`, `app/Services/Study/Planning/ManifestFolder.php`, `app/Console/Commands/Study/BuildStudyManifest.php` |
-| `php artisan study:plan {manifest} --wave=N --scenarios=FROM-TO [--user=ID] (--dry-run \| --apply [--force --reason="…"])` | `app/Console/Commands/Study/PlanStudyWave.php` |
+| `php artisan study:plan {manifest} --wave=N --scenarios=FROM-TO [--user=ID] (--dry-run \| --apply [--reason="…"])` | `app/Console/Commands/Study/PlanStudyWave.php` |
 | `php artisan study:check [--study=main]` (exit FAILURE on any deviation) | `app/Console/Commands/Study/CheckStudyPlan.php` |
 | Planning page `/study/plan` (admins: study folder or upload, preview, apply) | `app/Livewire/Study/PlanWavePage.php`, `resources/views/study/plan.blade.php` |
 | Writes a confirmed wave, on the app's **default** queue | `app/Jobs/ApplyWave.php` |
-| Table `study_waves` (one row per wave: range, manifest copy, hashes, group, `applied_at`, `override_reason` and `overridden` of a forced wave) | `app/Models/StudyWave.php`, `database/migrations/2026_11_15_*` |
+| Table `study_waves` (one row per wave: range, manifest copy, hashes, group, `applied_at`, `override_reason` of a forced wave) | `app/Models/StudyWave.php`, `database/migrations/2026_11_15_*` |
 | Table `study_events` (monitoring log: kind, level, message; the dashboard's "Latest messages") | `app/Models/StudyEvent.php`, `database/migrations/2026_11_15_*` |
 | Read model for dashboard, watcher and `/status` and its text form | `app/Services/Study/Progress/StudySnapshot.php`, `StatusText.php` |
 | `php artisan study:watch` (scheduled every minute in `routes/console.php` while on): standstill, pause, finished wave, report, then the healthchecks ping | `app/Console/Commands/Study/WatchStudy.php`, `app/Services/Study/Watch/` |
@@ -54,13 +54,12 @@ A, B or C of the scenario description the persona reads; since 03.12.2026, an ol
 wave gets it by applying it again). Attributes Role, Gender, Origin are shown `all`, every other
 attribute `none`. Each wave files its runs in the owner's sidebar group
 `Studie {study} · Welle {n}`, so `study:queue --group=<id>` takes them; queue
-only after `applied_at` is set (the page shows it). It shows operations only, never a share or an effect: looking at it
-during a batch must not be able to steer when to stop.
+only after `applied_at` is set (the page shows it).
 
-**Overriding the wave rules (`study:plan --apply --force --reason="…"`).** A deliberate change of the
+**Overriding the wave rules (`study:plan --apply --reason="…"`).** A deliberate change of the
 core (everything but the scenarios, `names.json` included) or of a scenario an earlier wave already planned is
 refused by default. Two checks of `WaveRules` can be overridden, because they describe a decision and not a
-corrupt state; every other check stays hard, with or without `--force`:
+corrupt state; every other check stays hard, with or without a reason:
 
 | Check | Overridable |
 |---|---|
@@ -71,11 +70,10 @@ corrupt state; every other check stays hard, with or without `--force`:
 | The wave exists already with another range or another manifest | no |
 | An invalid manifest (`ManifestProblems`, including the `NameDraw` capacity), the catalog and attribute template checks, a planned name that belongs to another persona, a persona edited by hand | no |
 
-`--force` needs `--apply` and a non-blank `--reason` (both refused otherwise, and `--reason` without `--force`
-too). It waives the overridable problems only when no hard one is left. The wave row stores
-`override_reason` (text) and `overridden` (json, the waived problems); a `wave_forced` event (warn) names wave,
-problems and reason. On `/study/plan`, when the preview reports only overridable problems, an "Override wave
-rules" checkbox appears with a required reason field; ticking it enables "Apply wave". The paper must state
+`--reason` needs `--apply`. It waives the overridable problems only when no hard one is left. The wave row
+stores `override_reason`; a `wave_forced` event (warn) names wave, waived problems and reason. On `/study/plan`,
+when the preview reports only overridable problems, a required reason field appears and "Apply wave" stays
+enabled; applying without a reason is refused. The paper must state
 every forced wave: it breaks "the core and the earlier scenarios stay as planned".
 `study:check` and `study:verify` (rule `plan`) judge each wave against its own manifest copy as always. They
 **skip the cross-check of older scenarios against the newest manifest for every wave before the newest forced
@@ -158,12 +156,11 @@ never queued by `study:queue`. Two commands bring it back, both only for given-u
   run gets a fresh 10/20/30 budget instead of being given up again at its next failure
   (the old 30 failed rows stay in `job_logs`). Same run, same project, no deviation in
   the data.
-- `study:replace ID [--attempt=N] [--force]` is for emergencies only, when a run cannot get through
+- `study:replace ID` is for emergencies only, when a run cannot get through
   at all. It recomputes the run's `RunPlan` from the wave's stored manifest (the Planner
   is pure and deterministic, so the plan is the one `study:plan` wrote) and writes it
-  again through `WaveWriter::writeInstance` with the key `…:a2` (then `:a3`; without `--force`
-  never more, with `--force` up to `:a9`, the hard ceiling `ReplaceRun::HARD_MAX_ATTEMPT`; `RunPlan::attempt()`).
-  `--force` is console only, the dashboard button never forces; `--attempt` takes up to the ceiling with it. Personas, seats, seed, topic, model, budget, pipeline and
+  again through `WaveWriter::writeInstance` with the key `…:a2` (then `:a3` and so on up to `:a9`,
+  `ReplaceRun::MAX_ATTEMPT`; `RunPlan::attempt()`). Console and dashboard take the next free attempt. Personas, seats, seed, topic, model, budget, pipeline and
   all study tags are identical; the personas are the same expert records (found by content
   uuid). The old run stays given up and in the export. The new project's title ends in
   ` a2`/` a3` (the key itself is not stored; its uuid is `uuid5(key)`), and a
@@ -176,9 +173,10 @@ never queued by `study:queue`. Two commands bring it back, both only for given-u
 **Dashboard controls.** `/study` has a "Control" card so the study can be run without the console
 (admins only: `Gate::authorize('admin')` in `boot()` and in every action, like pause and resume):
 
-- **Start wave:** a select offers the waves of the newest study that are applied, have open runs and
-  have not been started (no run has a `job_logs` row); the server checks this again on confirm (`StartFeed::startable()`, only on the dashboard path, the console may restart a started wave) and refuses a stale choice. An id of the scenario that does not exist refuses the start in both paths, with no feed written. Same as `study:queue --wave=N --by-scenario`
-  (`Control\StartFeed`), but it refuses while another feed is active (the console replaces it). If the last
+- **Start wave:** a select offers the waves of the newest study that are applied and have open runs
+  (`StartFeed::startable()`), so a stopped or half-done wave can be started again. Same as `study:queue --wave=N --by-scenario`
+  (`Control\StartFeed`). Both refuse an unapplied wave and refuse while another feed is active: stop it first
+  (`study:feed --stop`), then start again. If the last
   `study:verify` found a hard violation (`study.verify.last`, `ok` false) the confirmation names the rule
   keys; it warns, it does not block.
 - **Feed status / Stop feed:** the state `study:feed --status` prints, and `study:feed --stop`.
@@ -195,7 +193,7 @@ already queued) and the page shows a notice (`$notice`, a callout with `data-not
 queued", or why nothing happened. Start, stop (`manual` events) are recorded in `study_events`; continue and
 replace write their usual `run_continued` / `run_replaced` events. If the study is paused, the notice of start, continue and replace says the runs wait for `study:resume`; stale
 unique locks released by `RunQueue` are listed in the notice. The control data (startable waves, given-up runs) is
-cached 30 s (`study.ui.control`) so the 30 s poll stays cheap; every control action drops it. Blind: counts and run ids only.
+cached 30 s (`study.ui.control`) so the 30 s poll stays cheap; every control action drops it.
 
 **Pause.** `storage/app/study/pause.json` (`config('study.pause_file')`) pauses the
 whole study; a file because `cache:clear`/`optimize:clear` must not lift it. A
@@ -232,9 +230,7 @@ on unlinking a stale one and failed turns.
 
 **Monitoring** (spec `2026-11-15-studie-ueberwachung-design.md`). The bot reports and
 answers `/status`; it controls nothing (pause and resume: dashboard buttons, which go
-through the confirm modal, and `study:pause`/`study:resume`). **Blind:** nothing here
-reads a share, Gini or effect; `StudyBlindnessTest` greps every study path (its `STUDY_CODE` list) for the metric
-classes. `StudySnapshot` is the one source; the standstill rule exists once, in
+through the confirm modal, and `study:pause`/`study:resume`). `StudySnapshot` is the one source; the standstill rule exists once, in
 `StudyProgress` (`stale`). `study:watch` runs on the scheduler (`schedule:work` in
 `composer dev`, the scheduler unit in production; the cache must be persistent, not
 `array`). Alert states live in the cache (`study.alert.*`): send on start, remind after
@@ -286,14 +282,13 @@ and `JobStatus::Interrupted`.
 checks the newest study (the study of the newest `study_waves` row; `--study=NAME` picks another). The result is
 kept with `Cache::forever('study.verify.last', ['at' => ts, 'ok' => bool, 'violations' => [...], 'warnings' => [...]])`
 (persistent cache needed, like the alerts). A finding is `['rule' => key, 'message' => short English text, 'runs' => at
-most 20 project ids]`. **Blind:** counts, rule keys and run ids only; no speaking share, no breakdown by focus or duo
-profile, no comparison of outcomes between pipelines. Exit code is FAILURE on any hard violation.
+most 20 project ids]`. Exit code is FAILURE on any hard violation.
 
 Hard rules (a violation raises the `integrity` alert and shows on the panel; only a new `duplicate_turn` or `overrun` also pauses the study, see below):
 
 | Key | Rule |
 |---|---|
-| `plan` | `PlanCheck` (the same as `study:check`) finds no deviation. It replans every wave and loads every run with its personas and tags, too heavy every 10 minutes on thousands of runs, so it runs **at most hourly** (`STUDY_VERIFY_PLAN_EVERY_MINUTES`, 60); in between the last result, deviations included, is reused (cache `study.verify.plan`), but not once the set of applied waves changed. Waves without `applied_at` (being written by `WavePlanning::apply`) are ignored, and so are their projects. A replacement run (`:a2` to `:a9`) is not a stray. A fixed plan therefore clears within the hour; `study:verify --fresh` replans now. Run keys are mapped to project ids for the findings (a key encodes the profile, so it is not shown); newness (`study.verify.known`) uses the deviation keys themselves (run key, `project N` for a stray), internally only, so a planned run that is missing (no project) still counts as new. |
+| `plan` | `PlanCheck` (the same as `study:check`) finds no deviation. It replans every wave and loads every run with its personas and tags, too heavy every 10 minutes on thousands of runs, so it runs **at most hourly** (`STUDY_VERIFY_PLAN_EVERY_MINUTES`, 60); in between the last result, deviations included, is reused (cache `study.verify.plan`), but not once the set of applied waves changed. Waves without `applied_at` (being written by `WavePlanning::apply`) are ignored, and so are their projects. A replacement run (`:a2` to `:a9`) is not a stray. A fixed plan therefore clears within the hour; `study:verify --fresh` replans now. Run keys are mapped to project ids for the findings; newness (`study.verify.known`) uses the deviation keys themselves (run key, `project N` for a stray), internally only, so a planned run that is missing (no project) still counts as new. |
 | `provenance` | All started runs of one wave share one commit, one prompt hash (`run_config.provenance`) and one model (`run_config.model.key` and `.model`), and none has `dirty: true`. The runs outside the most common value are listed. |
 | `overrun` | No run has more spoken turns (`SpokenTurns`) than its `turn_budget`. A run is done at its budget (`StudyProgress`), so "done means exactly the budget" is the same rule. |
 | `foreign_speaker` | Every spoken turn's speaker is in the run's recorded cast (`run_config.cast`, written at the start), so a persona who spoke and left stays legitimate, as in `SpokenTurns`. A run without a cast falls back to its seated experts. |
@@ -305,7 +300,7 @@ Warnings (never pause, never block; alert `integrity_warning`):
 |---|---|
 | `message_short` | Spoken messages (`messages.expert_id` set) that are empty or shorter than `study.verify.min_message_chars` (20). |
 | `message_refusal` | Spoken messages whose first 200 characters match `study.verify.refusal_patterns` (regexes, English and German: "I can't", "I cannot", "As an AI", "Als KI", "Ich kann nicht"). A heuristic: it also catches a persona who really says "I can't agree". |
-| `selector_failures` | Per pipeline in `study.verify.selector_pipelines` (Score and Orchestrator, Jev variants included), over the finished turns (success or failed) of the last hour: turns that failed on a `ParseFailure` (error class on `job_logs.error`, see `ErrorClass`) plus turns whose `job_logs.selection.signals` record a fallback (`fallback: true` of Orchestrator and Judge, a non-empty `fallbacks` of the bid selectors). Warns when either count exceeds `study.verify.selector_failure_rate` (0.10) of the turns, and only from `study.verify.selector_min_turns` (20) turns. Counts per turn, not per attempt; message and ids only, no shares shown. |
+| `selector_failures` | Per pipeline in `study.verify.selector_pipelines` (Score and Orchestrator, Jev variants included), over the finished turns (success or failed) of the last hour: turns that failed on a `ParseFailure` (error class on `job_logs.error`, see `ErrorClass`) plus turns whose `job_logs.selection.signals` record a fallback (`fallback: true` of Orchestrator and Judge, a non-empty `fallbacks` of the bid selectors). Warns when either count exceeds `study.verify.selector_failure_rate` (0.10) of the turns, and only from `study.verify.selector_min_turns` (20) turns. Counts per turn, not per attempt; message and ids. |
 
 **Alerts.** `integrity` (Crit, Discord and mail) for hard violations, `integrity_warning` (Warn) for warnings, both
 through `AlertBook::sync` like `disk_low`: sent once, reminded after `STUDY_ALERT_REPEAT_MINUTES`, one all clear when the
@@ -346,8 +341,8 @@ The index only catches two jobs that read the same `max(turn_index)`. The primar
 `Cache::lock` in `RunStudyProject`; the `overrun` rule is the net if both fail.
 
 **Exports.** While the last verify failed, every export (`study:export-turns`, the statistics download) carries
-`INTEGRITY_WARNING.txt` with the hard findings, and `study:export-turns` prints them. `analysis/confirmatory.py` refuses
-such an export unless `--allow-integrity-warning` is given.
+`INTEGRITY_WARNING.txt` with the hard findings, and `study:export-turns` prints them. `analysis/confirmatory.py` analyses
+such an export with a warning and copies the file next to its results.
 
 ## Backup
 
