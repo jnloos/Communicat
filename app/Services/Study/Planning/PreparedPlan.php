@@ -5,11 +5,11 @@ namespace App\Services\Study\Planning;
 /**
  * Thesis study, see docs/study.md.
  *
- * A wave as asked for (manifest, number, range) with its plan and
- * every reason it would be refused (spec 1.2, 1.3, 3). What the preview shows
- * and what record() accepts only when the list is empty.
+ * A scenario range of a manifest as asked for, with its plan and every reason it
+ * would be refused (spec 1.2, 3). What the preview shows and what apply() accepts
+ * only when the list is empty.
  */
-final class PreparedWave
+final class PreparedPlan
 {
     /**
      * @param  list<RunPlan>  $plans  empty when the manifest or the range is unusable
@@ -17,7 +17,6 @@ final class PreparedWave
      */
     public function __construct(
         public readonly ?Manifest $manifest,
-        public readonly int $number,
         public readonly int $from,
         public readonly int $to,
         public readonly array $plans,

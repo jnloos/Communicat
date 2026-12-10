@@ -6,7 +6,7 @@ use App\Services\Study\Progress\StudySnapshot;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * The checks of one minute over the whole study (every wave). Each condition goes through the
+ * The checks of one minute over every study run. Each condition goes through the
  * AlertBook, which decides whether it is news.
  */
 class StudyWatcher
@@ -21,7 +21,7 @@ class StudyWatcher
 
         $this->syncStandstill($snapshot);
         $this->book->sync('paused', $snapshot->paused, fn () => $this->alerts->paused());
-        $this->book->sync('wave_finished', $snapshot->finished(), fn () => $this->alerts->waveFinished($snapshot), once: true);
+        $this->book->sync('all_done', $snapshot->finished(), fn () => $this->alerts->allDone($snapshot), once: true);
         $this->book->sync('disk_low', $snapshot->diskLow(), fn () => $this->alerts->diskLow($snapshot));
     }
 

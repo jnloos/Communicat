@@ -16,7 +16,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * A study wave holds thousands of runs and hundreds of personas: every list
+ * A study holds thousands of runs and hundreds of personas: every list
  * shows at most ten rows per page, filtered and searched in SQL.
  */
 class ListPaginationTest extends TestCase

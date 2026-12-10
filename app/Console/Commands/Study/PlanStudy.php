@@ -6,31 +6,30 @@ use App\Console\Commands\Concerns\ResolvesActingUser;
 use App\Services\Study\Planning\InvalidManifest;
 use App\Services\Study\Planning\ManifestFolder;
 use App\Services\Study\Planning\PlanPreview;
-use App\Services\Study\Planning\WavePlanning;
+use App\Services\Study\Planning\StudyPlanning;
 use Illuminate\Console\Command;
 
 /**
  * Thesis study, see docs/study.md.
  *
- * Plans a wave from a manifest: --dry-run shows what it would write, including
+ * Plans a scenario range of a manifest: --dry-run shows what it would write, including
  * one real prompt per scenario; --apply writes it, scenario by scenario, and can
- * be repeated after an abort.
+ * be repeated after an abort. More scenarios later: append them to the manifest and plan their range.
  */
-class PlanStudyWave extends Command
+class PlanStudy extends Command
 {
     use ResolvesActingUser;
 
     protected $signature = 'study:plan
         {manifest : A study folder (by name under resources/study/manifests, or a path) or a manifest JSON file}
-        {--wave= : Wave number, from 1}
         {--scenarios= : Scenario range FROM-TO}
         {--user= : Owner of the projects; default the first admin}
         {--dry-run : Show what would be written, write nothing}
-        {--apply : Write the wave}';
+        {--apply : Write the runs}';
 
-    protected $description = 'Plan a study wave from its manifest: preview it or write it.';
+    protected $description = 'Plan study runs from a manifest: preview them or write them.';
 
-    public function handle(WavePlanning $planning): int
+    public function handle(StudyPlanning $planning): int
     {
         if ($this->option('dry-run') === $this->option('apply')) {
             $this->error('Pass exactly one of --dry-run or --apply.');
@@ -44,22 +43,22 @@ class PlanStudyWave extends Command
             return self::FAILURE;
         }
 
-        $wave = $planning->prepare($request['json'], $request['wave'], $request['from'], $request['to']);
-        $this->overview($planning->preview($wave, $owner, withPrompts: (bool) $this->option('dry-run')));
+        $plan = $planning->prepare($request['json'], $request['from'], $request['to']);
+        $this->overview($planning->preview($plan, $owner, withPrompts: (bool) $this->option('dry-run')));
 
-        if (! $wave->isAcceptable()) {
+        if (! $plan->isAcceptable()) {
             return self::FAILURE;
         }
 
         if ($this->option('apply')) {
-            $planning->apply($planning->record($wave, $owner), fn (int $scenario) => $this->line("Scenario {$scenario} written."));
-            $this->info("Wave {$wave->number} applied.");
+            $planning->apply($plan, $owner, fn (int $scenario) => $this->line("Scenario {$scenario} written."));
+            $this->info("Scenarios {$plan->from} to {$plan->to} written.");
         }
 
         return self::SUCCESS;
     }
 
-    /** @return array{json: string, wave: int, from: int, to: int}|null */
+    /** @return array{json: string, from: int, to: int}|null */
     private function request(): ?array
     {
         $path = $this->argument('manifest');
@@ -79,13 +78,13 @@ class PlanStudyWave extends Command
             return null;
         }
 
-        if (! ctype_digit((string) $this->option('wave')) || preg_match('/^(\d+)-(\d+)$/', (string) $this->option('scenarios'), $range) !== 1) {
-            $this->error('Pass --wave=N and --scenarios=FROM-TO.');
+        if (preg_match('/^(\d+)-(\d+)$/', (string) $this->option('scenarios'), $range) !== 1) {
+            $this->error('Pass --scenarios=FROM-TO.');
 
             return null;
         }
 
-        return ['json' => $json, 'wave' => (int) $this->option('wave'), 'from' => (int) $range[1], 'to' => (int) $range[2]];
+        return ['json' => $json, 'from' => (int) $range[1], 'to' => (int) $range[2]];
     }
 
     private function overview(array $preview): void

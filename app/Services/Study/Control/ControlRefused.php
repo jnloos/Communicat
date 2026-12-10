@@ -7,7 +7,7 @@ use RuntimeException;
 /**
  * Thesis study, see docs/study.md.
  *
- * A control action (start a wave, continue or replace a run) that must not run, and why. The
+ * A control action (start the feed, continue or replace a run) that must not run, and why. The
  * message is the console's English text; reason and params let the dashboard translate it
  * (lang `study.control.refused.{reason}`).
  */

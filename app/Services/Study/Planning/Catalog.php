@@ -12,10 +12,10 @@ use Illuminate\Support\Collection;
 /**
  * Thesis study, see docs/study.md.
  *
- * The tag categories, tag values and attribute definitions a wave writes with
+ * The tag categories, tag values and attribute definitions study:plan writes with
  * (spec 3): matched by name like everywhere else, created where missing, never
  * changed. A definition whose templates differ from the manifest's refuses the
- * wave, because started runs have frozen the existing templates and the
+ * plan, because started runs have frozen the existing templates and the
  * prompts would no longer be the ones the manifest describes.
  */
 final class Catalog

@@ -5,12 +5,12 @@ namespace App\Services\Study\Control;
 use App\Jobs\RunStudyProject;
 use App\Models\Project;
 use App\Models\StudyEvent;
-use App\Models\StudyWave;
 use App\Models\User;
 use App\Services\Study\Planning\Catalog;
+use App\Services\Study\Planning\ManifestFolder;
 use App\Services\Study\Planning\Planner;
 use App\Services\Study\Planning\RunPlan;
-use App\Services\Study\Planning\WaveWriter;
+use App\Services\Study\Planning\PlanWriter;
 use App\Services\Tags\TagNames;
 use Illuminate\Support\Facades\DB;
 
@@ -22,8 +22,9 @@ use Illuminate\Support\Facades\DB;
  * pipeline, under the key `...:a2`, `...:a3` and so on up to `:a9`. The old run stays given up and in the export.
  * The paper treats a replacement as a noted deviation; continuing is the normal way back.
  *
- * The plan is recomputed, not stored: the Planner is a pure function of the wave's manifest
- * (no database, no global RNG), the same call WaveWriter::write() made.
+ * The plan is recomputed, not stored: the Planner is a pure function of the manifest (no database,
+ * no global RNG). It reads the study's manifest folder as it is NOW: a manifest changed since the
+ * run was planned gives another replacement, or none (not_in_plan). Keep a running study's files unchanged.
  */
 final class ReplaceRun
 {
@@ -32,7 +33,7 @@ final class ReplaceRun
 
     public function __construct(
         private readonly GiveUp $giveUp,
-        private readonly WaveWriter $writer,
+        private readonly PlanWriter $writer,
         private readonly Catalog $catalog,
     ) {}
 
@@ -45,17 +46,23 @@ final class ReplaceRun
             throw new ControlRefused("Run {$project->id} is not given up; study:continue or let it run. A replacement is only for a given-up run.", 'not_given_up', ['id' => $project->id]);
         }
 
-        $wave = $this->waveOf($project);
+        [$study, $scenario] = $this->tagsOf($project);
 
-        if ($wave === null) {
-            throw new ControlRefused("Run {$project->id} carries no study and scenario tag of a planned wave.", 'no_wave', ['id' => $project->id]);
+        if ($study === null || $scenario === null) {
+            throw new ControlRefused("Run {$project->id} carries no study and scenario tag.", 'no_study', ['id' => $project->id]);
         }
 
-        $manifest = $wave->manifest();
-        $plan = $this->planOf($project, (new Planner)->plan($manifest, $wave->first_scenario, $wave->last_scenario));
+        $manifest = ManifestFolder::ofStudy($study);
+
+        if ($manifest === null) {
+            throw new ControlRefused("No manifest folder under resources/study/manifests holds study {$study}.", 'no_manifest', ['study' => $study]);
+        }
+
+        $number = (int) ltrim($scenario, 'S');
+        $plan = $number >= 1 && $number <= count($manifest->scenarios()) ? $this->planOf($project, (new Planner)->plan($manifest, $number, $number)) : null;
 
         if ($plan === null) {
-            throw new ControlRefused("Run {$project->id} is not in the plan of wave {$wave->number}; its uuid matches no planned run.", 'not_in_plan', ['id' => $project->id, 'wave' => $wave->number]);
+            throw new ControlRefused("Run {$project->id} is not in the plan of study {$study}'s manifest; its uuid matches no planned run.", 'not_in_plan', ['id' => $project->id, 'study' => $study]);
         }
 
         $attempt = $this->nextAttempt($plan);
@@ -66,7 +73,7 @@ final class ReplaceRun
             throw new ControlRefused(implode("\n", $problems), 'plan_problems', ['problems' => implode(' ', $problems)]);
         }
 
-        $owner = User::find($project->user_id) ?? $wave->user;
+        $owner = User::findOrFail($project->user_id);
         $ids = DB::transaction(fn () => $this->catalog->ensure($manifest, [$replacement]));
         DB::transaction(fn () => $this->writer->writeInstance([$replacement], $ids, $owner));
 
@@ -82,14 +89,13 @@ final class ReplaceRun
         return new Replacement($new, $replacement->key, $attempt);
     }
 
-    private function waveOf(Project $project): ?StudyWave
+    /** @return array{0: ?string, 1: ?string} the run's study and scenario tag (`S03`) */
+    private function tagsOf(Project $project): array
     {
         $tags = $project->tagValues()->with('category')->get();
         $named = fn (string $key) => $tags->first(fn ($value) => TagNames::same($value->category->name, config("study.tags.{$key}")))?->name;
-        $study = $named('study');
-        $scenario = (int) ltrim((string) $named('scenario'), 'S');
 
-        return $study === null ? null : StudyWave::where('study', $study)->where('first_scenario', '<=', $scenario)->where('last_scenario', '>=', $scenario)->first();
+        return [$named('study'), $named('scenario')];
     }
 
     /**

@@ -86,6 +86,9 @@ return [
         ],
     ],
 
+    // The study folders study:plan reads by name and study:replace recomputes a run from (resources/study/manifests/README.md).
+    'manifest_root' => resource_path('study/manifests'),
+
     // The scenario feed's state (study:queue --by-scenario, study:feed); a file, so cache:clear does not end a feed.
     'feed_file' => storage_path('app/study/feed.json'),
 

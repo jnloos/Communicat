@@ -3,14 +3,14 @@
 namespace App\Services\Study\Control;
 
 use App\Models\Project;
-use App\Models\StudyWave;
 use App\Models\TagValue;
+use App\Services\Study\StudyRuns;
 use Illuminate\Support\Collection;
 
 /**
  * Thesis study, see docs/study.md.
  *
- * The runs of a wave by scenario tag, for the scenario feed. Open as QueueRuns::open() defines it.
+ * The runs of a study by scenario tag, for the scenario feed. Open as QueueRuns::open() defines it.
  */
 class OpenScenarios
 {
@@ -21,9 +21,9 @@ class OpenScenarios
      *
      * @return array{0: string, 1: list<int>}|null scenario and the ids of its open runs
      */
-    public function next(StudyWave $wave, ?string $after = null): ?array
+    public function next(string $study, ?string $after = null): ?array
     {
-        $open = $this->open($wave);
+        $open = $this->open($study);
         uksort($open, strnatcmp(...));
 
         foreach ($open as $scenario => $ids) {
@@ -36,11 +36,11 @@ class OpenScenarios
     }
 
     /** @return list<int> ids of the open runs of every scenario up to and including $scenario */
-    public function openUpTo(StudyWave $wave, string $scenario): array
+    public function openUpTo(string $study, string $scenario): array
     {
         $ids = [];
 
-        foreach ($this->open($wave) as $of => $open) {
+        foreach ($this->open($study) as $of => $open) {
             if (strnatcmp((string) $of, $scenario) <= 0) {
                 array_push($ids, ...$open);
             }
@@ -50,15 +50,15 @@ class OpenScenarios
     }
 
     /** @return list<int> every run of the scenario, finished or not */
-    public function runs(StudyWave $wave, string $scenario): array
+    public function runs(string $study, string $scenario): array
     {
-        return array_keys(array_filter($this->scenarioOf($this->runsOf($wave)), fn (string $of) => $of === $scenario));
+        return array_keys(array_filter($this->scenarioOf($this->runsOf($study)), fn (string $of) => $of === $scenario));
     }
 
     /** @return array<string, list<int>> scenario => open run ids, by id */
-    private function open(StudyWave $wave): array
+    private function open(string $study): array
     {
-        $runs = $this->runsOf($wave);
+        $runs = $this->runsOf($study);
         $scenarioOf = $this->scenarioOf($runs);
         $open = [];
 
@@ -72,9 +72,9 @@ class OpenScenarios
     }
 
     /** @return Collection<int, Project> */
-    private function runsOf(StudyWave $wave): Collection
+    private function runsOf(string $study): Collection
     {
-        return $wave->runs()->with('tagValues')->orderBy('id')->get();
+        return StudyRuns::of($study)->with('tagValues')->orderBy('id')->get();
     }
 
     /**
@@ -83,7 +83,7 @@ class OpenScenarios
      */
     private function scenarioOf(Collection $runs): array
     {
-        $categoryIds = StudyWave::projectCategoryIds(config('study.tags.scenario'));
+        $categoryIds = StudyRuns::categoryIds('scenario');
         $map = [];
 
         foreach ($runs as $project) {

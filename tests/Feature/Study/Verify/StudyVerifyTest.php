@@ -5,9 +5,8 @@ namespace Tests\Feature\Study\Verify;
 use App\Models\Expert;
 use App\Models\JobLog;
 use App\Models\Project;
-use App\Models\StudyWave;
 use App\Models\User;
-use App\Services\Study\Planning\WavePlanning;
+use App\Services\Study\Planning\StudyPlanning;
 use App\Services\Study\Verify\IntegrityCheck;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -18,15 +17,15 @@ class StudyVerifyTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** @var list<Project> the runs of the one planned wave, by id */
+    /** @var list<Project> the runs of the one planned scenario, by id */
     private array $runs;
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        $planning = app(WavePlanning::class);
-        $planning->apply($planning->record($planning->prepare(ManifestTest::fixture('tiny-manifest.json'), 1, 1, 1), User::factory()->create(['is_admin' => true])));
+        $planning = app(StudyPlanning::class);
+        $planning->apply($planning->prepare(ManifestTest::fixture('tiny-manifest.json'), 1, 1), User::factory()->create(['is_admin' => true]));
         $this->runs = Project::orderBy('id')->get()->all();
     }
 
@@ -35,14 +34,14 @@ class StudyVerifyTest extends TestCase
         $this->artisan('study:verify')->expectsOutput('No violations.')->assertSuccessful();
     }
 
-    public function test_without_any_wave_there_is_nothing_to_violate(): void
+    public function test_without_any_study_run_there_is_nothing_to_violate(): void
     {
-        DB::table('study_waves')->delete();
+        DB::table('taggables')->delete();
 
         $this->artisan('study:verify')->assertSuccessful();
     }
 
-    public function test_a_wave_must_share_one_commit_prompt_hash_and_model(): void
+    public function test_a_scenario_must_share_one_commit_prompt_hash_and_model(): void
     {
         foreach ($this->runs as $index => $run) {
             $this->start($run, commit: $index === 0 ? 'bbb' : 'aaa', prompt: $index === 1 ? 'p2' : 'p1', model: $index === 2 ? 'other' : 'm1');
@@ -53,7 +52,7 @@ class StudyVerifyTest extends TestCase
         $this->assertSame([$this->runs[0]->id], $violations->first(fn ($v) => str_contains($v['message'], 'commit'))['runs']);
         $this->assertSame([$this->runs[1]->id], $violations->first(fn ($v) => str_contains($v['message'], 'prompt hash'))['runs']);
         $this->assertSame([$this->runs[2]->id], $violations->first(fn ($v) => str_contains($v['message'], 'model'))['runs']);
-        $this->artisan('study:verify')->expectsOutputToContain('provenance: Wave 1')->assertFailed();
+        $this->artisan('study:verify')->expectsOutputToContain('provenance: Scenario S01')->assertFailed();
     }
 
     public function test_a_dirty_start_is_a_violation(): void
@@ -106,14 +105,6 @@ class StudyVerifyTest extends TestCase
 
         $this->speak($this->runs[0], 2, Expert::factory()->create()->id);
         $this->assertSame([$this->runs[0]->id], $this->finding('foreign_speaker')['runs']);
-    }
-
-    public function test_a_wave_not_applied_yet_is_not_judged(): void
-    {
-        StudyWave::query()->update(['applied_at' => null]);
-        $this->speak($this->runs[0], 1, Expert::factory()->create()->id);
-
-        $this->assertSame([], $this->violations());
     }
 
     private function start(Project $run, string $commit = 'aaa', string $prompt = 'p1', string $model = 'm1', bool $dirty = false): void

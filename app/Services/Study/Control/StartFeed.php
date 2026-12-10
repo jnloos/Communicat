@@ -3,14 +3,13 @@
 namespace App\Services\Study\Control;
 
 use App\Models\Project;
-use App\Models\StudyWave;
-use Illuminate\Support\Collection;
+use App\Services\Study\StudyRuns;
 
 /**
  * Thesis study, see docs/study.md.
  *
- * Starts the scenario feed on a wave: what `study:queue --wave=N --by-scenario` does, shared with
- * the dashboard. Queues the open runs of the lowest scenario that has some, then writes the feed
+ * Starts the scenario feed on a study: what `study:queue --by-scenario` does, shared with the
+ * dashboard. Queues the open runs of the lowest scenario that has some, then writes the feed
  * state (in that order, so no study:feed tick sees the scenario without job rows).
  */
 final class StartFeed
@@ -22,9 +21,11 @@ final class StartFeed
     ) {}
 
     /**
+     * @param  string|null  $study  the study tag; null means the newest study
+     *
      * @throws ControlRefused
      */
-    public function start(StudyWave $wave, ?string $seed = null): FeedStart
+    public function start(?string $study = null, ?string $seed = null): FeedStart
     {
         $active = $this->feed->state();
 
@@ -37,39 +38,17 @@ final class StartFeed
             );
         }
 
-        // A wave without applied_at is still being written; its runs are not complete yet.
-        if ($wave->applied_at === null) {
-            throw new ControlRefused("Wave {$wave->number} is not applied yet; no feed started.", 'not_startable', ['wave' => $wave->number]);
-        }
-
-        $next = $this->scenarios->next($wave);
+        $study ??= StudyRuns::newest();
+        $next = $study === null ? null : $this->scenarios->next($study);
 
         if ($next === null) {
-            throw new ControlRefused("Wave {$wave->number} has no open runs; no feed started.", 'no_open_runs', ['wave' => $wave->number]);
+            throw new ControlRefused("Study {$study} has no open runs; no feed started.", 'no_open_runs', ['study' => (string) $study]);
         }
 
         [$scenario, $ids] = $next;
         $report = $this->queueRuns->queue(Project::whereKey($ids)->get(), $seed);
-        $this->feed->start($wave->id, $scenario, $seed);
+        $this->feed->start($study, $scenario, $seed);
 
-        return new FeedStart($scenario, $report);
-    }
-
-    /**
-     * The waves of the newest study the dashboard offers: applied and with open runs.
-     *
-     * @return Collection<int, StudyWave>
-     */
-    public function startable(): Collection
-    {
-        $study = StudyWave::latest('id')->value('study');
-
-        if ($study === null) {
-            return new Collection;
-        }
-
-        return StudyWave::where('study', $study)->whereNotNull('applied_at')->orderBy('number')->get()
-            ->filter(fn (StudyWave $wave) => $this->scenarios->next($wave) !== null)
-            ->values();
+        return new FeedStart($study, $scenario, $report);
     }
 }

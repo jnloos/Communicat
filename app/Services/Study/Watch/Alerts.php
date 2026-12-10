@@ -29,16 +29,16 @@ class Alerts
         return new Alert('paused', AlertLevel::Crit, __('study.watch.paused.title'), $reason ?? __('study.watch.paused.body'));
     }
 
-    public function scenarioDone(int $wave, string $scenario, string $next, int $runs): Alert
+    public function scenarioDone(string $study, string $scenario, string $next, int $runs): Alert
     {
-        return new Alert('scenario_done', AlertLevel::Info, __('study.watch.scenario_done.title', ['wave' => $wave, 'scenario' => $scenario]),
+        return new Alert('scenario_done', AlertLevel::Info, __('study.watch.scenario_done.title', ['study' => $study, 'scenario' => $scenario]),
             __('study.watch.scenario_done.body', ['next' => $next, 'runs' => $runs]));
     }
 
-    public function waveFinished(StudySnapshot $snapshot): Alert
+    public function allDone(StudySnapshot $snapshot): Alert
     {
-        return new Alert('wave_finished', AlertLevel::Info, __('study.watch.wave_finished.title'),
-            __('study.watch.wave_finished.body', ['total' => $snapshot->progress['totals']['total']]));
+        return new Alert('all_done', AlertLevel::Info, __('study.watch.all_done.title'),
+            __('study.watch.all_done.body', ['total' => $snapshot->progress['totals']['total']]));
     }
 
     public function backupFailed(string $reason): Alert

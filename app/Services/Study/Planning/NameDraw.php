@@ -8,9 +8,9 @@ namespace App\Services\Study\Planning;
  * Who sits on every place of scenarios 1..n (spec 2.3): first the subgroup of
  * each place, then a full name from that subgroup's shuffled pairs.
  *
- * Always drawn from scenario 1 upwards, whatever wave asks: the names of scenario
- * s then depend only on the manifest's core and on s, so a later wave that
- * appends scenarios reproduces every earlier name.
+ * Always drawn from scenario 1 upwards, whatever range is planned: the names of scenario
+ * s then depend only on the manifest's core and on s, so planning appended
+ * scenarios later reproduces every earlier name.
  */
 final class NameDraw
 {

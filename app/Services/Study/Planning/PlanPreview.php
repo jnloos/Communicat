@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * Thesis study, see docs/study.md.
  *
- * What a wave would write, before it does (spec 4): runs and personas new or
+ * What study:plan would write, before it does (spec 4): runs and personas new or
  * present, how the focus seat and the focus subgroup fall, how often each first
  * name is used, and the real prompt of one persona per scenario. No costs.
  */
@@ -22,25 +22,25 @@ final class PlanPreview
 
     public function __construct(
         private readonly Catalog $catalog,
-        private readonly WaveWriter $writer,
+        private readonly PlanWriter $writer,
         private readonly PromptRenderer $prompts,
     ) {}
 
     /** @return array{problems: list<string>, runs: array, personas: array, seats: array, subgroups: array, names: array, duplicate_full_names: int, prompts: array<int, string>} */
-    public function of(PreparedWave $wave, User $owner, bool $withPrompts = true): array
+    public function of(PreparedPlan $plan, User $owner, bool $withPrompts = true): array
     {
-        $plans = collect($wave->plans);
+        $plans = collect($plan->plans);
         $personas = $plans->flatMap(fn (RunPlan $run) => array_values($run->personas))->unique('uuid')->values();
 
         return [
-            'problems' => $wave->problems,
+            'problems' => $plan->problems,
             'runs' => $this->runs($plans),
             'personas' => $this->present($personas->pluck('uuid')->all(), Expert::class),
             'seats' => $this->seats($plans),
             'subgroups' => $this->subgroups($plans),
-            'names' => $wave->manifest === null ? [] : $this->names($wave->manifest, $personas),
+            'names' => $plan->manifest === null ? [] : $this->names($plan->manifest, $personas),
             'duplicate_full_names' => $this->duplicateFullNames($plans),
-            'prompts' => $withPrompts && $wave->isAcceptable() ? $this->prompts($wave, $owner) : [],
+            'prompts' => $withPrompts && $plan->isAcceptable() ? $this->prompts($plan, $owner) : [],
         ];
     }
 
@@ -175,16 +175,16 @@ final class PlanPreview
      *
      * @return array<int, string> scenario => prompt text
      */
-    private function prompts(PreparedWave $wave, User $owner): array
+    private function prompts(PreparedPlan $plan, User $owner): array
     {
         $texts = [];
 
-        foreach (collect($wave->plans)->where('block', 1)->groupBy('scenario') as $scenario => $instance) {
+        foreach (collect($plan->plans)->where('block', 1)->groupBy('scenario') as $scenario => $instance) {
             $run = $instance->first(fn (RunPlan $run) => $run->focusStatus.$run->duoStatus === 'hh');
 
             DB::beginTransaction();
             try {
-                $catalog = $this->catalog->ensure($wave->manifest, $instance->all());
+                $catalog = $this->catalog->ensure($plan->manifest, $instance->all());
                 $this->writer->writeInstance($instance->all(), $catalog, $owner);
                 $texts[$scenario] = $this->render(Project::where('uuid', $run->uuid)->firstOrFail(), $run->personas['focus']->uuid);
             } finally {

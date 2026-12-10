@@ -17,7 +17,7 @@ use RuntimeException;
  */
 class ScenarioFeed
 {
-    /** @return array{wave: int, scenario: string, order_seed: string|null, started_at: string}|null wave is the StudyWave id */
+    /** @return array{study: string, scenario: string, order_seed: string|null, started_at: string}|null study is the study tag */
     public function state(): ?array
     {
         // false: no file (also one stop() removed a moment ago); null: not JSON.
@@ -27,7 +27,7 @@ class ScenarioFeed
             return null;
         }
 
-        if (! is_int($state['wave'] ?? null) || ! is_string($state['scenario'] ?? null)) {
+        if (! is_string($state['study'] ?? null) || ! is_string($state['scenario'] ?? null)) {
             Log::warning("Study feed: {$this->path()} is corrupt; treated as no feed.");
 
             return null;
@@ -36,9 +36,9 @@ class ScenarioFeed
         return $state;
     }
 
-    public function start(int $waveId, string $scenario, ?string $orderSeed): void
+    public function start(string $study, string $scenario, ?string $orderSeed): void
     {
-        $this->write(['wave' => $waveId, 'scenario' => $scenario, 'order_seed' => $orderSeed, 'started_at' => CarbonImmutable::now()->toIso8601String()]);
+        $this->write(['study' => $study, 'scenario' => $scenario, 'order_seed' => $orderSeed, 'started_at' => CarbonImmutable::now()->toIso8601String()]);
     }
 
     public function advance(string $scenario): void

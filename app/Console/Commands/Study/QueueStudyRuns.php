@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands\Study;
 
-use App\Models\StudyWave;
 use App\Services\Study\Control\ControlRefused;
 use App\Services\Study\Control\PauseFlag;
 use App\Services\Study\Control\QueueRuns;
@@ -17,8 +16,9 @@ use Illuminate\Console\Command;
  * --order-seed mixes the order reproducibly, so time on the clock is not tied to
  * a condition; record the seed with the batch.
  *
- * --by-scenario --wave=N starts the scenario feed (ScenarioFeed): only the lowest scenario of
- * the wave that has open runs is queued now; study:feed queues the next one when it is done.
+ * --by-scenario starts the scenario feed (ScenarioFeed) on the newest study, or the one --study
+ * names: only the lowest scenario that has open runs is queued now; study:feed queues the next
+ * one when it is done.
  */
 class QueueStudyRuns extends Command
 {
@@ -28,8 +28,8 @@ class QueueStudyRuns extends Command
         {projects?* : Project ids}
         {--group= : Every project in this sidebar group}
         {--order-seed= : Shuffle the queue order with this seed; without it, by id}
-        {--wave= : With --by-scenario: the wave NUMBER, within the newest study}
-        {--by-scenario : Start the scenario feed: queue the wave one scenario at a time, study:feed queues the next}';
+        {--study= : With --by-scenario: the study tag; default the newest study}
+        {--by-scenario : Start the scenario feed: queue the study one scenario at a time, study:feed queues the next}';
 
     protected $description = 'Queue the unfinished study runs on the study queue.';
 
@@ -47,8 +47,8 @@ class QueueStudyRuns extends Command
 
     private function queueProjects(QueueRuns $queueRuns, ?string $seed): int
     {
-        if ($this->option('wave') !== null) {
-            $this->error('--wave only goes with --by-scenario.');
+        if ($this->option('study') !== null) {
+            $this->error('--study only goes with --by-scenario.');
 
             return self::FAILURE;
         }
@@ -80,22 +80,13 @@ class QueueStudyRuns extends Command
     private function startFeed(?string $seed): int
     {
         if ($this->argument('projects') !== [] || $this->option('group') !== null) {
-            $this->error('--by-scenario takes a --wave, not project ids or a --group.');
-
-            return self::FAILURE;
-        }
-
-        $waveOption = $this->option('wave');
-        $wave = $waveOption === null ? null : StudyWave::resolve((string) $waveOption);
-
-        if ($wave === null) {
-            $this->error($waveOption === null ? '--by-scenario needs --wave=<number>.' : "Unknown wave number {$waveOption} in the newest study.");
+            $this->error('--by-scenario takes no project ids and no --group.');
 
             return self::FAILURE;
         }
 
         try {
-            $start = app(StartFeed::class)->start($wave, $seed);
+            $start = app(StartFeed::class)->start($this->option('study'), $seed);
         } catch (ControlRefused $e) {
             $this->error($e->getMessage());
 
@@ -103,7 +94,7 @@ class QueueStudyRuns extends Command
         }
 
         $this->info("Queued {$start->report->queued} runs, {$start->report->alreadyQueued} already queued.");
-        $this->info("Feed started on wave id {$wave->id} (number {$wave->number}, study {$wave->study}), scenario {$start->scenario}; study:feed queues the next scenario when this one is done.");
+        $this->info("Feed started on study {$start->study}, scenario {$start->scenario}; study:feed queues the next scenario when this one is done.");
 
         return self::SUCCESS;
     }

@@ -52,7 +52,7 @@
                 @if ($control['feed'] === null)
                     {{ __('study.control.feed_none') }}
                 @else
-                    {{ __('study.control.feed_active', ['wave' => $control['feedWave'] ?? __('study.control.feed_wave_gone'), 'scenario' => $control['feed']['scenario'], 'seed' => $control['feed']['order_seed'] ?? __('study.control.no_seed'), 'started' => \Illuminate\Support\Carbon::parse($control['feed']['started_at'])->diffForHumans()]) }}
+                    {{ __('study.control.feed_active', ['study' => $control['feed']['study'], 'scenario' => $control['feed']['scenario'], 'seed' => $control['feed']['order_seed'] ?? __('study.control.no_seed'), 'started' => \Illuminate\Support\Carbon::parse($control['feed']['started_at'])->diffForHumans()]) }}
                 @endif
             </flux:text>
             @if ($control['feed'] !== null)
@@ -61,16 +61,10 @@
         </div>
 
         <div class="mt-3 flex flex-wrap items-center gap-2" data-start>
-            @if ($control['startable']->isEmpty())
+            @if ($control['feed'] !== null || $control['next'] === null)
                 <flux:text>{{ __('study.control.no_startable') }}</flux:text>
             @else
-                <flux:select size="sm" class="max-w-48" wire:model="waveToStart" :aria-label="__('study.control.start.label')">
-                    <flux:select.option value="">{{ __('study.control.pick_wave') }}</flux:select.option>
-                    @foreach ($control['startable'] as $startable)
-                        <flux:select.option :value="$startable->number">{{ __('study.control.wave') }} {{ $startable->number }}</flux:select.option>
-                    @endforeach
-                </flux:select>
-                <flux:button size="sm" icon="play" variant="primary" wire:click="askToStartWave" data-start-wave>{{ __('study.control.start.label') }}</flux:button>
+                <flux:button size="sm" icon="play" variant="primary" wire:click="askToStart" data-start-feed>{{ __('study.control.start.label') }}</flux:button>
             @endif
         </div>
 

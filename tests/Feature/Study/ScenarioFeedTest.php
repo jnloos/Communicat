@@ -5,7 +5,6 @@ namespace Tests\Feature\Study;
 use App\Jobs\RunStudyProject;
 use App\Models\Project;
 use App\Models\StudyEvent;
-use App\Models\StudyWave;
 use App\Services\Study\Control\GiveUp;
 use App\Services\Study\Control\PauseFlag;
 use App\Services\Study\Control\ScenarioFeed;
@@ -20,17 +19,11 @@ class ScenarioFeedTest extends TestCase
     use RefreshDatabase;
     use UsesTemporaryPauseFile;
 
-    private StudyWave $wave;
-
     protected function setUp(): void
     {
         parent::setUp();
 
         Queue::fake();
-        $this->wave = StudyWave::create([
-            'study' => 'T', 'number' => 1, 'first_scenario' => 1, 'last_scenario' => 3,
-            'manifest' => '{}', 'manifest_sha256' => str_repeat('a', 64), 'applied_at' => now(),
-        ]);
     }
 
     public function test_start_queues_only_the_lowest_scenario_with_open_runs(): void
@@ -39,45 +32,46 @@ class ScenarioFeedTest extends TestCase
         $first = [$this->makeRun('S02'), $this->makeRun('S02')];
         $this->makeRun('S03');
 
-        $this->artisan('study:queue', ['--wave' => '1', '--by-scenario' => true, '--order-seed' => 'x'])->assertSuccessful();
+        $this->artisan('study:queue', ['--by-scenario' => true, '--order-seed' => 'x'])->assertSuccessful();
 
         $this->assertSame(array_map(fn (Project $p) => $p->id, $first), $this->pushedIds(sorted: true));
         $this->assertNotContains($done->id, $this->pushedIds());
         $this->assertSame(
-            ['wave' => $this->wave->id, 'scenario' => 'S02', 'order_seed' => 'x'],
-            array_intersect_key(app(ScenarioFeed::class)->state(), array_flip(['wave', 'scenario', 'order_seed'])),
+            ['study' => 'T', 'scenario' => 'S02', 'order_seed' => 'x'],
+            array_intersect_key(app(ScenarioFeed::class)->state(), array_flip(['study', 'scenario', 'order_seed'])),
         );
     }
 
-    /** Wave numbers repeat across studies: --wave means the number within the study of the newest wave. */
-    public function test_the_wave_number_is_looked_up_in_the_newest_study(): void
+    /** Without --study the feed takes the newest study: the study tag of the highest project id. */
+    public function test_the_newest_study_is_fed_unless_study_names_another(): void
     {
-        $this->makeRun('S01');
-        $newer = StudyWave::create([
-            'study' => 'U', 'number' => 2, 'first_scenario' => 1, 'last_scenario' => 3,
-            'manifest' => '{}', 'manifest_sha256' => str_repeat('a', 64),
-        ]);
+        $older = $this->makeRun('S01');
+        $newer = $this->makeRun('S01', study: 'U');
 
-        $this->artisan('study:queue', ['--wave' => '1', '--by-scenario' => true])->assertFailed();
-        $this->artisan('study:queue', ['--wave' => (string) $this->wave->id, '--by-scenario' => true])->assertFailed(); // an id is no number
-        Queue::assertNothingPushed();
-        $this->assertSame($newer->id, StudyWave::resolve('2')->id);
+        $this->artisan('study:queue', ['--by-scenario' => true])->assertSuccessful();
+        $this->assertSame([$newer->id], $this->pushedIds());
+        $this->assertSame('U', app(ScenarioFeed::class)->state()['study']);
+
+        app(ScenarioFeed::class)->stop();
+        Queue::fake();
+        $this->artisan('study:queue', ['--by-scenario' => true, '--study' => 'T'])->assertSuccessful();
+        $this->assertSame([$older->id], $this->pushedIds());
     }
 
     public function test_by_scenario_refuses_project_ids_and_a_group(): void
     {
         $project = $this->makeRun('S01');
 
-        $this->artisan('study:queue', ['projects' => [$project->id], '--wave' => '1', '--by-scenario' => true])->assertFailed();
-        $this->artisan('study:queue', ['--group' => 1, '--wave' => '1', '--by-scenario' => true])->assertFailed();
+        $this->artisan('study:queue', ['projects' => [$project->id], '--by-scenario' => true])->assertFailed();
+        $this->artisan('study:queue', ['--group' => 1, '--by-scenario' => true])->assertFailed();
         Queue::assertNothingPushed();
     }
 
-    public function test_wave_without_by_scenario_fails(): void
+    public function test_study_without_by_scenario_fails(): void
     {
         $project = $this->makeRun('S01');
 
-        $this->artisan('study:queue', ['projects' => [$project->id], '--wave' => '1'])->assertFailed();
+        $this->artisan('study:queue', ['projects' => [$project->id], '--study' => 'T'])->assertFailed();
 
         Queue::assertNothingPushed();
     }
@@ -88,7 +82,7 @@ class ScenarioFeedTest extends TestCase
         $early = $this->makeRun('S01');
         $current = $this->makeRun('S02');
         $this->makeRun('S03');
-        $this->artisan('study:queue', ['--wave' => '1', '--by-scenario' => true])->assertSuccessful();
+        $this->artisan('study:queue', ['--by-scenario' => true])->assertSuccessful();
         app(ScenarioFeed::class)->advance('S02');
         Queue::fake();
         $this->jobRow($early->id, availableIn: 3600); // parked, has a row
@@ -114,32 +108,30 @@ class ScenarioFeedTest extends TestCase
         $this->assertNull(app(ScenarioFeed::class)->state());
     }
 
-    public function test_other_waves_and_superseded_runs_are_left_out(): void
+    public function test_other_studies_and_superseded_runs_are_left_out(): void
     {
+        $this->makeRun('S01', study: 'OLD');
         $open = $this->makeRun('S01');
         app(GiveUp::class)->mark($this->makeRun('S01'));
-        $this->makeRun('S04'); // outside wave 1's range S01..S03
 
-        $this->artisan('study:queue', ['--wave' => '1', '--by-scenario' => true])->assertSuccessful();
+        $this->artisan('study:queue', ['--by-scenario' => true])->assertSuccessful();
 
         $this->assertSame([$open->id], $this->pushedIds());
     }
 
-    public function test_by_scenario_without_a_wave_fails(): void
+    public function test_by_scenario_without_any_study_run_fails(): void
     {
-        $this->makeRun('S01');
-
         $this->artisan('study:queue', ['--by-scenario' => true])->assertFailed();
 
         Queue::assertNothingPushed();
         $this->assertNull(app(ScenarioFeed::class)->state());
     }
 
-    public function test_an_unknown_wave_or_a_wave_without_open_runs_starts_no_feed(): void
+    public function test_an_unknown_study_or_one_without_open_runs_starts_no_feed(): void
     {
-        $this->artisan('study:queue', ['--wave' => '9', '--by-scenario' => true])->assertFailed();
         $this->makeRun('S01', spoken: 2);
-        $this->artisan('study:queue', ['--wave' => '1', '--by-scenario' => true])->assertFailed();
+        $this->artisan('study:queue', ['--study' => 'X', '--by-scenario' => true])->assertFailed();
+        $this->artisan('study:queue', ['--by-scenario' => true])->assertFailed();
 
         $this->assertNull(app(ScenarioFeed::class)->state());
     }
@@ -214,7 +206,7 @@ class ScenarioFeedTest extends TestCase
     {
         $first = $this->makeRun('S01');
         $ids = collect(range(1, 12))->map(fn () => $this->makeRun('S02')->id)->all();
-        $this->artisan('study:queue', ['--wave' => '1', '--by-scenario' => true, '--order-seed' => '7'])->assertSuccessful();
+        $this->artisan('study:queue', ['--by-scenario' => true, '--order-seed' => '7'])->assertSuccessful();
         $this->jobRow($first->id, availableIn: 3600);
         Queue::fake();
 
@@ -230,7 +222,7 @@ class ScenarioFeedTest extends TestCase
         $first = $this->makeRun('S01');
         $this->makeRun('S02', spoken: 2);
         $third = $this->makeRun('S03');
-        $this->artisan('study:queue', ['--wave' => '1', '--by-scenario' => true])->assertSuccessful();
+        $this->artisan('study:queue', ['--by-scenario' => true])->assertSuccessful();
         $this->jobRow($first->id, availableIn: 3600);
         Queue::fake();
 
@@ -243,7 +235,7 @@ class ScenarioFeedTest extends TestCase
     public function test_the_feed_stops_after_the_last_scenario(): void
     {
         $only = $this->makeRun('S01');
-        $this->artisan('study:queue', ['--wave' => '1', '--by-scenario' => true])->assertSuccessful();
+        $this->artisan('study:queue', ['--by-scenario' => true])->assertSuccessful();
         $this->jobRow($only->id, availableIn: 3600);
         Queue::fake();
 
@@ -311,16 +303,16 @@ class ScenarioFeedTest extends TestCase
         $a = $this->makeRun('S01');
         $b = $this->makeRun('S01');
         $next = $this->makeRun('S02');
-        $this->artisan('study:queue', ['--wave' => '1', '--by-scenario' => true])->assertSuccessful();
+        $this->artisan('study:queue', ['--by-scenario' => true])->assertSuccessful();
 
         return [$a, $b, $next];
     }
 
-    private function makeRun(string $scenario, int $spoken = 0): Project
+    private function makeRun(string $scenario, int $spoken = 0, string $study = 'T'): Project
     {
         $project = Project::factory()->create(['turn_budget' => 2]);
 
-        foreach (['study' => 'T', 'scenario' => $scenario] as $category => $name) {
+        foreach (['study' => $study, 'scenario' => $scenario] as $category => $name) {
             $value = $this->value(config("study.tags.{$category}"), $name);
             $project->setTag($this->categories[config("study.tags.{$category}")], $value);
         }

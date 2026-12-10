@@ -11,7 +11,7 @@ use Illuminate\Console\Command;
 class ReplaceStudyRun extends Command
 {
     protected $signature = 'study:replace
-        {project : Id of a given-up run of a study wave}';
+        {project : Id of a given-up study run}';
 
     protected $description = 'Write a given-up study run again as an identical replacement (key suffix :a2 up to :a9) and queue it.';
 

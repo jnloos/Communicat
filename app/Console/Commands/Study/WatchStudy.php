@@ -11,7 +11,7 @@ class WatchStudy extends Command
 {
     protected $signature = 'study:watch';
 
-    protected $description = 'Check the study for standstill, pause and a finished wave, and report.';
+    protected $description = 'Check the study for standstill, pause and finished runs, and report.';
 
     public function handle(StudyWatcher $watcher, DeadMansSwitch $deadMansSwitch): int
     {

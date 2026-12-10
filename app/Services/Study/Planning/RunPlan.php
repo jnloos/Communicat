@@ -9,8 +9,7 @@ use Ramsey\Uuid\Uuid;
  *
  * One planned run (spec 2.4): which project to open, with whom on which seat.
  * Its uuid derives from the run key, so finding the project again needs no
- * table of its own. The wave is not part of a plan: the same run belongs to
- * whichever wave covers its scenario, and the writer adds that tag.
+ * table of its own.
  */
 final class RunPlan
 {
@@ -103,7 +102,7 @@ final class RunPlan
         return sprintf('%s · %s · S%02d B%02d', $this->cell(), $this->pipelineName(), $this->scenario, $this->block).($this->attempt > 1 ? " a{$this->attempt}" : '');
     }
 
-    /** @return array<string, string> config('study.tags') key => value, without the wave */
+    /** @return array<string, string> config('study.tags') key => value */
     public function tags(): array
     {
         return [

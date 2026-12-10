@@ -5,7 +5,6 @@ namespace App\Livewire\Study;
 use App\Livewire\Concerns\NeedsConfirmation;
 use App\Models\Project;
 use App\Models\StudyEvent;
-use App\Models\StudyWave;
 use App\Services\Study\Control\ContinueReport;
 use App\Services\Study\Control\ContinueRuns;
 use App\Services\Study\Control\ControlRefused;
@@ -15,6 +14,7 @@ use App\Services\Study\Control\ReplaceRun;
 use App\Services\Study\Control\ScenarioFeed;
 use App\Services\Study\Control\StartFeed;
 use App\Services\Study\Progress\StudySnapshot;
+use App\Services\Study\StudyRuns;
 use App\Services\Study\Watch\AlertLevel;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Component;
@@ -24,8 +24,7 @@ use RuntimeException;
  * Thesis study, see docs/study.md.
  *
  * Progress of a study batch, refreshed every 30 s, with the controls of the console: pause and
- * resume of the whole study (all waves, whatever the wave filter says), start a wave scenario by
- * scenario, stop the feed, continue or replace given-up runs. Every action goes through the confirm
+ * resume of the whole study, start the newest study scenario by scenario, stop the feed, continue or replace given-up runs. Every action goes through the confirm
  * modal and reports back in `$notice`. The work lives in Services/Study/Control, shared with the study:* commands.
  * Admins only: the route checks it for the first request,
  * boot() for every update after it.
@@ -33,9 +32,6 @@ use RuntimeException;
 class ProgressPage extends Component
 {
     use NeedsConfirmation;
-
-    /** The wave NUMBER picked for "Start wave". */
-    public ?int $waveToStart = null;
 
     /** What the last control action did, or why it did nothing. */
     public ?string $notice = null;
@@ -78,21 +74,20 @@ class ProgressPage extends Component
         }
     }
 
-    public function askToStartWave(): void
+    public function askToStart(): void
     {
-        $wave = $this->waveToStart === null ? null : app(StartFeed::class)->startable()->firstWhere('number', $this->waveToStart);
-
-        $next = $wave === null ? null : app(OpenScenarios::class)->next($wave);
+        $study = StudyRuns::newest();
+        $next = $study === null ? null : app(OpenScenarios::class)->next($study);
 
         if ($next === null) {
-            $this->notify('wave_not_startable', 'warning');
+            $this->notify('not_startable', 'warning');
 
             return;
         }
 
         [$scenario, $ids] = $next;
 
-        $this->askControl('start', 'startWave', __('study.control.start.message', ['wave' => $wave->number, 'scenario' => $scenario, 'runs' => count($ids)]), 'primary', $wave->number);
+        $this->askControl('start', 'startFeed', __('study.control.start.message', ['study' => $study, 'scenario' => $scenario, 'runs' => count($ids)]), 'primary');
     }
 
     public function askToStopFeed(): void
@@ -115,34 +110,26 @@ class ProgressPage extends Component
         $this->askControl('replace', 'replaceRun', __('study.control.replace.message', ['id' => $id]), 'danger', $id);
     }
 
-    /** study:queue --wave=N --by-scenario */
-    public function startWave(int $number): void
+    /** study:queue --by-scenario */
+    public function startFeed(): void
     {
         $this->notice = null;
-        $wave = StudyWave::resolve((string) $number);
-
-        if ($wave === null) {
-            $this->notify('unknown_wave', 'danger', ['wave' => $number]);
-
-            return;
-        }
 
         try {
-            $start = app(StartFeed::class)->start($wave);
+            $start = app(StartFeed::class)->start();
         } catch (ControlRefused $e) {
             $this->refused($e);
 
             return;
         }
 
-        $this->recordManual('manual_wave_started', ['wave' => $wave->number]);
+        $this->recordManual('manual_feed_started', ['study' => $start->study]);
         $this->notify('started', 'success', [
-            'wave' => $wave->number,
+            'study' => $start->study,
             'scenario' => $start->scenario,
             'queued' => $start->report->queued,
             'already' => $start->report->alreadyQueued,
         ]);
-        $this->waveToStart = null;
     }
 
     /** study:feed --stop */
@@ -241,10 +228,10 @@ class ProgressPage extends Component
     {
         $snapshot = StudySnapshot::read();
         $feed = app(ScenarioFeed::class)->state();
+        $study = $feed === null ? StudyRuns::newest() : null;
         $control = [
             'feed' => $feed,
-            'feedWave' => $feed === null ? null : StudyWave::find($feed['wave'])?->number,
-            'startable' => app(StartFeed::class)->startable(),
+            'next' => $study === null ? null : app(OpenScenarios::class)->next($study),
             'givenUp' => app(ContinueRuns::class)->givenUp(),
         ];
 
@@ -260,7 +247,7 @@ class ProgressPage extends Component
         return __("study.control.{$action}.message", ['runs' => $totals['total'] - $totals['done'], 'turns' => $snapshot->remaining()]);
     }
 
-    /** Confirm modal of a control action; `$param` is the run id or wave number the action gets. */
+    /** Confirm modal of a control action; `$param` is the run id the action gets. */
     private function askControl(string $action, string $method, string $message, string $variant, ?int $param = null): void
     {
         $this->notice = null;

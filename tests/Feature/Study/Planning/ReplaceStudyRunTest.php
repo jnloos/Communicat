@@ -5,21 +5,21 @@ namespace Tests\Feature\Study\Planning;
 use App\Jobs\RunStudyProject;
 use App\Models\Project;
 use App\Models\StudyEvent;
-use App\Models\StudyWave;
 use App\Models\User;
 use App\Services\Study\Control\GiveUp;
 use App\Services\Study\Control\ReplaceRun;
 use App\Services\Study\Planning\Planner;
 use App\Services\Study\Planning\RunPlan;
-use App\Services\Study\Planning\WaveWriter;
+use App\Services\Study\Planning\PlanWriter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
+use Tests\Feature\Study\WritesManifestFolder;
 use Tests\TestCase;
 
 class ReplaceStudyRunTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, WritesManifestFolder;
 
     private RunPlan $plan;
 
@@ -30,9 +30,10 @@ class ReplaceStudyRunTest extends TestCase
         parent::setUp();
 
         Queue::fake();
-        $manifest = WaveWriterTest::tiny();
+        $this->manifestFolder(ManifestTest::fixture('tiny-manifest.json'));
+        $manifest = PlanWriterTest::tiny();
         $owner = User::factory()->create(['is_admin' => true]);
-        app(WaveWriter::class)->write(StudyWave::record($manifest, 1, 1, 1, $owner->id), $owner);
+        app(PlanWriter::class)->write($manifest, (new Planner)->plan($manifest, 1, 1), $owner);
 
         $this->plan = (new Planner)->plan($manifest, 1, 1)[5];
         $this->original = Project::where('uuid', $this->plan->uuid)->firstOrFail();

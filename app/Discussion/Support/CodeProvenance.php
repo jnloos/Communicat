@@ -47,7 +47,7 @@ class CodeProvenance
     private function readCode(): array
     {
         // No git (a deployed copy without .git, or no binary): the run still starts.
-        // Whether a wave may start on an unknown commit is the planner's preflight, not the core's.
+        // Whether a study may start on an unknown commit is the planner's preflight, not the core's.
         $commit = $this->git('rev-parse', 'HEAD');
 
         return [

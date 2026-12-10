@@ -6,28 +6,27 @@ use App\Jobs\RunStudyProject;
 use App\Livewire\Study\ProgressPage;
 use App\Models\Project;
 use App\Models\StudyEvent;
-use App\Models\StudyWave;
 use App\Models\User;
 use App\Services\Study\Control\GiveUp;
 use App\Services\Study\Control\PauseFlag;
 use App\Services\Study\Control\ScenarioFeed;
 use App\Services\Study\Planning\Planner;
-use App\Services\Study\Planning\WaveWriter;
+use App\Services\Study\Planning\PlanWriter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
-use Tests\Feature\Study\Planning\WaveWriterTest;
+use Tests\Feature\Study\Planning\ManifestTest;
+use Tests\Feature\Study\Planning\PlanWriterTest;
 use Tests\TestCase;
 
-/** The dashboard's console controls: start wave, stop feed, continue, replace. The commands' own tests pin the shared services. */
+/** The dashboard's console controls: start study, stop feed, continue, replace. The commands' own tests pin the shared services. */
 class ProgressPageRunControlsTest extends TestCase
 {
     use BuildsStudyCells;
     use RefreshDatabase;
     use UsesTemporaryPauseFile;
-
-    private StudyWave $wave;
+    use WritesManifestFolder;
 
     protected function setUp(): void
     {
@@ -35,23 +34,19 @@ class ProgressPageRunControlsTest extends TestCase
 
         Queue::fake();
         $this->actingAs(User::factory()->create(['is_admin' => true]));
-        $this->wave = StudyWave::create([
-            'study' => 'T', 'number' => 1, 'first_scenario' => 1, 'last_scenario' => 2,
-            'manifest' => '{}', 'manifest_sha256' => str_repeat('a', 64), 'applied_at' => now(),
-        ]);
     }
 
-    // --- Start wave ---
+    // --- Start study ---
 
-    public function test_start_wave_parks_the_action_and_only_confirming_queues_the_first_scenario(): void
+    public function test_start_study_parks_the_action_and_only_confirming_queues_the_first_scenario(): void
     {
         $first = [$this->makeRun('S01'), $this->makeRun('S01')];
         $this->makeRun('S02');
-        $page = Livewire::test(ProgressPage::class)->set('waveToStart', 1)->call('askToStartWave');
+        $page = Livewire::test(ProgressPage::class)->call('askToStart');
 
-        $page->assertSet('pendingMethod', 'startWave')->assertSet('pendingParams', [1]);
+        $page->assertSet('pendingMethod', 'startFeed')->assertSet('pendingParams', []);
         $page->assertDispatched('open-confirm', fn ($name, $params) => $params['variant'] === 'primary');
-        $this->assertStringContainsString('wave 1', $page->get('confirmMessage'));
+        $this->assertStringContainsString('study T', $page->get('confirmMessage'));
         $this->assertStringContainsString('2 runs', $page->get('confirmMessage'));
         Queue::assertNothingPushed();
         $this->assertNull(app(ScenarioFeed::class)->state());
@@ -65,39 +60,40 @@ class ProgressPageRunControlsTest extends TestCase
         $this->assertSame(1, StudyEvent::where('kind', 'manual')->count());
     }
 
-    public function test_start_wave_reports_runs_that_were_already_queued(): void
+    public function test_start_study_reports_runs_that_were_already_queued(): void
     {
         $a = $this->makeRun('S01');
         $this->makeRun('S01');
         $this->jobRow($a->id);
 
-        $page = Livewire::test(ProgressPage::class)->set('waveToStart', 1)->call('askToStartWave')->call('executeConfirmed');
+        $page = Livewire::test(ProgressPage::class)->call('askToStart')->call('executeConfirmed');
 
         $this->assertStringContainsString('1 runs queued, 1 were already in the queue', $page->get('notice'));
         $this->assertCount(1, $this->pushedIds());
     }
 
-    public function test_start_wave_refuses_while_a_feed_is_active(): void
+    public function test_start_study_refuses_while_a_feed_is_active(): void
     {
         $this->makeRun('S01');
-        app(ScenarioFeed::class)->start($this->wave->id, 'S01', null);
+        app(ScenarioFeed::class)->start('T', 'S01', null);
 
-        $page = Livewire::test(ProgressPage::class)->set('waveToStart', 1)->call('askToStartWave')->call('executeConfirmed');
+        $page = Livewire::test(ProgressPage::class)->call('askToStart')->call('executeConfirmed');
 
         $page->assertSet('noticeVariant', 'warning');
         $this->assertStringContainsString('already active', $page->get('notice'));
         Queue::assertNothingPushed();
     }
 
-    public function test_a_stale_start_of_an_unapplied_wave_is_refused_on_the_server(): void
+    public function test_a_stale_start_without_open_runs_is_refused_on_the_server(): void
     {
-        $this->makeRun('S01');
-        $this->wave->forceFill(['applied_at' => null])->save();
+        $run = $this->makeRun('S01');
+        $this->spokenTurn($run, 1);
+        $this->spokenTurn($run, 2);
 
-        $page = Livewire::test(ProgressPage::class)->call('startWave', 1);
+        $page = Livewire::test(ProgressPage::class)->call('startFeed');
 
         $page->assertSet('noticeVariant', 'warning');
-        $this->assertStringContainsString('not applied', $page->get('notice'));
+        $this->assertStringContainsString('no open runs', $page->get('notice'));
         Queue::assertNothingPushed();
         $this->assertNull(app(ScenarioFeed::class)->state());
     }
@@ -112,22 +108,19 @@ class ProgressPageRunControlsTest extends TestCase
         $this->assertStringContainsString('paused', $page->get('notice'));
     }
 
-    public function test_an_unapplied_wave_is_not_offered_and_not_confirmable(): void
+    public function test_a_study_without_open_runs_is_not_offered_and_not_confirmable(): void
     {
-        $this->makeRun('S01');
-        $this->wave->forceFill(['applied_at' => null])->save();
-
         Livewire::test(ProgressPage::class)->assertSee(__('study.control.no_startable'))
-            ->set('waveToStart', 1)->call('askToStartWave')->assertSet('pendingMethod', null)
-            ->assertSee(__('study.control.notice.wave_not_startable'));
+            ->call('askToStart')->assertSet('pendingMethod', null)
+            ->assertSee(__('study.control.notice.not_startable'));
     }
 
-    public function test_an_applied_wave_with_open_runs_is_offered_even_once_started(): void
+    public function test_a_study_with_open_runs_is_offered_even_once_started(): void
     {
         $started = $this->makeRun('S01');
         $this->spokenTurn($started, 1);
 
-        Livewire::test(ProgressPage::class)->assertSee('data-start-wave', false);
+        Livewire::test(ProgressPage::class)->assertSee('data-start-feed', false);
     }
 
     public function test_starting_while_paused_says_so(): void
@@ -135,15 +128,15 @@ class ProgressPageRunControlsTest extends TestCase
         $this->makeRun('S01');
         app(PauseFlag::class)->pause();
 
-        $page = Livewire::test(ProgressPage::class)->set('waveToStart', 1)->call('askToStartWave')->call('executeConfirmed');
+        $page = Livewire::test(ProgressPage::class)->call('askToStart')->call('executeConfirmed');
 
         $this->assertStringContainsString('paused', $page->get('notice'));
     }
 
-    public function test_a_non_admin_cannot_start_a_wave_even_through_the_confirmation(): void
+    public function test_a_non_admin_cannot_start_the_study_even_through_the_confirmation(): void
     {
         $this->makeRun('S01');
-        $page = Livewire::test(ProgressPage::class)->set('waveToStart', 1)->call('askToStartWave');
+        $page = Livewire::test(ProgressPage::class)->call('askToStart');
         $this->actingAs(User::factory()->create());
 
         $page->call('executeConfirmed')->assertForbidden();
@@ -158,14 +151,14 @@ class ProgressPageRunControlsTest extends TestCase
     {
         Livewire::test(ProgressPage::class)->assertSee(__('study.control.feed_none'))->assertDontSee('data-stop-feed', false);
 
-        app(ScenarioFeed::class)->start($this->wave->id, 'S02', 'seed7');
+        app(ScenarioFeed::class)->start('T', 'S02', 'seed7');
 
         Livewire::test(ProgressPage::class)->assertSee('data-stop-feed', false)->assertSee('scenario S02')->assertSee('seed7');
     }
 
     public function test_stop_feed_asks_first_and_then_ends_it(): void
     {
-        app(ScenarioFeed::class)->start($this->wave->id, 'S01', null);
+        app(ScenarioFeed::class)->start('T', 'S01', null);
         $page = Livewire::test(ProgressPage::class)->call('askToStopFeed');
 
         $page->assertSet('pendingMethod', 'stopFeed')->assertDispatched('open-confirm');
@@ -189,7 +182,7 @@ class ProgressPageRunControlsTest extends TestCase
 
     public function test_a_non_admin_cannot_stop_the_feed(): void
     {
-        app(ScenarioFeed::class)->start($this->wave->id, 'S01', null);
+        app(ScenarioFeed::class)->start('T', 'S01', null);
         $page = Livewire::test(ProgressPage::class)->call('askToStopFeed');
         $this->actingAs(User::factory()->create());
 
@@ -331,12 +324,13 @@ class ProgressPageRunControlsTest extends TestCase
         Livewire::test(ProgressPage::class)->assertSee("Run #{$run->id} · 0/2 turns")->assertDontSee('data-share', false);
     }
 
-    /** A planned run of a real wave (WaveWriterTest::tiny), for replace. @return array{0: Project, 1: \App\Services\Study\Planning\RunPlan} */
+    /** A planned run of a real study (PlanWriterTest::tiny), for replace. @return array{0: Project, 1: \App\Services\Study\Planning\RunPlan} */
     private function plannedRun(): array
     {
-        $manifest = WaveWriterTest::tiny();
+        $this->manifestFolder(ManifestTest::fixture('tiny-manifest.json'));
+        $manifest = PlanWriterTest::tiny();
         $owner = User::factory()->create(['is_admin' => true]);
-        app(WaveWriter::class)->write(StudyWave::record($manifest, 1, 1, 1, $owner->id), $owner);
+        app(PlanWriter::class)->write($manifest, (new Planner)->plan($manifest, 1, 1), $owner);
         $plan = (new Planner)->plan($manifest, 1, 1)[5];
 
         return [Project::where('uuid', $plan->uuid)->firstOrFail(), $plan];

@@ -44,7 +44,7 @@ class StudySnapshotTest extends TestCase
         $this->assertFalse($snapshot->finished());
     }
 
-    public function test_a_wave_is_finished_when_every_run_is_done(): void
+    public function test_the_study_is_finished_when_every_run_is_done(): void
     {
         $this->cell(spoken: 2);
 

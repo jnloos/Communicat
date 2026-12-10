@@ -16,20 +16,32 @@ use JsonException;
  */
 final class ManifestFolder
 {
-    public const ROOT = 'study/manifests';
-
     /** @return list<string> the folders that hold a study, by name */
     public static function names(): array
     {
-        $names = array_map('basename', array_map('dirname', glob(resource_path(self::ROOT.'/*/study.json')) ?: []));
+        $names = array_map('basename', array_map('dirname', glob(config('study.manifest_root').'/*/study.json') ?: []));
         sort($names, SORT_NATURAL);
 
         return $names;
     }
 
+    /** The manifest of the folder whose study.json names $study; folders that do not assemble are skipped. */
+    public static function ofStudy(string $study): ?Manifest
+    {
+        foreach (self::names() as $name) {
+            $manifest = rescue(fn () => Manifest::fromJson(self::assemble(self::path($name))), null, report: false);
+
+            if ($manifest?->study() === $study) {
+                return $manifest;
+            }
+        }
+
+        return null;
+    }
+
     public static function path(string $name): string
     {
-        return resource_path(self::ROOT.'/'.$name);
+        return config('study.manifest_root').'/'.$name;
     }
 
     /** @throws InvalidManifest when a part is missing or unreadable, or the scenario files do not run s01, s02, … */

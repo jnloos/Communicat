@@ -13,10 +13,10 @@ use Tests\TestCase;
 /** resources/study/manifests: a study as a folder of parts, joined into the one manifest the planner reads. */
 class ManifestFolderTest extends TestCase
 {
-    /** The probe's wave was applied from this manifest (study_waves.manifest_sha256, 24.11.2026). */
+    /** The probe ran on this manifest (24.11.2026). */
     private const PROBE_SHA256 = 'aa5be35ed96115c883530d99d3717b56c501f73245595b5929f26d448ae42f9c';
 
-    public function test_the_probe_folder_assembles_to_the_manifest_its_wave_was_applied_with(): void
+    public function test_the_probe_folder_assembles_to_the_manifest_it_ran_on(): void
     {
         $manifest = Manifest::fromJson(ManifestFolder::assemble(ManifestFolder::path('probegptsix')));
 

@@ -4,7 +4,6 @@ namespace App\Console\Commands\Study;
 
 use App\Models\Project;
 use App\Models\StudyEvent;
-use App\Models\StudyWave;
 use App\Services\Study\Control\OpenScenarios;
 use App\Services\Study\Control\PauseFlag;
 use App\Services\Study\Control\QueuedRuns;
@@ -39,7 +38,7 @@ class FeedStudy extends Command
         }
 
         if ($this->option('status')) {
-            $this->line($state === null ? 'No feed active.' : "Feed on wave {$state['wave']}, scenario {$state['scenario']}, order seed ".($state['order_seed'] ?? 'none').", started {$state['started_at']}.");
+            $this->line($state === null ? 'No feed active.' : "Feed on study {$state['study']}, scenario {$state['scenario']}, order seed ".($state['order_seed'] ?? 'none').", started {$state['started_at']}.");
 
             return self::SUCCESS;
         }
@@ -48,15 +47,9 @@ class FeedStudy extends Command
             return self::SUCCESS;
         }
 
-        $wave = StudyWave::find($state['wave']);
+        $study = $state['study'];
 
-        if ($wave === null) {
-            $this->error("Wave {$state['wave']} of the feed no longer exists; use study:feed --stop.");
-
-            return self::FAILURE;
-        }
-
-        if (array_intersect_key($queuedRuns->active(), array_flip($scenarios->runs($wave, $state['scenario']))) !== []) {
+        if (array_intersect_key($queuedRuns->active(), array_flip($scenarios->runs($study, $state['scenario']))) !== []) {
             return self::SUCCESS;
         }
 
@@ -64,7 +57,7 @@ class FeedStudy extends Command
 
         // A run of this or an earlier scenario with no job row at all lost its chain (a bug ended it,
         // or it was written later): nothing else would queue it, so queue it now and look again next tick.
-        $orphans = array_values(array_filter($scenarios->openUpTo($wave, $state['scenario']), fn (int $id) => ! isset($all[$id])));
+        $orphans = array_values(array_filter($scenarios->openUpTo($study, $state['scenario']), fn (int $id) => ! isset($all[$id])));
 
         if ($orphans !== []) {
             $this->queue($orphans, $state['order_seed']);
@@ -73,11 +66,11 @@ class FeedStudy extends Command
             return self::SUCCESS;
         }
 
-        $next = $scenarios->next($wave, $state['scenario']);
+        $next = $scenarios->next($study, $state['scenario']);
 
         if ($next === null) {
             $feed->stop();
-            $this->record('feed_done', "Feed done: wave {$wave->number} has no open runs after scenario {$state['scenario']}.");
+            $this->record('feed_done', "Feed done: study {$study} has no open runs after scenario {$state['scenario']}.");
 
             return self::SUCCESS;
         }
@@ -86,7 +79,7 @@ class FeedStudy extends Command
 
         $this->queue($ids, $state['order_seed']);
         $feed->advance($scenario);
-        $notifier->send($alerts->scenarioDone((int) $wave->number, $state['scenario'], $scenario, count($ids)));
+        $notifier->send($alerts->scenarioDone($study, $state['scenario'], $scenario, count($ids)));
 
         return self::SUCCESS;
     }

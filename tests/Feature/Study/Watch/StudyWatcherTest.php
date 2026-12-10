@@ -59,18 +59,18 @@ class StudyWatcherTest extends TestCase
         $this->assertStringContainsString('workers are alive', $this->lastPost());
     }
 
-    public function test_a_finished_wave_is_no_standstill_and_announces_itself_once(): void
+    public function test_all_runs_done_is_no_standstill_and_announces_itself_once(): void
     {
         $this->cell(spoken: 2);
 
         $this->watch();
         $this->watch();
 
-        $this->assertSame(['wave_finished'], StudyEvent::pluck('kind')->all());
+        $this->assertSame(['all_done'], StudyEvent::pluck('kind')->all());
         $this->assertSame(1, $this->posts());
     }
 
-    public function test_a_new_wave_after_a_finished_one_announces_again(): void
+    public function test_new_runs_after_all_were_done_announce_again(): void
     {
         $this->cell(spoken: 2);
         $this->watch();
@@ -83,7 +83,7 @@ class StudyWatcherTest extends TestCase
         $this->spokenTurn($open, 2);
         $this->watch();
 
-        $this->assertSame(2, StudyEvent::where('kind', 'wave_finished')->count());
+        $this->assertSame(2, StudyEvent::where('kind', 'all_done')->count());
     }
 
     public function test_a_breaker_halt_is_announced_at_once_not_twice_and_cleared_on_resume(): void

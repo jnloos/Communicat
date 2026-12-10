@@ -37,7 +37,7 @@ class ProjectNavigation extends Component
 {
     public const LIST_CHANGED = 'project-list-changed';
 
-    /** Rows per drawer and in the ungrouped list; a study wave holds thousands of runs. */
+    /** Rows per drawer and in the ungrouped list; a study cell group holds dozens of runs, a study thousands. */
     public const PER_PAGE = 10;
 
     use FiltersByTags;

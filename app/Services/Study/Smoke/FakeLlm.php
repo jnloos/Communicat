@@ -10,7 +10,7 @@ use App\Discussion\Agents\ThinkAgent;
 
 /**
  * Smoke run without a model (STUDY_FAKE_LLM=true, docs/study.md): every agent gets a canned,
- * shape-valid answer and the next speaker is drawn at random, so a wave runs end to end at no
+ * shape-valid answer and the next speaker is drawn at random, so a study runs end to end at no
  * cost. Point it at a database of its own: fake turns are ordinary turns.
  */
 class FakeLlm

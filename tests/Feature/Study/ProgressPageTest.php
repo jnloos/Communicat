@@ -11,7 +11,7 @@ use App\Models\TagScope;
 use App\Models\TagValue;
 use App\Models\User;
 use App\Services\Study\Control\GiveUp;
-use App\Services\Study\Planning\WavePlanning;
+use App\Services\Study\Planning\StudyPlanning;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -123,11 +123,11 @@ class ProgressPageTest extends TestCase
         $this->assertSame($project->id, $report['failedJobs'][0]['project']);
     }
 
-    public function test_an_applied_wave_shows_in_the_grid(): void
+    public function test_planned_runs_show_in_the_grid(): void
     {
         $this->asAdmin();
-        $planning = app(WavePlanning::class);
-        $planning->apply($planning->record($planning->prepare(ManifestTest::fixture('tiny-manifest.json'), 1, 1, 1), auth()->user()));
+        $planning = app(StudyPlanning::class);
+        $planning->apply($planning->prepare(ManifestTest::fixture('tiny-manifest.json'), 1, 1), auth()->user());
 
         $report = Livewire::test(ProgressPage::class)->viewData('report');
 

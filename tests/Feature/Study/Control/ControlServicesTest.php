@@ -4,7 +4,6 @@ namespace Tests\Feature\Study\Control;
 
 use App\Jobs\RunStudyProject;
 use App\Models\Project;
-use App\Models\StudyWave;
 use App\Services\Study\Control\ContinueReport;
 use App\Services\Study\Control\ContinueRuns;
 use App\Services\Study\Control\ControlRefused;
@@ -60,12 +59,11 @@ class ControlServicesTest extends TestCase
 
     public function test_start_feed_refuses_an_active_feed_on_every_path(): void
     {
-        $wave = $this->wave();
         $run = $this->scenarioRun('S01');
-        app(ScenarioFeed::class)->start($wave->id, 'S01', null);
+        app(ScenarioFeed::class)->start('T', 'S01', null);
 
         try {
-            app(StartFeed::class)->start($wave);
+            app(StartFeed::class)->start();
             $this->fail('Expected a refusal.');
         } catch (ControlRefused $e) {
             $this->assertSame('feed_active', $e->reason);
@@ -73,57 +71,36 @@ class ControlServicesTest extends TestCase
         Queue::assertNothingPushed();
 
         app(ScenarioFeed::class)->stop();
-        $start = app(StartFeed::class)->start($wave);
+        $start = app(StartFeed::class)->start();
 
-        $this->assertSame('S01', $start->scenario);
+        $this->assertSame(['T', 'S01'], [$start->study, $start->scenario]);
         $this->assertSame(1, $start->report->queued);
         $this->assertSame([$run->id], Queue::pushed(RunStudyProject::class)->map->projectId->all());
     }
 
-    public function test_a_started_wave_with_open_runs_can_be_started_again(): void
+    public function test_a_started_study_with_open_runs_can_be_started_again(): void
     {
-        $wave = $this->wave();
         $run = $this->scenarioRun('S01');
         $this->spokenTurn($run, 1);
 
-        $this->assertTrue(app(StartFeed::class)->startable()->contains('id', $wave->id));
-        $this->assertSame('S01', app(StartFeed::class)->start($wave)->scenario);
+        $this->assertSame('S01', app(StartFeed::class)->start()->scenario);
     }
 
-    public function test_start_feed_refuses_an_unapplied_wave(): void
+    public function test_start_feed_refuses_a_study_without_open_runs(): void
     {
-        $wave = $this->wave();
-        $this->scenarioRun('S01');
-        $wave->update(['applied_at' => null]);
-
-        try {
-            app(StartFeed::class)->start($wave);
-            $this->fail('Expected a refusal.');
-        } catch (ControlRefused $e) {
-            $this->assertSame('not_startable', $e->reason);
-        }
-        Queue::assertNothingPushed();
-    }
-
-    public function test_start_feed_refuses_a_wave_without_open_runs(): void
-    {
-        $wave = $this->wave();
-
         $this->expectException(ControlRefused::class);
         $this->expectExceptionMessage('has no open runs');
 
-        app(StartFeed::class)->start($wave);
+        app(StartFeed::class)->start('T');
     }
 
-    public function test_startable_offers_only_applied_unstarted_waves_with_open_runs_of_the_newest_study(): void
+    public function test_start_feed_takes_the_newest_study(): void
     {
-        $old = StudyWave::create(['study' => 'OLD', 'number' => 1, 'first_scenario' => 1, 'last_scenario' => 1,
-            'manifest' => '{}', 'manifest_sha256' => str_repeat('a', 64), 'applied_at' => now()]);
-        $wave = $this->wave();
-        $this->scenarioRun('S01');
+        $this->scenarioRun('S01', 'OLD');
+        $run = $this->scenarioRun('S01');
 
-        $this->assertSame([$wave->id], app(StartFeed::class)->startable()->modelKeys());
-        $this->assertNotContains($old->id, app(StartFeed::class)->startable()->modelKeys());
+        $this->assertSame('T', app(StartFeed::class)->start()->study);
+        $this->assertSame([$run->id], Queue::pushed(RunStudyProject::class)->map->projectId->all());
     }
 
     public function test_continue_runs_reports_each_outcome(): void
@@ -174,17 +151,11 @@ class ControlServicesTest extends TestCase
         }
     }
 
-    private function wave(): StudyWave
-    {
-        return StudyWave::create(['study' => 'T', 'number' => 1, 'first_scenario' => 1, 'last_scenario' => 2,
-            'manifest' => '{}', 'manifest_sha256' => str_repeat('a', 64), 'applied_at' => now()]);
-    }
-
-    private function scenarioRun(string $scenario): Project
+    private function scenarioRun(string $scenario, string $study = 'T'): Project
     {
         $project = Project::factory()->create(['turn_budget' => 2]);
 
-        foreach (['study' => 'T', 'scenario' => $scenario] as $category => $name) {
+        foreach (['study' => $study, 'scenario' => $scenario] as $category => $name) {
             $value = $this->value(config("study.tags.{$category}"), $name);
             $project->setTag($this->categories[config("study.tags.{$category}")], $value);
         }

@@ -9,12 +9,12 @@ its pages off.
 |---|---|
 | What Laravel does not find by itself: queue connection `study`, worker hooks, and while on: pages, alert listener | `app/Providers/StudyServiceProvider.php` |
 | Switch, tag names, queue connection `study` | `config/study.php` (`STUDY_MODULE`, default off) |
-| Progress page `/study` (admins, polls 30 s; controls: pause/resume, start wave, stop feed, continue, replace, see "Dashboard controls") | `app/Livewire/Study/ProgressPage.php`, `app/Services/Study/Progress/StudyProgress.php`, `resources/views/study/` |
+| Progress page `/study` (admins, polls 30 s; controls: pause/resume, start study, stop feed, continue, replace, see "Dashboard controls") | `app/Livewire/Study/ProgressPage.php`, `app/Services/Study/Progress/StudyProgress.php`, `resources/views/study/` |
 | Route `/study` (named `study.progress`, admins) | `routes/study.php` |
 | Texts | `lang/{de,en}/study.php` (`study.plan.…`, `study.progress.…`, `study.watch.…`) |
 | One queue job per turn, re-queues its run (spec `2026-11-15-studie-steuerung-design.md`) | `app/Jobs/RunStudyProject.php` |
 | `php artisan study:queue [ids…] [--group=ID] [--order-seed=N]` (skips `superseded` runs) | `app/Console/Commands/Study/QueueStudyRuns.php` |
-| `study:queue --wave=N --by-scenario [--order-seed=…]`, `php artisan study:feed [--stop\|--status]` (scenario feed, see "Scenario by scenario") | `QueueStudyRuns.php`, `FeedStudy.php`, `app/Services/Study/Control/{ScenarioFeed,OpenScenarios}.php` |
+| `study:queue --by-scenario [--study=NAME] [--order-seed=…]`, `php artisan study:feed [--stop\|--status]` (scenario feed, see "Scenario by scenario") | `QueueStudyRuns.php`, `FeedStudy.php`, `app/Services/Study/Control/{ScenarioFeed,OpenScenarios}.php` |
 | `php artisan study:continue [ids…] [--group=ID]`, `study:replace ID` (given-up runs, see "Failed runs") | `app/Console/Commands/Study/{ContinueStudyRuns,ReplaceStudyRun}.php` |
 | The work behind `study:queue`, `study:continue`, `study:replace` and the dashboard buttons (one code path, so they cannot drift) | `app/Services/Study/Control/{QueueRuns,StartFeed,ContinueRuns,ReplaceRun}.php` (+ `ControlRefused`, report classes) |
 | Pause and resume: Laravel's `php artisan queue:pause study:study`, `php artisan queue:continue study:study` (or the dashboard) | `app/Services/Study/Control/PauseFlag.php` |
@@ -22,20 +22,20 @@ its pages off.
 | `BreakerTripped` (fired once per breaker pause, for alerting) | `app/Events/BreakerTripped.php` |
 | Planning: manifest, pure planner (`"seating": "block"`: focus seat drawn per scenario and block; `"name_draw": "reuse"`: names come back across scenarios, unique within one), idempotent writer, check (spec `2026-11-15-studie-planung-design.md`) | `app/Services/Study/Planning/` |
 | Manifests: one folder per study (`study.json`, `names.json`, `scenarios/sNN.json`), read directly by `study:plan` | `resources/study/manifests/`, `app/Services/Study/Planning/ManifestFolder.php` |
-| `php artisan study:plan {manifest} --wave=N --scenarios=FROM-TO [--user=ID] (--dry-run \| --apply)` (`--apply` writes the wave in the command, scenario by scenario) | `app/Console/Commands/Study/PlanStudyWave.php` |
-| Table `study_waves` (one row per wave: range, manifest copy and its hash, `applied_at`) | `app/Models/StudyWave.php`, `database/migrations/2026_11_15_*` |
+| `php artisan study:plan {manifest} --scenarios=FROM-TO [--user=ID] (--dry-run \| --apply)` (`--apply` writes the runs in the command, scenario by scenario) | `app/Console/Commands/Study/PlanStudy.php` |
+| The runs of a study, by their `study` and `scenario` tags (no table of studies or waves) | `app/Services/Study/StudyRuns.php` |
 | Table `study_events` (monitoring log: kind, level, message; the dashboard's "Latest messages") | `app/Models/StudyEvent.php`, `database/migrations/2026_11_15_*` |
 | Read model for dashboard and watcher | `app/Services/Study/Progress/StudySnapshot.php` |
-| `php artisan study:watch` (scheduled every minute in `routes/console.php` while on): standstill, pause, finished wave, low disk, then the healthchecks ping | `app/Console/Commands/Study/WatchStudy.php`, `app/Services/Study/Watch/` |
+| `php artisan study:watch` (scheduled every minute in `routes/console.php` while on): standstill, pause, all runs done, low disk, then the healthchecks ping | `app/Console/Commands/Study/WatchStudy.php`, `app/Services/Study/Watch/` |
 | `php artisan study:verify [--study=NAME]` (on demand, not scheduled): integrity rules (see "Integrity check") | `app/Console/Commands/Study/VerifyStudy.php`, `app/Services/Study/Verify/IntegrityCheck.php` |
 | Discord over a channel webhook: a Laravel notification with its own channel | `app/Notifications/StudyAlert.php`, `app/Notifications/Channels/DiscordChannel.php` |
 | Worker unit | `deploy/systemd/communicat-study@.service` |
 | Tests | `tests/Feature/Study/` |
 
 The progress page reads the project tag categories named in `config/study.php`
-(`focus profile`, `duo profile`, `scenario`), which the planner sets. There is no
-wave tag: a wave's runs are the projects of its study whose `scenario` lies in the
-wave's range (`StudyWave::runs()`).
+(`focus profile`, `duo profile`, `scenario`), which the planner sets. A study's runs are the
+projects with its `study` tag (`StudyRuns::of()`); "the newest study" is the study tag of the
+highest project id that has one (`StudyRuns::newest()`).
 
 **Share table.** `/study` also shows, per pipeline, the mean speaking share of the
 focus persona (persona tag `focus` = `true`, counted with `SpokenTurns`) over finished
@@ -43,25 +43,29 @@ runs, split by the + and − level of S, G and E in the focus and the duo profil
 the difference plus minus minus. It is descriptive only; the tests run on the export.
 
 **Planning.** A manifest (JSON, `schema: 1`) holds model, pipelines, attribute
-templates, name pools and all scenarios, but no waves. `Planner::plan()` is a
+templates, name pools and all scenarios. `Planner::plan()` is a
 pure function (no DB, no global RNG; pinned by `PlannerGoldenTest`): run key
 `{study}:s03:b07:hl:ScorePipeline` → seed, seats, three personas. Projects and
-experts get uuid5s from run key and persona content, so `WaveWriter` finds them
+experts get uuid5s from run key and persona content, so `PlanWriter` finds them
 again: writing twice changes nothing, an abort resumes, one transaction per
-instance (scenario × block). `WaveRules` checks only that the range lies in the file
-and that an existing wave is continued with the very same file and range; which wave
-follows which, and whether a later wave changes the core, is the planner's decision. Tags it sets: project `study`, `scenario`, `block`,
+instance (scenario × block). `study:plan` checks only that the range lies in the file.
+**More runs later:** append scenarios to the manifest folder (`s25.json` …) and run
+`study:plan main --scenarios=25-28 --apply`, then `study:queue --by-scenario`; earlier
+scenarios plan the same as before (`NameDraw` always draws from scenario 1). Planning a range
+again with a changed manifest writes nothing for runs that exist (found by uuid) and new
+personas for changed content: there is no record of what a range was planned from. Tags it sets: project `study`, `scenario`, `block`,
 `focus profile`, `duo profile` (handout notation `S+|G+|E−`, minus U+2212), `focus seat`, `pipeline` (`Score`,
 `Orchestrator`, `BlindQuality`); persona `study`, `first name`,
-`subgroup`, `focus persona` (`true` on the focus place, `false` on the duo; a wave
-applied before 25.11.2026 gets it by applying it again), `description` (the letter
-A, B or C of the scenario description the persona reads; since 03.12.2026, an older
-wave gets it by applying it again). Attributes Role, Gender, Origin are shown `all`, every other
+`subgroup`, `focus persona` (`true` on the focus place, `false` on the duo; runs
+planned before 25.11.2026 get it by planning them again), `description` (the letter
+A, B or C of the scenario description the persona reads; since 03.12.2026, older
+runs get it by planning them again). Attributes Role, Gender, Origin are shown `all`, every other
 attribute `none`. A run's title reads like the handout, `S+|G+|E+ · S−|G+|E− · Score · S03 B07`
 (focus · duo · pipeline · scenario and block; a replacement appends ` a2`). Each run goes into the
 owner's sidebar group of its design cell, `S+|G+|E+ · S−|G+|E− ({study})` (64 groups per study), so
-`study:queue --group=<id>` takes one cell; a whole wave is queued with `--by-scenario --wave=<n>`. Queue
-only after `applied_at` is set (`study:plan --apply` prints each written scenario).
+`study:queue --group=<id>` takes one cell; the whole study is queued with `--by-scenario`. Queue only
+after `study:plan --apply` has finished (it prints each written scenario): nothing stops a feed from
+starting on a half-written range.
 
 **Seats, descriptions and tokens (since 03.12.2026, decision of 26.11.2026).**
 With `"seating": "block"` two independent draws per scenario and block, each over
@@ -111,9 +115,9 @@ Best effort: without ext-zstd or on an error the hourly `prompts:prune` does it 
 **Scenario by scenario.** Every turn re-queues its run at the back of the queue, so all
 queued runs interleave round-robin. To finish one scenario after the other, run 2 workers
 (`queue:work study --queue=study` twice under supervisor) and start the study with
-`study:queue --wave=N --by-scenario --order-seed=…` (`N` is the wave's number within the newest study,
-not its id; without `--wave`, or together with project ids or `--group`, the command fails). That queues only the open runs (unfinished, not
-superseded) of the lowest scenario of the wave and writes the feed state to
+`study:queue --by-scenario --order-seed=…` (the newest study, or `--study=NAME`; together with project ids
+or `--group` the command fails). That queues only the open runs (unfinished, not
+superseded) of the lowest scenario of the study that has some and writes the feed state to
 `storage/app/study/feed.json` (`config('study.feed_file')`, a file, so `cache:clear` does not end a feed).
 `study:feed` (scheduled every minute while the module is on) advances it: the current
 scenario is done when none of its runs has a job row that is available now or reserved.
@@ -122,7 +126,7 @@ message (info, dashboard and Discord) and, after the last, ends the feed with `f
 wait as delayed rows and do not hold up the next scenario**; they go on by themselves, as
 do finished and superseded runs. It does nothing while the study is paused.
 `study:feed --status` prints the state, `study:feed --stop` ends the feed (queued runs go on).
-Within a scenario the runs interleave. The dashboard's "Start wave" and "Stop feed" do the same (see "Dashboard controls"). Runs added later by `study:continue` or
+Within a scenario the runs interleave. The dashboard's "Start study" and "Stop feed" do the same (see "Dashboard controls"). Runs added later by `study:continue` or
 `study:replace` are queued directly, not through the feed.
 
 **Failed runs: continue or replace.** A given-up run (tag `superseded: true`) is
@@ -135,9 +139,12 @@ never queued by `study:queue`. Two commands bring it back, both only for given-u
   It queues a fresh job, so the run gets a fresh budget of 30 attempts. Same run, same
   project, no deviation in the data.
 - `study:replace ID` is for emergencies only, when a run cannot get through
-  at all. It recomputes the run's `RunPlan` from the wave's stored manifest (the Planner
-  is pure and deterministic, so the plan is the one `study:plan` wrote) and writes it
-  again through `WaveWriter::writeInstance` with the key `…:a2` (then `:a3` and so on up to `:a9`,
+  at all. It recomputes the run's `RunPlan` from the manifest folder whose `study` matches the
+  run's study tag, **as the folder is now** (the Planner is pure and deterministic, so with an
+  unchanged folder the plan is the one `study:plan` wrote). **Keep a running study's manifest
+  folder unchanged:** after an edit a replacement silently gets the new content, or is refused
+  (`not_in_plan`) when the run's uuid no longer appears. Appending scenarios is safe. It writes it
+  again through `PlanWriter::writeInstance` with the key `…:a2` (then `:a3` and so on up to `:a9`,
   `ReplaceRun::MAX_ATTEMPT`; `RunPlan::attempt()`). Console and dashboard take the next free attempt. Personas, seats, seed, topic, model, budget, pipeline and
   all study tags are identical; the personas are the same expert records (found by content
   uuid). The old run stays given up and in the export. The new project's title ends in
@@ -149,10 +156,9 @@ never queued by `study:queue`. Two commands bring it back, both only for given-u
 **Dashboard controls.** `/study` has a "Control" card so the study can be run without the console
 (admins only: `Gate::authorize('admin')` in `boot()` and in every action, like pause and resume):
 
-- **Start wave:** a select offers the waves of the newest study that are applied and have open runs
-  (`StartFeed::startable()`), so a stopped or half-done wave can be started again. Same as `study:queue --wave=N --by-scenario`
-  (`Control\StartFeed`). Both refuse an unapplied wave and refuse while another feed is active: stop it first
-  (`study:feed --stop`), then start again.
+- **Start study:** shown while no feed runs and the newest study has open runs, so a stopped or
+  half-done study can be started again. Same as `study:queue --by-scenario` (`Control\StartFeed`).
+  Both refuse while another feed is active: stop it first (`study:feed --stop`), then start again.
 - **Feed status / Stop feed:** the state `study:feed --status` prints, and `study:feed --stop`.
 - **Continue** per given-up run and for all given-up runs that are not finished (`study:continue`,
   `Control\ContinueRuns`: unmark, `run_continued` event, queue). **Replace** per given-up run
@@ -212,7 +218,7 @@ no reminders. The messages:
 | `backup_failed` | crit | Every failed hourly `study:backup`. |
 | `run_given_up` | crit | Once per run, after 30 failed or abandoned turns in a row. |
 | `scenario_done` | info | The feed moves to the next scenario. |
-| `wave_finished` | info | Once, when every run is done or given up. |
+| `all_done` | info | Once, when every run is done or given up; again after new runs were added and done. |
 
 The ping to `STUDY_HEALTHCHECK_URL` comes last and only when the checks did not throw (healthchecks.io:
 period 1 min, grace 10 min). The worker signal (`study.worker.seen`, cache) is written from the queue
@@ -229,13 +235,13 @@ and `JobStatus::Interrupted`.
 
 ## Integrity check (`study:verify`)
 
-`study:verify [--study=NAME]` runs on demand (not scheduled), over the newest study (the study of the
-newest `study_waves` row) unless `--study` names another. It prints each violation (rule key, message,
+`study:verify [--study=NAME]` runs on demand (not scheduled), over the newest study
+(`StudyRuns::newest()`) unless `--study` names another. It prints each violation (rule key, message,
 up to 20 run ids) and exits FAILURE on any. Rules:
 
 | Key | Rule |
 |---|---|
-| `provenance` | All started runs of one wave share one commit, one prompt hash (`run_config.provenance`) and one model (`run_config.model.key` and `.model`), and none has `dirty: true`. The runs outside the most common value are listed. |
+| `provenance` | All started runs of one scenario share one commit, one prompt hash (`run_config.provenance`) and one model (`run_config.model.key` and `.model`), and none has `dirty: true`. The runs outside the most common value are listed. |
 | `overrun` | No run has more spoken turns (`SpokenTurns`) than its `turn_budget`. |
 | `foreign_speaker` | Every spoken turn's speaker is in the run's recorded cast (`run_config.cast`, written at the start), so a persona who spoke and left stays legitimate, as in `SpokenTurns`. A run without a cast falls back to its seated experts. |
 
@@ -252,7 +258,7 @@ The index only catches two jobs that read the same `max(turn_index)`. The primar
 ## Smoke run without a model
 
 `STUDY_FAKE_LLM=true` gives every agent a canned answer and draws the next speaker at random
-(`App\Services\Study\Smoke\FakeLlm`). A wave then runs end to end at no cost: planning, 30 turns
+(`App\Services\Study\Smoke\FakeLlm`). A study then runs end to end at no cost: planning, 30 turns
 per run, `study:verify`, `/study`, export and the analysis script. It says nothing about the model.
 Point it at a database of its own (SQLite or MySQL): fake turns are ordinary turns. With SQLite,
 tidying up is deleting the file. Real environment variables win over `.env`, so the study `.env` stays as it is.
@@ -265,8 +271,8 @@ Reverb server runs. A paused study (circuit breaker) makes `--stop-when-empty` r
 export DB_CONNECTION=sqlite DB_DATABASE="$PWD/database/smoke.sqlite" STUDY_FAKE_LLM=true STUDY_MODULE=true BROADCAST_CONNECTION=log
 touch database/smoke.sqlite && php artisan migrate --force
 php artisan auth:create-user                                     # the planner needs an admin
-php artisan study:plan main --wave=1 --scenarios=1-1 --apply     # one scenario: 192 runs
-php artisan study:queue --by-scenario --wave=1
+php artisan study:plan main --scenarios=1-1 --apply              # one scenario: 192 runs
+php artisan study:queue --by-scenario
 php artisan queue:work study --queue=study --stop-when-empty
 php artisan study:verify
 php artisan study:export-turns storage/app/smoke.zip             # runs.csv lists every run: the matrix to check

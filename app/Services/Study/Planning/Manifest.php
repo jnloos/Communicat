@@ -7,27 +7,16 @@ use JsonException;
 /**
  * Thesis study, see docs/study.md.
  *
- * The fixed study file a wave is planned from (spec 1): model, pipelines,
+ * The fixed study file runs are planned from (spec 1): model, pipelines,
  * attribute templates, name pools and scenarios. Read through fromJson() on upload,
  * which refuses anything the planner could not turn into a study.
  *
- * sha256() over the canonical form (spec 1.3) pins the file a wave was planned from.
+ * sha256() over the canonical form (spec 1.3) fingerprints the file, whatever its key order and layout.
  */
 final class Manifest
 {
     /** @param  array<string, mixed>  $data  decoded and validated */
     private function __construct(private readonly array $data) {}
-
-    /**
-     * A canonical copy read back from study_waves: it was validated when its wave
-     * was planned, and today's model registry or pipelines must not reject it.
-     *
-     * @throws InvalidManifest
-     */
-    public static function fromStored(string $json): self
-    {
-        return new self(self::decode($json));
-    }
 
     /** @throws InvalidManifest */
     public static function fromJson(string $json): self
@@ -41,7 +30,7 @@ final class Manifest
 
         $manifest = new self($data);
 
-        // Capacity: drawing every scenario of the file finds an empty pool at wave 1, not at wave 3.
+        // Capacity: drawing every scenario of the file finds an empty pool at the first plan, not at a later one.
         NameDraw::through($manifest, count($manifest->scenarios()));
 
         return $manifest;
@@ -160,7 +149,7 @@ final class Manifest
         return $this->data['scenarios'][$id - 1];
     }
 
-    /** The form stored in study_waves and hashed: keys sorted, lists in order. */
+    /** The form that is hashed: keys sorted, lists in order. */
     public function canonical(): string
     {
         return self::canonicalize($this->data);

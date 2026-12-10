@@ -6,19 +6,18 @@ use App\Actions\Projects\OpenProject;
 use App\Models\Expert;
 use App\Models\Project;
 use App\Models\ProjectGroup;
-use App\Models\StudyWave;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Thesis study, see docs/study.md.
  *
- * Opens the planned runs of a wave as ordinary projects and experts (spec 3).
+ * Opens planned runs as ordinary projects and experts (spec 3).
  * Idempotent: everything is found again by its content-derived uuid, so a
  * second call writes nothing and an interrupted one continues. One transaction
  * per instance, so an abort leaves whole instances only.
  */
-final class WaveWriter
+final class PlanWriter
 {
     /** Names per whereIn query of the foreign-name check. */
     private const NAME_CHUNK = 1000;
@@ -40,18 +39,16 @@ final class WaveWriter
     }
 
     /**
+     * @param  list<RunPlan>  $plans
      * @param  (callable(int $scenario): void)|null  $progress  called after each scenario
      *
-     * @throws WaveRefused
+     * @throws PlanRefused
      */
-    public function write(StudyWave $wave, User $owner, ?callable $progress = null): void
+    public function write(Manifest $manifest, array $plans, User $owner, ?callable $progress = null): void
     {
-        $manifest = $wave->manifest();
-        $plans = (new Planner)->plan($manifest, $wave->first_scenario, $wave->last_scenario);
-
         $problems = $this->problems($manifest, $plans);
         if ($problems !== []) {
-            throw new WaveRefused($problems);
+            throw new PlanRefused($problems);
         }
 
         $catalog = DB::transaction(fn () => $this->catalog->ensure($manifest, $plans));
@@ -92,7 +89,7 @@ final class WaveWriter
         }
     }
 
-    /** @throws WaveRefused when the persona exists but no longer says what its uuid promises */
+    /** @throws PlanRefused when the persona exists but no longer says what its uuid promises */
     private function persona(PersonaPlan $plan, CatalogIds $catalog): Expert
     {
         $expert = Expert::where('uuid', $plan->uuid)->first();
@@ -112,7 +109,7 @@ final class WaveWriter
         ksort($wanted[2]);
 
         if ($actual !== $wanted) {
-            throw new WaveRefused(["Persona {$plan->uuid} ({$expert->name}) was changed by hand: name, description or attributes differ from its plan."]);
+            throw new PlanRefused(["Persona {$plan->uuid} ({$expert->name}) was changed by hand: name, description or attributes differ from its plan."]);
         }
 
         // Tags reach no prompt and stay writable on a locked persona; add what is missing, change nothing.
@@ -127,7 +124,7 @@ final class WaveWriter
     /**
      * Planned full names that another persona already carries (a pilot or probe
      * persona): two people of one name in the data could not be told apart.
-     * A name may come back from an earlier wave of this study under another uuid
+     * A name may come back from earlier planned scenarios of this study under another uuid
      * (another scenario's title and text), so this study's own personas are read
      * from every scenario up to the last one planned, not from these plans alone.
      *

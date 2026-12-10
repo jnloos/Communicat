@@ -9,11 +9,11 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Pauses the whole study on a global error before it burns a wave of runs: at once on
+ * Pauses the whole study on a global error before it burns a scenario of runs: at once on
  * an AbortsRun or a fatal error text, otherwise after a streak of turns without a word
  * over all runs (the safety net; a rate over a window would trip on normal failure
  * rates). Only a person lifts it (dashboard or `queue:continue study:study`): a pause that
- * ended by itself would be the same empty wave, unwatched.
+ * ended by itself would be the same empty scenario, unwatched.
  */
 class CircuitBreaker
 {
