@@ -118,7 +118,6 @@ class StudyBackup
         $written || throw new BackupFailed("cannot write {$path}");
     }
 
-    /** The timestamp in the name sorts like time; only our own files are ever deleted. */
     /**
      * The newest backup file in the backup folder, for when the cache entry is gone (cache:clear,
      * a fresh deploy): its mtime stands in for the time of the last successful backup.
@@ -142,6 +141,7 @@ class StudyBackup
         return $files;
     }
 
+    /** The timestamp in the name sorts like time; only our own files are ever deleted. */
     private function rotate(string $dir): void
     {
         $files = self::files($dir);

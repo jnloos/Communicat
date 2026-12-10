@@ -58,7 +58,7 @@ final class StudyExport
             return null;
         }
 
-        $lines = array_map(fn (array $finding) => "- {$finding['rule']}: {$finding['message']} [runs ".implode(', ', $finding['runs']).']', $last['violations']);
+        $lines = array_map(fn (array $finding) => '- '.IntegrityCheck::line($finding), $last['violations']);
 
         return 'study:verify reported hard violations at '.date('Y-m-d H:i:s', $last['at']).". Check them before relying on this export.\n".implode("\n", $lines);
     }

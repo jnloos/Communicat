@@ -266,11 +266,10 @@ class BackupStudyTest extends TestCase
         $this->assertNotContains('study-2020-01-02-000001.sql.gz', $names);
     }
 
-    public function test_the_dump_verifier_accepts_a_good_file_and_returns_the_tables(): void
+    public function test_the_dump_verifier_accepts_a_good_file(): void
     {
-        $path = $this->gz(self::DUMP);
-
-        $this->assertSame(['projects', 'messages'], (new BackupVerifier)->verifyDump($path, ['projects', 'messages']));
+        (new BackupVerifier)->verifyDump($this->gz(self::DUMP), ['projects', 'messages']);
+        $this->addToAssertionCount(1);
     }
 
     public function test_the_dump_verifier_finds_a_marker_split_over_two_chunks(): void
@@ -278,7 +277,8 @@ class BackupStudyTest extends TestCase
         // Pushes "CREATE TABLE `projects`" across the 1 MiB read boundary.
         $path = $this->gz(str_repeat('x', (1 << 20) - 14 - 5).self::DUMP);
 
-        $this->assertSame(['projects'], (new BackupVerifier)->verifyDump($path, ['projects']));
+        (new BackupVerifier)->verifyDump($path, ['projects']);
+        $this->addToAssertionCount(1);
     }
 
     public function test_the_dump_verifier_rejects_a_truncated_gzip(): void

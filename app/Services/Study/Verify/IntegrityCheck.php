@@ -122,6 +122,12 @@ final class IntegrityCheck
         return ['at' => now()->timestamp, 'ok' => $violations === [], 'violations' => $violations, 'warnings' => $warnings];
     }
 
+    /** One finding as one line of text: alerts, the console and the export's warning file. */
+    public static function line(array $finding): string
+    {
+        return "{$finding['rule']}: {$finding['message']}".($finding['runs'] === [] ? '' : ' (runs '.implode(', ', $finding['runs']).')');
+    }
+
     /** @return array<string, list<int|string>> hard finding key => every run id (or provenance value) behind the last run()'s violations, uncapped */
     public function evidence(): array
     {
@@ -171,7 +177,7 @@ final class IntegrityCheck
         // A wave applied (or removed) since the last plan check changes what is planned: do not reuse the result.
         $waves = $this->appliedWaves($study)->pluck('id')->map(fn ($id) => (int) $id)->all();
 
-        if ($fresh || $last === null || $last['study'] !== $study || ! isset($last['evidence']) || ($last['waves'] ?? null) !== $waves || now()->timestamp - $last['at'] >= config('study.verify.plan_every_minutes') * 60) {
+        if ($fresh || $last === null || $last['study'] !== $study || ($last['waves'] ?? null) !== $waves || now()->timestamp - $last['at'] >= config('study.verify.plan_every_minutes') * 60) {
             [$finding, $evidence] = $this->planFinding($this->plan->run($study, appliedOnly: true));
             $last = ['study' => $study, 'at' => now()->timestamp, 'waves' => $waves, 'finding' => $finding, 'evidence' => $evidence];
             Cache::forever(self::PLAN_KEY, $last);

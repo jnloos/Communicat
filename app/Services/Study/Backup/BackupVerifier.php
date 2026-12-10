@@ -58,11 +58,10 @@ class BackupVerifier
      * restores; test that now and then by hand on another machine (docs/study.md).
      *
      * @param  list<string>  $tables  tables the source has and the dump must contain
-     * @return list<string> the tables found
      *
      * @throws BackupFailed
      */
-    public function verifyDump(string $path, array $tables): array
+    public function verifyDump(string $path, array $tables): void
     {
         if (! is_file($path) || filesize($path) === 0) {
             throw new BackupFailed("dump missing or empty: {$path}");
@@ -101,7 +100,5 @@ class BackupVerifier
         if ($missing !== []) {
             throw new BackupFailed('dump has no CREATE TABLE for '.implode(', ', array_keys($missing)));
         }
-
-        return $tables;
     }
 }

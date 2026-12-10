@@ -10,6 +10,7 @@ use App\Services\Study\Control\RunHealth;
 use App\Services\Study\Progress\HostSize;
 use App\Services\Study\Progress\StatusText;
 use App\Services\Study\Progress\StudySnapshot;
+use App\Services\Study\Verify\IntegrityCheck;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 
@@ -86,8 +87,7 @@ class Alerts
     /** One line per finding; DiscordClient cuts the message to Discord's limit, the mail keeps all. */
     private function findings(array $findings): string
     {
-        return collect($findings)->map(fn (array $finding) => "{$finding['rule']}: {$finding['message']}"
-            .($finding['runs'] === [] ? '' : ' (runs '.implode(', ', $finding['runs']).')'))->implode("\n");
+        return implode("\n", array_map(IntegrityCheck::line(...), $findings));
     }
 
     public function runParked(Project $project, RunHealth $health, int $seconds): Alert

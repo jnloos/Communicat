@@ -68,7 +68,7 @@ class VerifyStudy extends Command
 
         foreach (['violations' => 'error', 'warnings' => 'warn'] as $kind => $level) {
             foreach ($result[$kind] as $finding) {
-                $this->{$level}("{$finding['rule']}: {$finding['message']} [runs ".implode(', ', $finding['runs']).']');
+                $this->{$level}(IntegrityCheck::line($finding));
             }
         }
 

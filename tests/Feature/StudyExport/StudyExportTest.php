@@ -202,7 +202,7 @@ class StudyExportTest extends TestCase
         app(StudyExport::class)->write(collect(), $viewer, $path);
         $zip->open($path);
 
-        $this->assertStringContainsString('- overrun: 1 run(s) spoke more turns than the budget [runs 7]', $zip->getFromName('INTEGRITY_WARNING.txt'));
+        $this->assertStringContainsString('- overrun: 1 run(s) spoke more turns than the budget (runs 7)', $zip->getFromName('INTEGRITY_WARNING.txt'));
     }
 
     public function test_empty_files_still_carry_their_header(): void
