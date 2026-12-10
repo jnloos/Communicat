@@ -171,7 +171,6 @@ class ForcedWaveTest extends TestCase
         $report = app(PlanCheck::class)->run('tiny');
         $this->assertSame([], $report['deviations']);
         $this->assertSame(128, $report['runs']);
-        $this->artisan('study:check', ['--study' => 'tiny'])->expectsOutputToContain('No deviations')->assertSuccessful();
 
         // The same data without the override mark: wave 1's runs differ from the newest manifest, as before.
         StudyWave::where('number', 2)->update(['override_reason' => null]);

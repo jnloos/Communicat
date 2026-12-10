@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * One planned wave of a study: its scenario range and the canonical copy of
  * the manifest it was planned from. The copies are what lets a later wave prove it changed nothing
- * an earlier one planned, and study:check recompute every wave as it was.
+ * an earlier one planned, and study:verify recompute every wave as it was.
  */
 class StudyWave extends Model
 {

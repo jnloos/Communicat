@@ -15,7 +15,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
-class CheckStudyPlanTest extends TestCase
+class PlanCheckTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -33,16 +33,14 @@ class CheckStudyPlanTest extends TestCase
 
     public function test_a_clean_state_passes(): void
     {
-        $this->artisan('study:check', ['--study' => 'tiny'])
-            ->expectsOutputToContain('No deviations')
-            ->assertSuccessful();
+        $this->assertSame([], $this->deviations());
     }
 
     public function test_a_definition_named_in_another_case_is_the_same_attribute(): void
     {
         PersonaAttribute::where('name', 'Gender')->update(['name' => 'gender']);
 
-        $this->artisan('study:check', ['--study' => 'tiny'])->expectsOutputToContain('No deviations')->assertSuccessful();
+        $this->assertSame([], $this->deviations());
     }
 
     public function test_a_stored_wave_outlives_a_model_removed_from_the_config(): void
@@ -52,7 +50,7 @@ class CheckStudyPlanTest extends TestCase
         unset($models[$manifest->model()]);
         config(['ai.models' => $models]);
 
-        $this->artisan('study:check', ['--study' => 'tiny'])->expectsOutputToContain('No deviations')->assertSuccessful();
+        $this->assertSame([], $this->deviations());
         $this->assertSame($manifest->sha256(), StudyWave::sole()->manifest()->sha256());
     }
 
@@ -93,10 +91,10 @@ class CheckStudyPlanTest extends TestCase
     {
         StudyWave::query()->update(['study' => 'other']);
 
-        $this->artisan('study:check', ['--study' => 'tiny'])->expectsOutputToContain('No wave')->assertFailed();
+        $this->assertSame(0, app(PlanCheck::class)->run('tiny')['waves']);
     }
 
-    public function test_a_wave_not_applied_yet_is_judged_by_study_check_but_skipped_on_request(): void
+    public function test_a_wave_not_applied_yet_is_judged_but_skipped_on_request(): void
     {
         StudyWave::query()->update(['applied_at' => null]);
         Project::query()->whereKeyNot($this->project->id)->delete();
@@ -110,8 +108,11 @@ class CheckStudyPlanTest extends TestCase
 
     private function expectDeviation(string $what): void
     {
-        $this->artisan('study:check', ['--study' => 'tiny'])
-            ->expectsOutputToContain($what)
-            ->assertFailed();
+        $this->assertStringContainsString($what, json_encode($this->deviations()));
+    }
+
+    private function deviations(): array
+    {
+        return app(PlanCheck::class)->run('tiny')['deviations'];
     }
 }

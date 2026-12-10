@@ -15,7 +15,7 @@ use Illuminate\Support\Collection;
  * Thesis study, see docs/study.md.
  *
  * Recomputes the plan of every wave of a study and compares it with what the
- * database holds (spec 4, study:check). Each wave is planned from its own
+ * database holds (spec 4, study:verify rule plan). Each wave is planned from its own
  * manifest copy, and the newest copy must give the same runs for every older
  * scenario: that is the proof that a later wave changed nothing an earlier one
  * planned. Except after a forced wave (study:plan --reason, an explicit override of WaveRules): its manifest
@@ -30,7 +30,7 @@ final class PlanCheck
     private array $deviations = [];
 
     /**
-     * @param  bool  $appliedOnly  skip the waves whose applied_at is still null (study:verify); study:check judges them all
+     * @param  bool  $appliedOnly  skip the waves whose applied_at is still null (study:verify)
      * @return array{waves: int, runs: int, deviations: list<array{0: string, 1: string, 2: string, 3: string}>, commits: list<array{0: string, 1: int, 2: int}>}
      */
     public function run(string $study, bool $appliedOnly = false): array

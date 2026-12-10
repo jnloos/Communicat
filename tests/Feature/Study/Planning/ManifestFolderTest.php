@@ -55,23 +55,11 @@ class ManifestFolderTest extends TestCase
         }
     }
 
-    public function test_study_manifest_writes_the_file_and_lists_the_scenarios(): void
-    {
-        $folder = $this->copyOfProbe();
-
-        $this->artisan('study:manifest', ['folder' => $folder])
-            ->expectsOutputToContain('master seed 20261124')
-            ->assertSuccessful();
-
-        $this->assertSame(self::PROBE_SHA256, Manifest::fromJson(File::get("{$folder}/manifest.json"))->sha256());
-    }
-
     private function copyOfProbe(): string
     {
         $folder = sys_get_temp_dir().'/'.uniqid('manifest-folder-');
         $this->beforeApplicationDestroyed(fn () => File::deleteDirectory($folder));
         File::copyDirectory(ManifestFolder::path('probegptsix'), $folder);
-        File::delete("{$folder}/manifest.json");
 
         return $folder;
     }

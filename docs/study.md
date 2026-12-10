@@ -21,9 +21,8 @@ its pages off.
 | Pause flag, circuit breaker, per-run health, giving up a run, queued runs | `app/Services/Study/Control/` |
 | `BreakerTripped` (fired once per breaker pause, for alerting) | `app/Events/BreakerTripped.php` |
 | Planning: manifest, pure planner (`"seating": "block"`: focus seat drawn per scenario and block; `"name_draw": "reuse"`: names come back across scenarios, unique within one), idempotent writer, check (spec `2026-11-15-studie-planung-design.md`) | `app/Services/Study/Planning/` |
-| Manifests: one folder per study (`study.json`, `names.json`, `scenarios/sNN.json`), read directly by `study:plan` and the plan page; `study:manifest` / `build.sh` write the joined file | `resources/study/manifests/`, `app/Services/Study/Planning/ManifestFolder.php`, `app/Console/Commands/Study/BuildStudyManifest.php` |
+| Manifests: one folder per study (`study.json`, `names.json`, `scenarios/sNN.json`), read directly by `study:plan` and the plan page | `resources/study/manifests/`, `app/Services/Study/Planning/ManifestFolder.php` |
 | `php artisan study:plan {manifest} --wave=N --scenarios=FROM-TO [--user=ID] (--dry-run \| --apply [--reason="…"])` | `app/Console/Commands/Study/PlanStudyWave.php` |
-| `php artisan study:check [--study=main]` (exit FAILURE on any deviation) | `app/Console/Commands/Study/CheckStudyPlan.php` |
 | Planning page `/study/plan` (admins: study folder or upload, preview, apply) | `app/Livewire/Study/PlanWavePage.php`, `resources/views/study/plan.blade.php` |
 | Writes a confirmed wave, on the app's **default** queue | `app/Jobs/ApplyWave.php` |
 | Table `study_waves` (one row per wave: range, manifest copy, hashes, group, `applied_at`, `override_reason` of a forced wave) | `app/Models/StudyWave.php`, `database/migrations/2026_11_15_*` |
@@ -80,8 +79,8 @@ stores `override_reason`; a `wave_forced` event (warn) names wave, waived proble
 when the preview reports only overridable problems, a required reason field appears and "Apply wave" stays
 enabled; applying without a reason is refused. The paper must state
 every forced wave: it breaks "the core and the earlier scenarios stay as planned".
-`study:check` and `study:verify` (rule `plan`) judge each wave against its own manifest copy as always. They
-**skip the cross-check of older scenarios against the newest manifest for every wave before the newest forced
+`study:verify` (rule `plan`) judges each wave against its own manifest copy as always. It
+**skips the cross-check of older scenarios against the newest manifest for every wave before the newest forced
 wave** (a forced core change would otherwise be reported for every older run forever); from the forced wave
 on, the cross-check applies as before, so a later wave that leaves the forced wave's core is still caught.
 
@@ -170,7 +169,7 @@ never queued by `study:queue`. Two commands bring it back, both only for given-u
   uuid). The old run stays given up and in the export. The new project's title ends in
   ` a2`/` a3` (the key itself is not stored; its uuid is `uuid5(key)`), and a
   `run_replaced` event (warn, `project_id` = the old run) names the new project and key.
-  An earlier attempt must be given up first. `study:check` and `study:verify` do not
+  An earlier attempt must be given up first. `study:verify` does not
   report the replacement as a stray (a project whose uuid is the `:a2` to `:a9` uuid of a planned run is
   accepted); a project that matches no attempt of any run still is one. **The paper treats a
   replacement as a noted deviation; state each one.**
@@ -216,8 +215,7 @@ itself. Workers and web app must share the host and be able to write
 `storage/app/study`.
 
 **Manifests.** One folder per study under `resources/study/manifests/` (`study.json`, `names.json`,
-`scenarios/sNN.json`); `resources/study/manifests/build.sh <folder>` builds the `manifest.json` that
-`study:plan` reads (see the README there).
+`scenarios/sNN.json`), read directly by `study:plan` (see the README there).
 
 **Workers.** Six units (`systemctl enable --now communicat-study@{1..6}`),
 `KillMode=mixed`, `TimeoutStopSec=400` above the turn timeout of 360 s, `MemoryMax=550M` per unit
@@ -281,7 +279,7 @@ Hard rules (a violation raises the `integrity` alert and shows on the panel; onl
 
 | Key | Rule |
 |---|---|
-| `plan` | `PlanCheck` (the same as `study:check`) finds no deviation. It replans every wave and loads every run with its personas and tags, too heavy every 10 minutes on thousands of runs, so it runs **at most hourly** (`STUDY_VERIFY_PLAN_EVERY_MINUTES`, 60); in between the last result, deviations included, is reused (cache `study.verify.plan`), but not once the set of applied waves changed. Waves without `applied_at` (being written by `WavePlanning::apply`) are ignored, and so are their projects. A replacement run (`:a2` to `:a9`) is not a stray. A fixed plan therefore clears within the hour; `study:verify --fresh` replans now. Run keys are mapped to project ids for the findings. |
+| `plan` | `PlanCheck` finds no deviation. It replans every wave and loads every run with its personas and tags, too heavy every 10 minutes on thousands of runs, so it runs **at most hourly** (`STUDY_VERIFY_PLAN_EVERY_MINUTES`, 60); in between the last result, deviations included, is reused (cache `study.verify.plan`), but not once the set of applied waves changed. Waves without `applied_at` (being written by `WavePlanning::apply`) are ignored, and so are their projects. A replacement run (`:a2` to `:a9`) is not a stray. A fixed plan therefore clears within the hour; `study:verify --fresh` replans now. Run keys are mapped to project ids for the findings. |
 | `provenance` | All started runs of one wave share one commit, one prompt hash (`run_config.provenance`) and one model (`run_config.model.key` and `.model`), and none has `dirty: true`. The runs outside the most common value are listed. |
 | `overrun` | No run has more spoken turns (`SpokenTurns`) than its `turn_budget`. A run is done at its budget (`StudyProgress`), so "done means exactly the budget" is the same rule. |
 | `foreign_speaker` | Every spoken turn's speaker is in the run's recorded cast (`run_config.cast`, written at the start), so a persona who spoke and left stays legitimate, as in `SpokenTurns`. A run without a cast falls back to its seated experts. |

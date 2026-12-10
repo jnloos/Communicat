@@ -5,8 +5,6 @@ read a folder directly; there is no build step before planning:
 
 ```bash
 php artisan study:plan main --wave=1 --scenarios=1-3 --dry-run     # a folder here, by name
-php artisan study:manifest main                                     # optional: write main/manifest.json, list the scenarios
-resources/study/manifests/build.sh main                             # the same, as a script
 ```
 
 ```
@@ -16,7 +14,6 @@ resources/study/manifests/build.sh main                             # the same, 
   names.json            subgroups, first_names, last_names, excluded_full_names
   scenarios/s01.json    id 1: topic, titles (high, low), descriptions (A, B, C)
   scenarios/s02.json    id 2 …, numbered without gaps; the file name and "id" must agree
-  manifest.json         written by study:manifest only, not committed
 ```
 
 `App\Services\Study\Planning\ManifestFolder` joins the parts and checks the folder (both parts
