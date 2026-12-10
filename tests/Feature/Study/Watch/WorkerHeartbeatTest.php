@@ -3,7 +3,6 @@
 namespace Tests\Feature\Study\Watch;
 
 use App\Services\Study\Control\PauseFlag;
-use App\Services\Study\Control\PauseSource;
 use Illuminate\Queue\Events\Looping;
 use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
@@ -50,7 +49,7 @@ class WorkerHeartbeatTest extends TestCase
 
     public function test_a_paused_worker_still_signals_that_it_lives(): void
     {
-        app(PauseFlag::class)->pause('test', 'manual', PauseSource::Manual);
+        app(PauseFlag::class)->pause();
 
         // Worker fires Looping every round, also while Queue::pause keeps it from taking jobs.
         event(new Looping('study', 'study'));

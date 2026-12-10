@@ -4,7 +4,6 @@ namespace Tests\Feature\Study;
 
 use App\Jobs\RunStudyProject;
 use App\Services\Study\Control\PauseFlag;
-use App\Services\Study\Control\PauseSource;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -30,7 +29,7 @@ class LoopingHookTest extends TestCase
 
     public function test_a_paused_study_worker_takes_no_job(): void
     {
-        app(PauseFlag::class)->pause('test', 'manual', PauseSource::Manual);
+        app(PauseFlag::class)->pause();
         LoopingProbe::dispatch()->onConnection(RunStudyProject::CONNECTION)->onQueue(RunStudyProject::CONNECTION);
 
         $this->work(RunStudyProject::CONNECTION);
@@ -50,7 +49,7 @@ class LoopingHookTest extends TestCase
 
     public function test_the_pause_leaves_other_connections_alone(): void
     {
-        app(PauseFlag::class)->pause('test', 'manual', PauseSource::Manual);
+        app(PauseFlag::class)->pause();
         LoopingProbe::dispatch()->onConnection('other')->onQueue('other');
 
         $this->work('other');

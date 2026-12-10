@@ -8,7 +8,6 @@ use App\Models\StudyEvent;
 use App\Models\StudyWave;
 use App\Services\Study\Control\GiveUp;
 use App\Services\Study\Control\PauseFlag;
-use App\Services\Study\Control\PauseSource;
 use App\Services\Study\Control\ScenarioFeed;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -102,7 +101,7 @@ class ScenarioFeedTest extends TestCase
         $event = StudyEvent::where('kind', 'feed_requeued')->sole();
         $this->assertSame('warn', $event->level);
         $this->assertStringContainsString((string) $current->id, $event->message);
-        $this->assertSame(0, StudyEvent::where('kind', 'feed_scenario')->count());
+        $this->assertSame(0, StudyEvent::where('kind', 'scenario_done')->count());
     }
 
     public function test_a_corrupt_feed_file_reads_as_no_feed(): void
@@ -206,8 +205,9 @@ class ScenarioFeedTest extends TestCase
 
         $this->assertSame([$a->id, $b->id, $next->id], $this->pushedIds());
         $this->assertSame('S02', app(ScenarioFeed::class)->state()['scenario']);
-        $event = StudyEvent::where('kind', 'feed_scenario')->sole();
+        $event = StudyEvent::where('kind', 'scenario_done')->sole();
         $this->assertSame('info', $event->level);
+        $this->assertStringContainsString('S01', $event->message);
         $this->assertStringContainsString('S02', $event->message);
     }
 
@@ -258,7 +258,7 @@ class ScenarioFeedTest extends TestCase
     public function test_the_feed_does_nothing_while_paused(): void
     {
         $this->startedWithTwoScenarios();
-        app(PauseFlag::class)->pause('Key revoked', 'auth', PauseSource::Breaker);
+        app(PauseFlag::class)->pause();
 
         $this->artisan('study:feed')->assertSuccessful();
 

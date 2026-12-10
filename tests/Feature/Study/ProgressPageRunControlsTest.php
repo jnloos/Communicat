@@ -10,7 +10,6 @@ use App\Models\StudyWave;
 use App\Models\User;
 use App\Services\Study\Control\GiveUp;
 use App\Services\Study\Control\PauseFlag;
-use App\Services\Study\Control\PauseSource;
 use App\Services\Study\Control\ScenarioFeed;
 use App\Services\Study\Planning\Planner;
 use App\Services\Study\Planning\WaveWriter;
@@ -106,7 +105,7 @@ class ProgressPageRunControlsTest extends TestCase
     public function test_continue_while_paused_says_so(): void
     {
         $run = $this->givenUp(spoken: 1);
-        app(PauseFlag::class)->pause('lunch', 'manual', PauseSource::Manual);
+        app(PauseFlag::class)->pause();
 
         $page = Livewire::test(ProgressPage::class)->call('continueRun', $run->id);
 
@@ -134,7 +133,7 @@ class ProgressPageRunControlsTest extends TestCase
     public function test_starting_while_paused_says_so(): void
     {
         $this->makeRun('S01');
-        app(PauseFlag::class)->pause('lunch', 'manual', PauseSource::Manual);
+        app(PauseFlag::class)->pause();
 
         $page = Livewire::test(ProgressPage::class)->set('waveToStart', 1)->call('askToStartWave')->call('executeConfirmed');
 

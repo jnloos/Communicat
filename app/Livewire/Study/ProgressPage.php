@@ -6,13 +6,11 @@ use App\Livewire\Concerns\NeedsConfirmation;
 use App\Models\Project;
 use App\Models\StudyEvent;
 use App\Models\StudyWave;
-use App\Services\Study\Control\CircuitBreaker;
 use App\Services\Study\Control\ContinueReport;
 use App\Services\Study\Control\ContinueRuns;
 use App\Services\Study\Control\ControlRefused;
 use App\Services\Study\Control\OpenScenarios;
 use App\Services\Study\Control\PauseFlag;
-use App\Services\Study\Control\PauseSource;
 use App\Services\Study\Control\ReplaceRun;
 use App\Services\Study\Control\ScenarioFeed;
 use App\Services\Study\Control\StartFeed;
@@ -70,12 +68,8 @@ class ProgressPage extends Component
     {
         $this->notice = null;
 
-        try {
-            if (app(PauseFlag::class)->pause('manual', 'manual', PauseSource::Manual)) {
-                $this->recordManual('manual_paused');
-            }
-        } catch (RuntimeException $e) {
-            $this->danger($e->getMessage());
+        if (app(PauseFlag::class)->pause()) {
+            $this->recordManual('manual_paused');
         }
     }
 
@@ -83,13 +77,9 @@ class ProgressPage extends Component
     {
         $this->notice = null;
 
-        try {
-            if (app(PauseFlag::class)->active()) {
-                app(CircuitBreaker::class)->resume();
-                $this->recordManual('manual_resumed');
-            }
-        } catch (RuntimeException $e) {
-            $this->danger($e->getMessage());
+        if (app(PauseFlag::class)->active()) {
+            app(PauseFlag::class)->resume();
+            $this->recordManual('manual_resumed');
         }
     }
 

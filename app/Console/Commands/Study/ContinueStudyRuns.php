@@ -42,7 +42,7 @@ class ContinueStudyRuns extends Command
         }
 
         if ($pause->active()) {
-            $this->warn('Study is paused: the runs are queued, but no worker takes them before study:resume.');
+            $this->warn('Study is paused: the runs are queued, but no worker takes them before php artisan queue:continue study:study (or Resume on /study).');
         }
 
         $this->info('Continued: '.$report->count(ContinueReport::CONTINUED));

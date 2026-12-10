@@ -3,19 +3,15 @@
 namespace App\Services\Study\Control;
 
 use App\Discussion\Metrics\SpokenTurns;
-use App\Models\JobLog;
 use App\Models\Project;
 use App\Models\StudyEvent;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Thesis study, see docs/study.md.
  *
  * Restarts given-up runs (tag `superseded`): what `study:continue` does, shared with the dashboard.
- * The run goes on from its last spoken turn to its budget. The run_continued event carries the
- * newest job_logs id, which RunHealth counts from, so the run gets a fresh 10/20/30 budget instead
- * of being given up again at its next failed turn.
+ * The run goes on from its last spoken turn to its budget, in a fresh job: its attempts start at 0 again.
  */
 final class ContinueRuns
 {
@@ -76,16 +72,12 @@ final class ContinueRuns
 
     private function unmarkAndRecord(Project $project, int $turns): void
     {
-        // Together: an unmarked run without its cutoff would be queued by study:queue with the old streak of 30.
-        DB::transaction(function () use ($project, $turns) {
-            $this->giveUp->unmark($project);
-            StudyEvent::create([
-                'kind' => 'run_continued',
-                'level' => 'info',
-                'message' => "Run {$project->id} ({$project->title}) continued by hand from its {$turns} spoken turns of {$project->turn_budget}.",
-                'project_id' => $project->id,
-                'job_log_id' => JobLog::max('id'),
-            ]);
-        });
+        $this->giveUp->unmark($project);
+        StudyEvent::create([
+            'kind' => 'run_continued',
+            'level' => 'info',
+            'message' => "Run {$project->id} ({$project->title}) continued by hand from its {$turns} spoken turns of {$project->turn_budget}.",
+            'project_id' => $project->id,
+        ]);
     }
 }

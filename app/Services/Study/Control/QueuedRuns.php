@@ -46,10 +46,10 @@ final class QueuedRuns
         return $this->read(fn ($rows) => $rows->where('available_at', '>', $horizon)->whereNull('reserved_at'));
     }
 
-    /** A backoff (at most 15 min, RunHealth) still counts as active; only a park waits longer. */
+    /** A backoff (at most 15 min, RunStudyProject) still counts as active; only a park waits longer. */
     private function horizon(): int
     {
-        return now()->addSeconds(RunHealth::MAX_BACKOFF + 60)->timestamp;
+        return now()->addSeconds(RunStudyProject::MAX_BACKOFF + 60)->timestamp;
     }
 
     /** @param  callable(\Illuminate\Database\Query\Builder): \Illuminate\Database\Query\Builder  $filter */

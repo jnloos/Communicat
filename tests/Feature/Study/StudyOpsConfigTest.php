@@ -3,7 +3,6 @@
 namespace Tests\Feature\Study;
 
 use App\Providers\StudyServiceProvider;
-use App\Services\Study\Control\RunHealth;
 use Laravel\Pail\Files;
 use Tests\TestCase;
 
@@ -36,7 +35,6 @@ class StudyOpsConfigTest extends TestCase
         $this->assertMatchesRegularExpression('/^KillMode=mixed$/m', $unit);
     }
 
-    /** A chain longer than RunHealth reads could never reach its limit. */
     /** A stale storage/pail/*.pail made concurrent study workers race on its unlink and fail turns. */
     public function test_a_study_worker_writes_no_pail_file_other_processes_still_do(): void
     {
@@ -59,12 +57,5 @@ class StudyOpsConfigTest extends TestCase
             $_SERVER['argv'] = $argv;
             @unlink($stale);
         }
-    }
-
-    public function test_run_health_reads_far_enough_for_every_give_up_limit(): void
-    {
-        $parks = config('study.run.max_parks') + 1;
-        $this->assertGreaterThanOrEqual(config('study.run.max_failed_in_a_row') * $parks, RunHealth::lookback());
-        $this->assertGreaterThanOrEqual(config('study.run.max_abandoned_in_a_row') * $parks, RunHealth::lookback());
     }
 }

@@ -37,38 +37,27 @@ return [
     ],
 
     // No finished turn for this long while runs are open: the page warns that the workers stand still.
-    // Above the longest backoff of a stuck run (15 min, RunHealth), or one backoff alone would alarm.
+    // Above the longest backoff of a stuck run (15 min, RunStudyProject), or one backoff alone would alarm.
     'stale_after_minutes' => 20,
 
-    // Price per 1M tokens by model id, for the cost estimate: STUDY_COST_PRICES as JSON, e.g.
-    // {"gpt-5":{"input":1.25,"output":10}}. Unset = no cost shown. Runs on a model without a price count as partial.
-    'cost' => json_decode((string) env('STUDY_COST_PRICES'), true) ?: null,
-
-    // Monitoring (study:watch, every minute). Reports are Discord only; alerts also go by mail.
+    // Monitoring (study:watch, every minute); alerts go to the dashboard and Discord.
     'watch' => [
-        'repeat_alert_minutes' => (int) env('STUDY_ALERT_REPEAT_MINUTES', 180),
-        // 0 = no report
-        'report_every_hours' => (float) env('STUDY_REPORT_EVERY_HOURS', 6),
         // Alert (disk_low) when the storage disk has less free space than this.
         'min_free_gb' => (float) env('STUDY_MIN_FREE_GB', 2),
-        // Alert (backup_stale) when the last successful backup is older than this while runs remain; 0 turns it off.
-        'backup_max_age_hours' => (float) env('STUDY_BACKUP_MAX_AGE_HOURS', 3),
     ],
 
     // study:backup (hourly): where the copies (sqlite file or mysql .sql.gz) go and how many of the newest stay.
     'backup' => [
         'path' => env('STUDY_BACKUP_PATH', storage_path('app/study/backups')),
-        'keep' => (int) env('STUDY_BACKUP_KEEP', 48),
+        'keep' => (int) env('STUDY_BACKUP_KEEP', 5),
         // mysql only: the mysqldump binary (a full path if it is not on the PATH).
         'mysqldump' => env('STUDY_BACKUP_MYSQLDUMP', 'mysqldump'),
     ],
 
     'discord' => [
-        // The channel webhook alerts and reports go to; unset = dashboard only. A secret: .env only.
+        // The channel webhook the alerts go to; unset = dashboard only. A secret: .env only.
         'webhook_url' => env('DISCORD_WEBHOOK_URL'),
     ],
-
-    'alerts' => ['mail' => env('STUDY_ALERT_MAIL')],
 
     // Dead man's switch: pinged at the end of every successful study:watch.
     'healthcheck_url' => env('STUDY_HEALTHCHECK_URL'),
@@ -77,19 +66,12 @@ return [
         'turn_timeout' => $turnTimeout,
         // The per-run lock outlives the turn, so a killed worker's lock still expires before retry_after.
         'lock_seconds' => $turnTimeout + 60,
-        // Failed turns in a row after which a run is parked (waits park_seconds, then tries again). The
-        // preregistration says such a run is replaced; parking first is a documented deviation (docs/study.md).
-        'max_failed_in_a_row' => 10,
-        // Turns a dead worker or a timeout left running, closed by the next job: the turn itself kills the worker.
-        // Parks the run after this many in a row, like max_failed_in_a_row.
-        'max_abandoned_in_a_row' => 3,
-        // How long a parked run waits before its next turn.
+        // A failed turn retries the same job (Laravel attempts); every park_every attempts in a row the run rests
+        // park_seconds, after max_attempts it is given up. The preregistration says such a run is replaced; resting
+        // first is a documented deviation (docs/study.md).
+        'park_every' => 10,
         'park_seconds' => 3600,
-        // Parks per run before it is given up: at max_failed_in_a_row * (max_parks + 1) failed turns
-        // (max_abandoned_in_a_row * (max_parks + 1) abandoned ones) in a row.
-        'max_parks' => 2,
-        // How long a job waits before it looks at the pause again.
-        'pause_poll_seconds' => 60,
+        'max_attempts' => 30,
     ],
 
     'breaker' => [

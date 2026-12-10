@@ -48,6 +48,25 @@ class PromptArchiver
         return $archived;
     }
 
+    /**
+     * Packs a finished run's prompt texts at once instead of after the retention window (study runs,
+     * ~80x smaller). Best effort: without ext-zstd, or on an error, prompts:prune does it later.
+     */
+    public function archiveRun(int $projectId): int
+    {
+        if (! ($this->zstd ?? PromptArchive::available())) {
+            return 0;
+        }
+
+        try {
+            return $this->archiveProject($projectId, now()->addSecond());
+        } catch (Throwable $e) {
+            report($e);
+
+            return 0;
+        }
+    }
+
     protected function archiveProject(int $projectId, CarbonInterface $cutoff): int
     {
         return DB::transaction(function () use ($projectId, $cutoff): int {

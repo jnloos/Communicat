@@ -11,7 +11,7 @@
     <x-page-header :heading="__('study.progress.heading')" :subheading="__('study.progress.subheading')">
         <x-slot:actions>
             <div class="flex flex-wrap items-center gap-2">
-                @if ($snapshot->pause === null)
+                @if (! $snapshot->paused)
                     <flux:button size="sm" icon="pause" wire:click="askToPause" data-pause>{{ __('study.progress.pause') }}</flux:button>
                 @else
                     <flux:button size="sm" icon="play" variant="primary" wire:click="askToResume" data-resume>{{ __('study.progress.resume') }}</flux:button>
@@ -32,11 +32,10 @@
         <flux:callout class="mt-6" icon="information-circle" data-notice :variant="$noticeVariant" :text="$notice" />
     @endif
 
-    @if ($snapshot->pause !== null)
-        <flux:callout class="mt-6" icon="pause-circle" data-pause-callout
-            :variant="$snapshot->pause->source === \App\Services\Study\Control\PauseSource::Manual ? 'warning' : 'danger'"
+    @if ($snapshot->paused)
+        <flux:callout class="mt-6" icon="pause-circle" data-pause-callout variant="warning"
             :heading="__('study.progress.paused_heading')"
-            :text="__('study.progress.paused', ['since' => $snapshot->pause->since->format('H:i'), 'reason' => $snapshot->pause->reason])" />
+            :text="__('study.progress.paused')" />
     @endif
 
     {{-- The running callout is the paused one's counterpart; a standstill replaces it. --}}
@@ -44,7 +43,7 @@
         <flux:callout class="mt-6" variant="danger" icon="exclamation-triangle" data-stale
             :heading="__('study.progress.stale_heading')"
             :text="__('study.progress.stale', ['minutes' => config('study.stale_after_minutes')])" />
-    @elseif ($snapshot->pause === null)
+    @elseif (! $snapshot->paused)
         <flux:callout class="mt-6" variant="success" icon="play-circle" data-running
             :heading="__('study.progress.running_heading')"
             :text="$snapshot->remaining() > 0
@@ -140,7 +139,7 @@
             </flux:card>
         </div>
 
-        <div class="mt-3 grid gap-3 sm:grid-cols-2">
+        <div class="mt-3 grid gap-3">
             <flux:card size="sm" data-current-runs>
                 <flux:text size="sm">{{ __('study.progress.current_runs') }}</flux:text>
                 @forelse ($report['current'] as $run)
@@ -148,16 +147,6 @@
                 @empty
                     <flux:text class="mt-1">{{ __('study.progress.none') }}</flux:text>
                 @endforelse
-            </flux:card>
-            <flux:card size="sm" data-tokens>
-                <flux:text size="sm">{{ __('study.progress.tokens') }}</flux:text>
-                <flux:heading size="lg" class="tabular-nums">{{ __('study.progress.tokens_value', ['in' => \App\Services\Study\Progress\StatusText::millions($report['tokens']['in']), 'out' => \App\Services\Study\Progress\StatusText::millions($report['tokens']['out'])]) }}</flux:heading>
-                @if ($report['tokens']['cost'] !== null)
-                    <flux:text size="sm" data-cost>
-                        {{ __('study.progress.cost') }}: ${{ number_format($report['tokens']['cost'], 2, '.', '') }}
-                        @if ($report['tokens']['costPartial']) ({{ __('study.progress.cost_partial') }}) @endif
-                    </flux:text>
-                @endif
             </flux:card>
         </div>
 
@@ -260,14 +249,10 @@
         </div>
     @endif
 
-    <div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3" data-host>
+    <div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2" data-host>
         <flux:card size="sm" data-disk>
             <flux:text size="sm">{{ __('study.progress.disk_free') }}</flux:text>
             <flux:heading size="lg" class="tabular-nums {{ $snapshot->diskLow() ? 'text-red-600 dark:text-red-400' : '' }}">{{ $snapshot->freeBytes === null ? '–' : \App\Services\Study\Progress\HostSize::human($snapshot->freeBytes) }}</flux:heading>
-        </flux:card>
-        <flux:card size="sm" data-db>
-            <flux:text size="sm">{{ __('study.progress.db_size') }}</flux:text>
-            <flux:heading size="lg" class="tabular-nums">{{ $snapshot->dbBytes === null ? '–' : \App\Services\Study\Progress\HostSize::human($snapshot->dbBytes) }}</flux:heading>
         </flux:card>
         <flux:card size="sm" data-backup>
             <flux:text size="sm">{{ __('study.progress.backup') }}</flux:text>

@@ -9,7 +9,6 @@ use App\Models\Project;
 use App\Models\User;
 use App\Services\Study\Control\GiveUp;
 use App\Services\Study\Control\PauseFlag;
-use App\Services\Study\Control\PauseSource;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
@@ -87,7 +86,7 @@ class QueueStudyRunsTest extends TestCase
     public function test_it_queues_while_paused_and_says_so(): void
     {
         $project = Project::factory()->create(['turn_budget' => 30]);
-        app(PauseFlag::class)->pause('Key revoked', 'auth', PauseSource::Breaker);
+        app(PauseFlag::class)->pause();
 
         $this->artisan('study:queue', ['projects' => [$project->id]])
             ->expectsOutputToContain('Study is paused')

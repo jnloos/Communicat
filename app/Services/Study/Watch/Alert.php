@@ -10,18 +10,13 @@ final readonly class Alert
         public AlertLevel $level,
         public string $title,
         public string $body = '',
-        /** The run it is about, so study_events can count parks and give-ups per run. */
+        /** The run it is about, so study_events can count give-ups per run. */
         public ?int $projectId = null,
     ) {}
 
     public function text(): string
     {
         return $this->body === '' ? $this->title : "{$this->title}\n{$this->body}";
-    }
-
-    public function asReminder(int $minutesActive): self
-    {
-        return new self($this->kind, $this->level, __('study.watch.reminder', ['since' => self::duration($minutesActive), 'title' => $this->title]), $this->body, $this->projectId);
     }
 
     public static function duration(int $minutes): string

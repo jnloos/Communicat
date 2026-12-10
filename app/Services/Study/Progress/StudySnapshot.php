@@ -5,7 +5,6 @@ namespace App\Services\Study\Progress;
 use App\Models\StudyEvent;
 use App\Services\Study\Backup\StudyBackup;
 use App\Services\Study\Control\PauseFlag;
-use App\Services\Study\Control\PauseState;
 use App\Services\Study\Watch\WorkerHeartbeat;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -25,12 +24,11 @@ final readonly class StudySnapshot
     /** @param Collection<int, StudyEvent> $recentEvents */
     public function __construct(
         public array $progress,
-        public ?PauseState $pause,
+        public bool $paused,
         public ?CarbonImmutable $workerSeenAt,
         public Collection $recentEvents,
         public ?int $wave = null,
         public ?int $freeBytes = null,
-        public ?int $dbBytes = null,
         /** @var array{at: int, path: string, bytes: int}|null StudyBackup's last successful copy */
         public ?array $backup = null,
     ) {}
@@ -41,13 +39,11 @@ final readonly class StudySnapshot
 
         return new self(
             app(StudyProgress::class)->read($wave),
-            app(PauseFlag::class)->state(),
+            app(PauseFlag::class)->active(),
             $seen === null ? null : CarbonImmutable::createFromTimestamp($seen),
             StudyEvent::orderByDesc('id')->limit(self::EVENTS_SHOWN)->get(),
             $wave,
             app(HostSize::class)->freeBytes(),
-            // information_schema is costly and only refreshed by MySQL now and then anyway.
-            Cache::remember('study.db_bytes', 300, fn () => app(HostSize::class)->dbBytes()),
             Cache::get('study.backup.last') ?? StudyBackup::newestOnDisk(),
         );
     }
@@ -78,14 +74,6 @@ final readonly class StudySnapshot
     public function diskLow(): bool
     {
         return $this->freeBytes !== null && $this->freeBytes < config('study.watch.min_free_gb') * 1024 ** 3;
-    }
-
-    /** No successful backup for too long while runs remain (none recorded counts as too long; a limit of 0 turns the check off). */
-    public function backupStale(): bool
-    {
-        return config('study.watch.backup_max_age_hours') > 0
-            && $this->remaining() > 0
-            && ($this->backup === null || now()->timestamp - $this->backup['at'] > config('study.watch.backup_max_age_hours') * 3600);
     }
 
     /** No signal from a study worker for as long as a turn may stay missing, while runs are open. */

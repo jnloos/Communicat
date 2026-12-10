@@ -9,7 +9,6 @@ use App\Models\JobLog;
 use App\Services\Study\Control\BreakerStreak;
 use App\Services\Study\Control\CircuitBreaker;
 use App\Services\Study\Control\PauseFlag;
-use App\Services\Study\Control\PauseSource;
 use Illuminate\Support\Facades\Event;
 use Tests\Feature\Study\UsesTemporaryPauseFile;
 use Tests\TestCase;
@@ -39,20 +38,8 @@ class CircuitBreakerTest extends TestCase
         $this->failTurns(1);
 
         $this->assertTrue($this->pause->active());
-        $this->assertSame('streak', $this->pause->state()->signal);
-        $this->assertSame(PauseSource::Breaker, $this->pause->state()->source);
-    }
-
-    public function test_resume_lifts_the_pause_and_resets_the_streak(): void
-    {
-        $streak = app(BreakerStreak::class);
-        $streak->increment();
-        $this->pause->pause('manual', 'manual', PauseSource::Manual);
-
-        $this->breaker->resume();
-
-        $this->assertFalse($this->pause->active());
-        $this->assertSame(0, $streak->count());
+        $this->assertTripped('streak');
+        $this->assertSame(0, app(BreakerStreak::class)->count(), 'a trip starts a fresh count for after the resume');
     }
 
     public function test_a_spoken_turn_resets_the_streak(): void
@@ -80,14 +67,14 @@ class CircuitBreakerTest extends TestCase
             $this->breaker->unexpected(1);
         }
 
-        $this->assertSame('streak', $this->pause->state()->signal);
+        $this->assertTripped('streak');
     }
 
     public function test_a_rejected_key_trips_at_once(): void
     {
         $this->breaker->turnFailed(1, new JobLog(['error' => 'PromptTaskFailed: RequestException (HTTP 401): Incorrect API key [at Gateway.php:12]']));
 
-        $this->assertSame('auth', $this->pause->state()->signal);
+        $this->assertTrue($this->pause->active());
         Event::assertDispatched(BreakerTripped::class, fn (BreakerTripped $event) => $event->signal === 'auth' && $event->projectId === 1);
     }
 
@@ -95,15 +82,14 @@ class CircuitBreakerTest extends TestCase
     {
         $this->breaker->turnFailed(1, new JobLog(['error' => 'InsufficientCreditsException: AI provider [openai] has insufficient credits or quota.']));
 
-        $this->assertSame('quota', $this->pause->state()->signal);
+        $this->assertTripped('quota');
     }
 
     public function test_an_aborted_run_trips_at_once(): void
     {
         $this->breaker->aborted(5, new ModelDrifted('gpt-5-mini', 'gpt-5'));
 
-        $this->assertSame('abort', $this->pause->state()->signal);
-        $this->assertStringContainsString('ModelDrifted', $this->pause->state()->reason);
+        Event::assertDispatched(BreakerTripped::class, fn (BreakerTripped $event) => $event->signal === 'abort' && str_contains($event->reason, 'ModelDrifted'));
     }
 
     /** Six workers hit the same dead key one after another; the alarm must go out once. */
@@ -118,12 +104,16 @@ class CircuitBreakerTest extends TestCase
 
     public function test_a_trip_during_a_manual_pause_is_not_reported(): void
     {
-        $this->pause->pause('maintenance', 'manual', PauseSource::Manual);
+        $this->pause->pause();
 
         $this->breaker->aborted(1, new ModelDrifted('a', 'b'));
 
         Event::assertNotDispatched(BreakerTripped::class);
-        $this->assertSame('maintenance', $this->pause->state()->reason);
+    }
+
+    private function assertTripped(string $signal): void
+    {
+        Event::assertDispatched(BreakerTripped::class, fn (BreakerTripped $event) => $event->signal === $signal);
     }
 
     private function failTurns(int $count): void

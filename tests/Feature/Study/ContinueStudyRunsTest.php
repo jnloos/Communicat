@@ -12,9 +12,6 @@ use App\Models\StudyEvent;
 use App\Models\User;
 use App\Services\Study\Control\GiveUp;
 use App\Services\Study\Control\PauseFlag;
-use App\Services\Study\Control\PauseSource;
-use App\Services\Study\Control\RunHealth;
-use App\Services\Study\Control\RunVerdict;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
@@ -43,24 +40,9 @@ class ContinueStudyRunsTest extends TestCase
         Queue::assertPushed(RunStudyProject::class, fn (RunStudyProject $job) => $job->projectId === $project->id);
 
         $event = StudyEvent::where('kind', 'run_continued')->sole();
-        $this->assertSame([$project->id, 'info', JobLog::max('id')], [$event->project_id, $event->level, $event->job_log_id]);
+        $this->assertSame([$project->id, 'info'], [$event->project_id, $event->level]);
         $this->assertStringContainsString("Run {$project->id}", $event->message);
         $this->assertStringContainsString('3 spoken turns', $event->message);
-    }
-
-    /** Without the reset the 30 failed turns still in job_logs would give the run up again at its next failure. */
-    public function test_a_failure_after_continuing_parks_at_ten_and_does_not_give_up(): void
-    {
-        $project = $this->givenUp(spoken: 0);
-        $this->assertSame(RunVerdict::GiveUp, RunHealth::of($project->id)->failedVerdict());
-
-        $this->artisan('study:continue', ['projects' => [$project->id]])->assertSuccessful();
-
-        $this->assertSame(RunVerdict::Continue, RunHealth::of($project->id)->failedVerdict());
-        foreach (range(1, 10) as $ignored) {
-            $this->log($project, JobStatus::Failed, null);
-        }
-        $this->assertSame(RunVerdict::Park, RunHealth::of($project->id)->failedVerdict());
     }
 
     public function test_it_skips_runs_that_are_not_given_up(): void
@@ -111,7 +93,7 @@ class ContinueStudyRunsTest extends TestCase
     {
         $failed = $this->givenUp(spoken: 1);
         $running = Project::factory()->create(['turn_budget' => 30]);
-        app(PauseFlag::class)->pause('Key revoked', 'auth', PauseSource::Breaker);
+        app(PauseFlag::class)->pause();
 
         $this->artisan('study:continue', ['projects' => [$failed->id, $running->id]])
             ->expectsOutputToContain('Study is paused')

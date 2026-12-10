@@ -21,7 +21,7 @@ class BackupStudy extends Command
             $result = $backup->run();
         } catch (BackupFailed $e) {
             $this->error('Backup failed: '.$e->getMessage());
-            $notifier->send($alerts->backupFailed($e->getMessage()), mail: true);
+            $notifier->send($alerts->backupFailed($e->getMessage()));
 
             return self::FAILURE;
         }

@@ -7,9 +7,9 @@ use App\Services\Study\Watch\Alert;
 use App\Services\Study\Watch\AlertLevel;
 use App\Services\Study\Watch\Notifier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
@@ -17,105 +17,73 @@ class NotifierTest extends TestCase
 {
     use RefreshDatabase;
 
+    private const WEBHOOK = 'https://discord.com/api/webhooks/1/secret';
+
     protected function setUp(): void
     {
         parent::setUp();
 
         Http::preventStrayRequests();
-        config(['study.discord.webhook_url' => 'https://discord.com/api/webhooks/1/secret', 'study.alerts.mail' => 'me@example.test']);
+        config(['study.discord.webhook_url' => self::WEBHOOK]);
     }
 
-    public function test_it_writes_the_event_and_sends_to_both_channels(): void
+    public function test_it_writes_the_event_and_posts_to_the_webhook(): void
     {
-        Http::fake(['discord.com/*' => Http::response([], 200)]);
+        Http::fake(['discord.com/*' => Http::response([], 204)]);
 
-        $this->notify();
+        app(Notifier::class)->send(new Alert('standstill', AlertLevel::Crit, 'Stillstand', 'Worker tot'));
 
-        $this->assertSame('Stillstand', StudyEvent::sole()->message);
-        Http::assertSentCount(1);
-        $this->assertCount(1, $this->sentMails());
+        $this->assertSame("Stillstand\nWorker tot", StudyEvent::sole()->message);
+        Http::assertSent(fn (Request $request) => $request->url() === self::WEBHOOK
+            && $request['content'] === "**Stillstand**\nWorker tot"
+            && $request['allowed_mentions'] === ['parse' => []]);
     }
 
-    public function test_a_failing_event_write_does_not_stop_discord_or_mail(): void
+    public function test_a_failing_event_write_does_not_stop_discord(): void
     {
-        Http::fake(['discord.com/*' => Http::response([], 200)]);
+        Http::fake(['discord.com/*' => Http::response([], 204)]);
         Log::spy();
         Schema::drop('study_events');
 
         $this->notify();
 
         Http::assertSentCount(1);
-        $this->assertCount(1, $this->sentMails());
         Log::shouldHaveReceived('warning')->once();
     }
 
-    public function test_a_failing_discord_does_not_stop_mail_or_the_event(): void
+    /** The log gets the exception class only: the message of a failed request carries the secret URL. */
+    public function test_a_failing_discord_keeps_the_event_and_logs_no_url(): void
     {
         Http::fake(['discord.com/*' => Http::response([], 500)]);
         Log::spy();
 
         $this->notify();
 
-        $this->assertCount(1, $this->sentMails());
         $this->assertSame(1, StudyEvent::where('kind', 'standstill')->count());
-        Log::shouldHaveReceived('warning')->once();
+        Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message) => ! str_contains($message, 'secret'));
     }
 
-    public function test_a_failing_mail_does_not_stop_discord(): void
+    public function test_without_a_webhook_only_the_event_is_written(): void
     {
-        Http::fake(['discord.com/*' => Http::response([], 200)]);
-        Mail::shouldReceive('raw')->andThrow(new \RuntimeException('smtp down'));
-
-        $this->notify();
-
-        Http::assertSentCount(1);
-        $this->assertSame(1, StudyEvent::count());
-    }
-
-    public function test_without_channels_only_the_event_is_written(): void
-    {
-        config(['study.discord.webhook_url' => null, 'study.alerts.mail' => null]);
+        config(['study.discord.webhook_url' => null]);
 
         $this->notify();
 
         $this->assertSame(1, StudyEvent::count());
         Http::assertNothingSent();
-        $this->assertCount(0, $this->sentMails());
     }
 
-    public function test_a_report_goes_to_discord_without_text_in_the_event_and_never_by_mail(): void
+    public function test_a_long_text_is_cut_to_discords_limit(): void
     {
-        Http::fake(['discord.com/*' => Http::response([], 200)]);
+        Http::fake(['discord.com/*' => Http::response([], 204)]);
 
-        app(Notifier::class)->send(new Alert('report', AlertLevel::Info, 'Lagebericht', 'long body'), mail: false);
+        app(Notifier::class)->send(new Alert('backup_failed', AlertLevel::Crit, 'Backup', str_repeat('x', 3000)));
 
-        $this->assertSame('', StudyEvent::sole()->message);
-        Http::assertSentCount(1);
-        $this->assertCount(0, $this->sentMails());
-    }
-
-    public function test_a_rejected_token_shows_up_as_an_event_once_per_hour(): void
-    {
-        Http::fake(['discord.com/*' => Http::response([], 401)]);
-
-        $this->notify();
-        $this->notify();
-
-        $this->assertSame(1, StudyEvent::where('kind', 'discord_rejected')->count());
-        $this->assertStringContainsString('401', StudyEvent::where('kind', 'discord_rejected')->value('message'));
-        $this->travel(61)->minutes();
-        $this->notify();
-        $this->assertSame(2, StudyEvent::where('kind', 'discord_rejected')->count());
+        Http::assertSent(fn (Request $request) => mb_strlen($request['content']) === 2000);
     }
 
     private function notify(): void
     {
-        app(Notifier::class)->send(new Alert('standstill', AlertLevel::Crit, 'Stillstand', ''), mail: true);
-    }
-
-    /** The `array` mailer keeps what Mail::raw sent; Mail::fake() ignores raw mails. */
-    private function sentMails(): array
-    {
-        return Mail::mailer()->getSymfonyTransport()->messages()->all();
+        app(Notifier::class)->send(new Alert('standstill', AlertLevel::Crit, 'Stillstand'));
     }
 }

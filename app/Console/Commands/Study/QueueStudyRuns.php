@@ -39,7 +39,7 @@ class QueueStudyRuns extends Command
         $code = $this->option('by-scenario') ? $this->startFeed($seed) : $this->queueProjects($queueRuns, $seed);
 
         if ($code === self::SUCCESS && $pause->active()) {
-            $this->warn('Study is paused: the runs are queued, but no worker takes them before study:resume.');
+            $this->warn('Study is paused: the runs are queued, but no worker takes them before php artisan queue:continue study:study (or Resume on /study).');
         }
 
         return $code;

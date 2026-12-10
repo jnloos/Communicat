@@ -4,12 +4,8 @@ namespace Tests\Feature\Study\Progress;
 
 use App\Models\StudyEvent;
 use App\Services\Study\Control\PauseFlag;
-use App\Services\Study\Control\PauseSource;
-use App\Services\Study\Progress\StatusText;
 use App\Services\Study\Progress\StudySnapshot;
 use App\Models\JobLog;
-use App\Models\Project;
-use App\Models\PromptLog;
 use App\Services\Study\Control\GiveUp;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -32,7 +28,7 @@ class StudySnapshotTest extends TestCase
         $this->assertFalse($snapshot->finished());
         $this->assertFalse($snapshot->standstill());
         $this->assertSame(0, $snapshot->remaining());
-        $this->assertNull($snapshot->pause);
+        $this->assertFalse($snapshot->paused);
     }
 
     public function test_it_reads_remaining_turns_and_takes_the_standstill_from_the_progress_rule(): void
@@ -58,7 +54,7 @@ class StudySnapshotTest extends TestCase
     public function test_it_carries_pause_worker_signal_and_the_ten_latest_events(): void
     {
         $this->travelTo('2026-11-16 10:00:00');
-        app(PauseFlag::class)->pause('lunch', 'manual', PauseSource::Manual);
+        app(PauseFlag::class)->pause();
         Cache::put('study.worker.seen', now()->subSeconds(30)->timestamp);
         foreach (range(1, 12) as $i) {
             StudyEvent::create(['kind' => 'manual', 'level' => 'info', 'message' => "event {$i}"]);
@@ -66,7 +62,7 @@ class StudySnapshotTest extends TestCase
 
         $snapshot = StudySnapshot::read();
 
-        $this->assertSame('lunch', $snapshot->pause->reason);
+        $this->assertTrue($snapshot->paused);
         $this->assertSame(now()->subSeconds(30)->timestamp, $snapshot->workerSeenAt->timestamp);
         $this->assertCount(10, $snapshot->recentEvents);
         $this->assertSame('event 12', $snapshot->recentEvents->first()->message);
@@ -84,27 +80,6 @@ class StudySnapshotTest extends TestCase
 
         Cache::put('study.worker.seen', now()->subMinutes(21)->timestamp);
         $this->assertTrue(StudySnapshot::read()->workerSilent());
-    }
-
-    public function test_the_status_text_fits_discord_and_names_pause_numbers_and_pipelines(): void
-    {
-        $this->travelTo('2026-11-16 14:30:00');
-        $this->cell(spoken: 1);
-        $this->cell(spoken: 2, pipeline: 'OrchestratorPipeline');
-        app(PauseFlag::class)->pause('HTTP 401', 'auth', PauseSource::Breaker);
-
-        $text = app(StatusText::class)->summary(StudySnapshot::read());
-
-        $this->assertLessThanOrEqual(1800, mb_strlen($text));
-        $this->assertStringContainsString('PAUSED', $text);
-        $this->assertStringContainsString('1/2', $text);
-        $this->assertStringContainsString('ScorePipeline: 0/1', $text);
-        $this->assertStringContainsString('OrchestratorPipeline: 1/1', $text);
-    }
-
-    public function test_the_status_text_without_cells_says_so(): void
-    {
-        $this->assertStringContainsString('focus profile', app(StatusText::class)->summary(StudySnapshot::read()));
     }
 
     public function test_the_current_runs_are_the_started_ones_latest_active_first_at_most_ten(): void
@@ -127,59 +102,7 @@ class StudySnapshotTest extends TestCase
         $this->assertSame($started->only(range(3, 11))->pluck('id')->reverse()->values()->all(), array_column(array_slice($current, 1), 'id'), 'the two least recently active runs fall off');
     }
 
-    public function test_tokens_are_summed_over_the_runs_and_cost_uses_the_price_per_million(): void
-    {
-        config(['study.cost' => ['model-a' => ['input' => 2.0, 'output' => 10.0], 'model-b' => ['input' => 1.0, 'output' => 4.0]]]);
-        $run = $this->cell(spoken: 1);
-        $other = $this->cell(spoken: 1);
-        $outside = JobLog::create(['job_class' => 'x', 'project_id' => Project::factory()->create()->id, 'status' => 'success', 'started_at' => now(), 'turn_index' => 1]);
-        $this->promptLog($run, 'model-a', 1_000_000, 500_000);
-        $this->promptLog($run, 'model-a', 1_000_000, 0);
-        $this->promptLog($other, 'model-b', 2_000_000, 1_000_000);
-        PromptLog::create(['job_log_id' => $outside->id, 'model' => 'model-a', 'prompt' => 'p', 'response' => 'r', 'tokens_in' => 9, 'tokens_out' => 9]);
-
-        $tokens = StudySnapshot::read()->progress['tokens'];
-
-        $this->assertSame(4_000_000, $tokens['in']);
-        $this->assertSame(1_500_000, $tokens['out']);
-        // a: 2 M in * 2 + 0.5 M out * 10 = 9; b: 2 M * 1 + 1 M * 4 = 6.
-        $this->assertEqualsWithDelta(15.0, $tokens['cost'], 0.0001);
-        $this->assertFalse($tokens['costPartial']);
-    }
-
-    public function test_cost_is_null_without_a_price_and_partial_when_a_model_has_none(): void
-    {
-        $run = $this->cell(spoken: 1);
-        $this->promptLog($run, 'model-a', 1_000_000, 1_000_000);
-        $this->promptLog($run, 'model-b', 1_000_000, 1_000_000);
-
-        $this->assertNull(config('study.cost'));
-        $tokens = StudySnapshot::read()->progress['tokens'];
-        $this->assertSame(2_000_000, $tokens['in']);
-        $this->assertNull($tokens['cost']);
-
-        config(['study.cost' => ['model-a' => ['input' => 1.0, 'output' => 1.0]]]);
-        $tokens = StudySnapshot::read()->progress['tokens'];
-        $this->assertEqualsWithDelta(2.0, $tokens['cost'], 0.0001);
-        $this->assertTrue($tokens['costPartial']);
-    }
-
-    public function test_the_status_text_names_the_current_runs_tokens_and_cost_only_with_a_price(): void
-    {
-        $run = $this->cell(spoken: 1);
-        $this->promptLog($run, 'model-a', 1_000_000, 500_000);
-
-        $text = app(StatusText::class)->summary(StudySnapshot::read());
-
-        $this->assertStringContainsString("#{$run->id} 1/2", $text);
-        $this->assertStringContainsString('1.0 M', $text);
-        $this->assertStringNotContainsString('$', $text);
-
-        config(['study.cost' => ['model-a' => ['input' => 2.0, 'output' => 10.0]]]);
-        $this->assertStringContainsString('$7.00', app(StatusText::class)->summary(StudySnapshot::read()));
-    }
-
-    public function test_the_snapshot_carries_disk_db_and_the_last_backup(): void
+    public function test_the_snapshot_carries_disk_and_the_last_backup(): void
     {
         Cache::forever('study.backup.last', ['at' => 1_700_000_000, 'path' => '/x/study.sqlite', 'bytes' => 2048]);
 
@@ -221,12 +144,6 @@ class StudySnapshotTest extends TestCase
         $this->cell(spoken: 0);
 
         $this->assertTrue(StudySnapshot::read()->standstill());
-    }
-
-    private function promptLog(Project $run, string $model, int $in, int $out): void
-    {
-        $job = JobLog::where('project_id', $run->id)->first();
-        PromptLog::create(['job_log_id' => $job->id, 'model' => $model, 'prompt' => 'p', 'response' => 'r', 'tokens_in' => $in, 'tokens_out' => $out]);
     }
 
     private function jobRow(int $projectId, int $availableIn): void

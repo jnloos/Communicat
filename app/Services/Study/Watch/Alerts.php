@@ -3,12 +3,7 @@
 namespace App\Services\Study\Watch;
 
 use App\Models\Project;
-use App\Services\Study\Control\PauseFlag;
-use App\Services\Study\Control\PauseSource;
-use App\Services\Study\Control\PauseState;
-use App\Services\Study\Control\RunHealth;
 use App\Services\Study\Progress\HostSize;
-use App\Services\Study\Progress\StatusText;
 use App\Services\Study\Progress\StudySnapshot;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
@@ -16,8 +11,6 @@ use Illuminate\Support\Carbon;
 /** The texts of the alerts, in one place: the watcher and the halt listener must say the same. */
 class Alerts
 {
-    public function __construct(private readonly StatusText $statusText, private readonly PauseFlag $pause) {}
-
     /** Fresh signal and an old turn means the jobs run and fail; an old signal means the workers are dead. */
     public function standstill(StudySnapshot $snapshot): Alert
     {
@@ -30,11 +23,16 @@ class Alerts
                 .__($signalFresh ? 'study.watch.standstill.alive' : 'study.watch.standstill.dead'));
     }
 
-    public function paused(PauseState $state): Alert
+    /** @param  string|null  $reason  the circuit breaker's; null when a person paused or the watcher found the pause */
+    public function paused(?string $reason = null): Alert
     {
-        return new Alert('paused', $state->source === PauseSource::Manual ? AlertLevel::Info : AlertLevel::Crit,
-            __('study.watch.paused.title', ['source' => $this->statusText->source($state)]),
-            __('study.watch.paused.body', ['since' => $state->since->format('H:i'), 'reason' => $state->reason, 'signal' => $state->signal]));
+        return new Alert('paused', AlertLevel::Crit, __('study.watch.paused.title'), $reason ?? __('study.watch.paused.body'));
+    }
+
+    public function scenarioDone(int $wave, string $scenario, string $next, int $runs): Alert
+    {
+        return new Alert('scenario_done', AlertLevel::Info, __('study.watch.scenario_done.title', ['wave' => $wave, 'scenario' => $scenario]),
+            __('study.watch.scenario_done.body', ['next' => $next, 'runs' => $runs]));
     }
 
     public function waveFinished(StudySnapshot $snapshot): Alert
@@ -54,34 +52,12 @@ class Alerts
             __('study.watch.disk_low.body', ['min' => config('study.watch.min_free_gb')]));
     }
 
-    public function backupStale(StudySnapshot $snapshot): Alert
-    {
-        return new Alert('backup_stale', AlertLevel::Warn,
-            $snapshot->backup === null
-                ? __('study.watch.backup_stale.none')
-                : __('study.watch.backup_stale.title', ['ago' => Carbon::createFromTimestamp($snapshot->backup['at'])->diffForHumans(syntax: Carbon::DIFF_ABSOLUTE)]),
-            __('study.watch.backup_stale.body', ['hours' => config('study.watch.backup_max_age_hours')]));
-    }
-
-    public function runParked(Project $project, RunHealth $health, int $seconds): Alert
-    {
-        return new Alert('run_parked', AlertLevel::Info,
-            __('study.watch.run_parked.title', ['id' => $project->id, 'run' => $project->title]),
-            __('study.watch.run_parked.body', ['failed' => $health->failedInARow, 'abandoned' => $health->abandonedInARow, 'at' => now()->addSeconds($seconds)->format('H:i')]),
-            $project->id);
-    }
-
-    public function runGivenUp(Project $project, RunHealth $health): Alert
+    public function runGivenUp(Project $project, int $turns): Alert
     {
         return new Alert('run_given_up', AlertLevel::Crit,
             __('study.watch.run_given_up.title', ['id' => $project->id, 'run' => $project->title]),
-            __('study.watch.run_given_up.body', ['failed' => $health->failedInARow, 'abandoned' => $health->abandonedInARow]),
+            __('study.watch.run_given_up.body', ['turns' => $turns]),
             $project->id);
-    }
-
-    public function report(StudySnapshot $snapshot): Alert
-    {
-        return new Alert(Notifier::REPORT, AlertLevel::Info, __('study.watch.report'), $this->statusText->summary($snapshot));
     }
 
     private function ago(?CarbonInterface $at): string

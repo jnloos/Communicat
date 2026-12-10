@@ -46,7 +46,7 @@ class BackupStudyTest extends TestCase
         });
 
         $this->dir = sys_get_temp_dir().'/study-backup-'.uniqid();
-        config(['study.backup.path' => $this->dir, 'study.backup.keep' => 48, 'study.alerts.mail' => null, 'study.discord.webhook_url' => null]);
+        config(['study.backup.path' => $this->dir, 'study.backup.keep' => 48, 'study.discord.webhook_url' => null]);
         $this->beforeApplicationDestroyed(fn () => File::deleteDirectory($this->dir));
     }
 

@@ -15,7 +15,6 @@ use App\Services\Study\Control\GiveUp;
 use App\Services\Study\Control\QueuedRuns;
 use App\Services\Tags\TagNames;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -96,7 +95,6 @@ class StudyProgress
             // Parked runs wait by design: a standstill needs at least one open run that is not parked.
             'stale' => $silent && ! $this->allParked($runs->where('state', '!=', 'given_up')->where('remaining', '>', 0)->pluck('id')),
             'current' => $this->current($runs->where('state', 'started')),
-            'tokens' => $this->tokens($ids),
             'disruptions' => $this->disruptions($ids),
             'queued' => count(app(QueuedRuns::class)->ids()),
             'failedJobs' => DB::table('failed_jobs')->where('queue', RunStudyProject::CONNECTION)->latest('failed_at')->limit(20)->get(['payload', 'exception', 'failed_at'])
@@ -131,39 +129,6 @@ class StudyProgress
             ->pluck('project_id')
             ->map(fn (int $id) => array_intersect_key($byId[$id], array_flip(['id', 'pipeline', 'spoken', 'budget'])))
             ->all();
-    }
-
-    /**
-     * Input and output tokens over the runs' prompt logs, and the cost at study.cost's price per
-     * million tokens (null without one, partial when a model has none).
-     *
-     * @return array{in: int, out: int, cost: ?float, costPartial: bool}
-     */
-    private function tokens(array $projectIds): array
-    {
-        // The page polls every 30 s and this sums every prompt log of the wave: a minute old is fresh enough.
-        $rows = collect(Cache::remember('study.tokens.'.md5(implode(',', $projectIds)), 60, fn () => DB::table('prompt_logs')
-            ->join('job_logs', 'job_logs.id', '=', 'prompt_logs.job_log_id')
-            ->whereIn('job_logs.project_id', $projectIds)->groupBy('prompt_logs.model')
-            ->selectRaw('prompt_logs.model as model, sum(prompt_logs.tokens_in) as tokens_in, sum(prompt_logs.tokens_out) as tokens_out')
-            ->get()->map(fn (object $row) => (array) $row)->all()));
-
-        $prices = config('study.cost') ?: [];
-        $cost = null;
-        $partial = false;
-
-        foreach ($rows as $row) {
-            $price = $prices[$row['model']] ?? null;
-
-            // A malformed entry counts as no price rather than breaking the page and study:watch.
-            if (! is_numeric($price['input'] ?? null) || ! is_numeric($price['output'] ?? null)) {
-                $partial = $prices !== [];
-            } else {
-                $cost += ($row['tokens_in'] * $price['input'] + $row['tokens_out'] * $price['output']) / 1_000_000;
-            }
-        }
-
-        return ['in' => (int) $rows->sum('tokens_in'), 'out' => (int) $rows->sum('tokens_out'), 'cost' => $cost, 'costPartial' => $partial];
     }
 
     /** @return array<string, TagCategory|null> config key => category, matched by name like everywhere else */

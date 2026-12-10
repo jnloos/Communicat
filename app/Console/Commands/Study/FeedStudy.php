@@ -10,12 +10,14 @@ use App\Services\Study\Control\PauseFlag;
 use App\Services\Study\Control\QueuedRuns;
 use App\Services\Study\Control\QueueRuns;
 use App\Services\Study\Control\ScenarioFeed;
+use App\Services\Study\Watch\Alerts;
+use App\Services\Study\Watch\Notifier;
 use Illuminate\Console\Command;
 
 /**
  * The scenario feed's tick (scheduler, every minute): when no run of the current scenario has a
  * job row a worker can take or has taken, queue the next scenario with open runs. Parked runs wait
- * as delayed rows and do not hold the next scenario back. Quiet: a study_events line, no Discord.
+ * as delayed rows and do not hold the next scenario back. Each step is a scenario_done message (dashboard + Discord).
  */
 class FeedStudy extends Command
 {
@@ -25,7 +27,7 @@ class FeedStudy extends Command
 
     protected $description = 'Queue the next scenario when the current one is done (see study:queue --by-scenario).';
 
-    public function handle(ScenarioFeed $feed, PauseFlag $pause, OpenScenarios $scenarios, QueuedRuns $queuedRuns): int
+    public function handle(ScenarioFeed $feed, PauseFlag $pause, OpenScenarios $scenarios, QueuedRuns $queuedRuns, Notifier $notifier, Alerts $alerts): int
     {
         $state = $feed->state();
 
@@ -84,7 +86,7 @@ class FeedStudy extends Command
 
         $this->queue($ids, $state['order_seed']);
         $feed->advance($scenario);
-        $this->record('feed_scenario', "Feed: scenario {$state['scenario']} done, queued scenario {$scenario} of wave {$wave->number} (".count($ids).' open runs).');
+        $notifier->send($alerts->scenarioDone((int) $wave->number, $state['scenario'], $scenario, count($ids)));
 
         return self::SUCCESS;
     }

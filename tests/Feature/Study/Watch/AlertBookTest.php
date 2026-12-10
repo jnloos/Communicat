@@ -22,7 +22,7 @@ class AlertBookTest extends TestCase
         parent::setUp();
 
         Http::preventStrayRequests();
-        config(['study.discord.webhook_url' => null, 'study.alerts.mail' => null]);
+        config(['study.discord.webhook_url' => null]);
         $this->travelTo('2026-11-16 10:00:00');
     }
 
@@ -34,14 +34,13 @@ class AlertBookTest extends TestCase
         $this->assertSame(1, $this->built);
     }
 
-    public function test_a_reminder_follows_after_the_interval_and_says_how_long(): void
+    public function test_an_active_alert_is_not_repeated(): void
     {
         $this->sync(true);
-        $this->travel(config('study.watch.repeat_alert_minutes') + 1)->minutes();
+        $this->travel(1)->day();
         $this->sync(true);
 
-        $this->assertSame(2, StudyEvent::count());
-        $this->assertStringContainsString('3 h', StudyEvent::latest('id')->value('message'));
+        $this->assertSame(1, StudyEvent::count());
     }
 
     public function test_recovery_is_sent_once_and_clears_the_entry(): void
@@ -58,10 +57,9 @@ class AlertBookTest extends TestCase
         $this->assertNull(Cache::get('study.alert.thing'));
     }
 
-    public function test_a_once_alert_neither_repeats_nor_recovers_and_rearms_when_inactive(): void
+    public function test_a_once_alert_does_not_recover_and_rearms_when_inactive(): void
     {
         $this->sync(true, once: true);
-        $this->travel(config('study.watch.repeat_alert_minutes') + 1)->minutes();
         $this->sync(true, once: true);
         $this->sync(false, once: true);
 

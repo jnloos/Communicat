@@ -19,10 +19,8 @@ class AnnounceHalt
     public function handle(BreakerTripped $event): void
     {
         try {
-            $state = $this->pause->state();
-
-            if ($state !== null) {
-                $this->book->sync('paused', true, fn () => $this->alerts->paused($state));
+            if ($this->pause->active()) {
+                $this->book->sync('paused', true, fn () => $this->alerts->paused($event->reason));
             }
         } catch (Throwable $e) {
             Log::warning('Study halt announcement failed, the watcher will catch up: '.$e->getMessage());

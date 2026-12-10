@@ -6,7 +6,6 @@ use App\Livewire\Study\ProgressPage;
 use App\Models\StudyEvent;
 use App\Models\User;
 use App\Services\Study\Control\PauseFlag;
-use App\Services\Study\Control\PauseSource;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Livewire\Livewire;
@@ -28,16 +27,13 @@ class ProgressPageControlsTest extends TestCase
         $this->actingAs($this->admin);
     }
 
-    public function test_the_callout_shows_reason_and_time_and_the_resume_button(): void
+    public function test_a_paused_study_shows_the_callout_and_the_resume_button(): void
     {
-        $this->travelTo('2026-11-16 14:03:00');
         $this->cell(spoken: 1);
-        app(PauseFlag::class)->pause('circuit_breaker', 'streak', PauseSource::Breaker);
+        app(PauseFlag::class)->pause();
 
         Livewire::test(ProgressPage::class)
             ->assertSee('data-pause-callout', false)
-            ->assertSee('14:03')
-            ->assertSee('circuit_breaker')
             ->assertSee('data-resume', false)
             ->assertDontSee('data-pause"', false);
     }
@@ -58,7 +54,7 @@ class ProgressPageControlsTest extends TestCase
             ->assertSee('data-running', false)
             ->assertSee(__('study.progress.running_idle'));
 
-        app(PauseFlag::class)->pause('manual', 'manual', PauseSource::Manual);
+        app(PauseFlag::class)->pause();
 
         Livewire::test(ProgressPage::class)->assertDontSee('data-running', false);
     }
@@ -76,15 +72,13 @@ class ProgressPageControlsTest extends TestCase
 
         $page->call('executeConfirmed');
 
-        $state = app(PauseFlag::class)->state();
-        $this->assertSame('manual', $state->reason);
-        $this->assertSame(PauseSource::Manual, $state->source);
+        $this->assertTrue(app(PauseFlag::class)->active());
         $this->assertSame(1, StudyEvent::where('kind', 'manual')->count());
     }
 
     public function test_resume_lifts_the_pause_after_confirmation(): void
     {
-        app(PauseFlag::class)->pause('lunch', 'manual', PauseSource::Manual);
+        app(PauseFlag::class)->pause();
 
         Livewire::test(ProgressPage::class)->call('askToResume')->assertSet('pendingMethod', 'resumeStudy')
             ->assertDispatched('open-confirm', fn ($name, $params) => $params['label'] === 'Resume' && $params['variant'] === 'primary')->call('executeConfirmed');

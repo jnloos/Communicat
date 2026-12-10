@@ -23,7 +23,7 @@ class WatchPingTest extends TestCase
         parent::setUp();
 
         Http::preventStrayRequests();
-        config(['study.discord.webhook_url' => null, 'study.alerts.mail' => null]);
+        config(['study.discord.webhook_url' => null]);
     }
 
     public function test_one_ping_after_a_successful_run(): void
