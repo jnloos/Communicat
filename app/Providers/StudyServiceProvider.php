@@ -4,7 +4,6 @@ namespace App\Providers;
 
 use App\Events\BreakerTripped;
 use App\Jobs\RunStudyProject;
-use App\Livewire\Study\PlanWavePage;
 use App\Livewire\Study\ProgressPage;
 use App\Services\Study\Control\BreakerStreak;
 use App\Services\Study\Control\CircuitBreaker;
@@ -74,7 +73,6 @@ class StudyServiceProvider extends ServiceProvider
         }
 
         Livewire::component('study.progress-page', ProgressPage::class);
-        Livewire::component('study.plan-wave-page', PlanWavePage::class);
 
         Route::middleware(['web', 'auth', 'verified', 'can:admin'])
             ->prefix('study')

@@ -14,11 +14,7 @@ use Illuminate\Console\Command;
  *
  * Plans a wave from a manifest: --dry-run shows what it would write, including
  * one real prompt per scenario; --apply writes it, scenario by scenario, and can
- * be repeated after an abort. Same checks and numbers as the planning page.
- *
- * --apply --reason="..." overrides the WaveRules that are overridable (a changed core, a changed earlier
- * scenario; WaveRules::check()), stores the reason on the wave and writes a `wave_forced` event. Every other
- * check stays hard.
+ * be repeated after an abort.
  */
 class PlanStudyWave extends Command
 {
@@ -30,8 +26,7 @@ class PlanStudyWave extends Command
         {--scenarios= : Scenario range FROM-TO}
         {--user= : Owner of the projects; default the first admin}
         {--dry-run : Show what would be written, write nothing}
-        {--apply : Write the wave}
-        {--reason= : With --apply: override the wave rules a changed core or earlier scenario breaks; stored on the wave}';
+        {--apply : Write the wave}';
 
     protected $description = 'Plan a study wave from its manifest: preview it or write it.';
 
@@ -39,14 +34,6 @@ class PlanStudyWave extends Command
     {
         if ($this->option('dry-run') === $this->option('apply')) {
             $this->error('Pass exactly one of --dry-run or --apply.');
-
-            return self::FAILURE;
-        }
-
-        $reason = trim((string) $this->option('reason'));
-
-        if ($reason !== '' && ! $this->option('apply')) {
-            $this->error(__('study.plan.force_usage'));
 
             return self::FAILURE;
         }
@@ -60,16 +47,12 @@ class PlanStudyWave extends Command
         $wave = $planning->prepare($request['json'], $request['wave'], $request['from'], $request['to']);
         $this->overview($planning->preview($wave, $owner, withPrompts: (bool) $this->option('dry-run')));
 
-        if (! $wave->isAcceptable() && ! ($reason !== '' && $wave->canOverride())) {
-            if ($wave->canOverride()) {
-                $this->warn(__('study.plan.overridable_hint'));
-            }
-
+        if (! $wave->isAcceptable()) {
             return self::FAILURE;
         }
 
         if ($this->option('apply')) {
-            $planning->apply($planning->record($wave, $owner, $reason !== '' ? $reason : null), fn (int $scenario) => $this->line("Scenario {$scenario} written."));
+            $planning->apply($planning->record($wave, $owner), fn (int $scenario) => $this->line("Scenario {$scenario} written."));
             $this->info("Wave {$wave->number} applied.");
         }
 

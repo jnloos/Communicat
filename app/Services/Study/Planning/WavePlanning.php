@@ -2,7 +2,6 @@
 
 namespace App\Services\Study\Planning;
 
-use App\Models\StudyEvent;
 use App\Models\StudyWave;
 use App\Models\User;
 use RuntimeException;
@@ -10,8 +9,7 @@ use RuntimeException;
 /**
  * Thesis study, see docs/study.md.
  *
- * The one entry for study:plan and the planning page, so both check, preview
- * and write a wave the same way: prepare() → preview() → record() → apply().
+ * The one entry for study:plan: prepare() → preview() → record() → apply().
  */
 final class WavePlanning
 {
@@ -30,15 +28,14 @@ final class WavePlanning
             return new PreparedWave(null, $number, $from, $to, [], $exception->problems);
         }
 
-        $check = $this->rules->check($manifest, $number, $from, $to);
-        $problems = [...$check['hard'], ...$check['overridable']];
+        $problems = $this->rules->check($manifest, $number, $from, $to);
         $plans = WaveRules::rangeFits($manifest, $from, $to) ? (new Planner)->plan($manifest, $from, $to) : [];
 
         if ($plans !== []) {
             $problems = [...$problems, ...$this->writer->problems($manifest, $plans)];
         }
 
-        return new PreparedWave($manifest, $number, $from, $to, $plans, $problems, $check['overridable']);
+        return new PreparedWave($manifest, $number, $from, $to, $plans, $problems);
     }
 
     /** @return array<string, mixed> see PlanPreview::of() */
@@ -51,38 +48,18 @@ final class WavePlanning
      * The wave's row: created, or the existing one when an interrupted apply
      * continues (WaveRules let it through only with the same file and range, and only for its own user).
      *
-     * @param  string|null  $overrideReason  set (study:plan --reason, the page's reason field) to waive the overridable
-     *                                       WaveRules problems; a blank reason is refused, a hard problem never waived
-     *
      * @throws WaveRefused
      */
-    public function record(PreparedWave $wave, User $owner, ?string $overrideReason = null): StudyWave
+    public function record(PreparedWave $wave, User $owner): StudyWave
     {
-        $overrideReason = $overrideReason === null ? null : trim($overrideReason);
-
-        if ($overrideReason === '') {
-            throw new WaveRefused(['An override needs a reason.']);
-        }
-
-        $forced = ! $wave->isAcceptable();
-        if ($forced && ($overrideReason === null || ! $wave->canOverride())) {
+        if (! $wave->isAcceptable()) {
             throw new WaveRefused($wave->problems);
         }
 
         $existing = StudyWave::where('study', $wave->manifest->study())->where('number', $wave->number)->first();
 
         if ($existing === null) {
-            $row = StudyWave::record($wave->manifest, $wave->number, $wave->from, $wave->to, $owner->id, $forced ? $overrideReason : null);
-
-            if ($forced) {
-                StudyEvent::create([
-                    'kind' => 'wave_forced',
-                    'level' => 'warn',
-                    'message' => "Wave {$row->number} of study {$row->study} planned over overridden wave rules: ".implode(' ', $wave->overridable)." Reason: {$overrideReason}",
-                ]);
-            }
-
-            return $row;
+            return StudyWave::record($wave->manifest, $wave->number, $wave->from, $wave->to, $owner->id);
         }
 
         // The runs belong to the user the wave was planned for; resuming as another would silently ignore the request.
