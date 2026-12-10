@@ -119,7 +119,7 @@ class ScenarioFeedTest extends TestCase
     {
         $open = $this->makeRun('S01');
         app(GiveUp::class)->mark($this->makeRun('S01'));
-        $this->makeRun('S01', wave: '2');
+        $this->makeRun('S04'); // outside wave 1's range S01..S03
 
         $this->artisan('study:queue', ['--wave' => '1', '--by-scenario' => true])->assertSuccessful();
 
@@ -318,11 +318,11 @@ class ScenarioFeedTest extends TestCase
         return [$a, $b, $next];
     }
 
-    private function makeRun(string $scenario, int $spoken = 0, string $wave = '1'): Project
+    private function makeRun(string $scenario, int $spoken = 0): Project
     {
         $project = Project::factory()->create(['turn_budget' => 2]);
 
-        foreach (['study' => 'T', 'wave' => $wave, 'scenario' => $scenario] as $category => $name) {
+        foreach (['study' => 'T', 'scenario' => $scenario] as $category => $name) {
             $value = $this->value(config("study.tags.{$category}"), $name);
             $project->setTag($this->categories[config("study.tags.{$category}")], $value);
         }

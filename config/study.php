@@ -17,7 +17,6 @@ return [
         'focus' => 'focus profile',
         'duo' => 'duo profile',
         'scenario' => 'scenario',
-        'wave' => 'wave',
         'study' => 'study',
         'block' => 'block',
         'focus_seat' => 'focus seat',

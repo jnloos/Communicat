@@ -27,22 +27,20 @@ final readonly class StudySnapshot
         public bool $paused,
         public ?CarbonImmutable $workerSeenAt,
         public Collection $recentEvents,
-        public ?int $wave = null,
         public ?int $freeBytes = null,
         /** @var array{at: int, path: string, bytes: int}|null StudyBackup's last successful copy */
         public ?array $backup = null,
     ) {}
 
-    public static function read(?int $wave = null): self
+    public static function read(): self
     {
         $seen = Cache::get(WorkerHeartbeat::CACHE_KEY);
 
         return new self(
-            app(StudyProgress::class)->read($wave),
+            app(StudyProgress::class)->read(),
             app(PauseFlag::class)->active(),
             $seen === null ? null : CarbonImmutable::createFromTimestamp($seen),
             StudyEvent::orderByDesc('id')->limit(self::EVENTS_SHOWN)->get(),
-            $wave,
             app(HostSize::class)->freeBytes(),
             Cache::get('study.backup.last') ?? StudyBackup::newestOnDisk(),
         );

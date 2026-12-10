@@ -25,8 +25,6 @@ return [
         'nav' => 'Studie',
         'heading' => 'Studienfortschritt',
         'subheading' => 'Stand der Studienläufe, aktualisiert alle 30 Sekunden.',
-        'wave' => 'Welle',
-        'all_waves' => 'Alle Wellen',
         'missing_heading' => 'Noch keine Studienzellen',
         'missing' => 'Es fehlen die Projekt-Tag-Kategorien: :categories. Der Zellen-Generator legt sie an.',
         'stale_heading' => 'Die Worker stehen',

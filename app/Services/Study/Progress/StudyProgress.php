@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\DB;
  * last hour.
  *
  * A study cell is a project tagged with the `focus profile` category; its grid
- * position comes from that tag and `duo profile`, its batch from `wave`.
+ * position comes from that tag and `duo profile`.
  */
 class StudyProgress
 {
@@ -33,7 +33,7 @@ class StudyProgress
 
     public function __construct(private readonly SpokenTurns $spokenTurns, private readonly GiveUp $giveUp) {}
 
-    public function read(?int $waveId = null): array
+    public function read(): array
     {
         $categories = $this->categories();
 
@@ -44,10 +44,6 @@ class StudyProgress
         }
 
         $tags = $this->tagsOfCells($categories);
-
-        if ($waveId !== null) {
-            $tags = $tags->filter(fn (array $cell) => ($cell['wave'] ?? null) === $waveId);
-        }
 
         $projects = Project::whereKey($tags->keys()->all())->get(['id', 'pipeline', 'turn_budget']);
         $spoken = $this->spokenTurns->counts($projects);
@@ -65,7 +61,7 @@ class StudyProgress
             'state' => $this->state($spoken[$project->id] ?? 0, (int) $project->turn_budget, isset($givenUp[$project->id])),
             // Only a cell placed by scenario and block can be told apart from its neighbours.
             'cell' => isset($tags[$project->id]['scenario'], $tags[$project->id]['block'])
-                ? implode('|', [$project->pipeline, ...array_map(fn (string $key) => $tags[$project->id][$key] ?? '', ['wave', 'scenario', 'block', 'focus', 'duo'])])
+                ? implode('|', [$project->pipeline, ...array_map(fn (string $key) => $tags[$project->id][$key] ?? '', ['study', 'scenario', 'block', 'focus', 'duo'])])
                 : null,
         ]);
 
@@ -82,7 +78,6 @@ class StudyProgress
 
         return [
             'missing' => [],
-            'waves' => $categories['wave']?->values->pluck('name', 'id')->all() ?? [],
             'rows' => $categories['focus']->values->pluck('name', 'id')->all(),
             'columns' => $categories['duo']->values->pluck('name', 'id')->all(),
             'grids' => $this->grids($runs),

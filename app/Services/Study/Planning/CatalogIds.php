@@ -26,9 +26,9 @@ final class CatalogIds
     ) {}
 
     /** @return array<int, int> category id => value id */
-    public function projectTags(RunPlan $run, int $wave): array
+    public function projectTags(RunPlan $run): array
     {
-        return self::selection($this->projectTags, $run->tags() + ['wave' => (string) $wave]);
+        return self::selection($this->projectTags, $run->tags());
     }
 
     /** @return array<int, int> category id => value id */

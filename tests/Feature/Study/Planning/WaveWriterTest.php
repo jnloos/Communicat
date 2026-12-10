@@ -51,8 +51,8 @@ class WaveWriterTest extends TestCase
 
         $this->assertSame([
             'study' => 'tiny', 'scenario' => 'S01', 'block' => 'B02', 'focus profile' => $run->focusProfile(),
-            'duo profile' => $run->duoProfile(), 'focus seat' => (string) $run->seatOf('focus'), 'wave' => '1', 'pipeline' => 'Score',
-        ], $this->tagsOf($project, ['study', 'scenario', 'block', 'focus profile', 'duo profile', 'focus seat', 'wave', 'pipeline']));
+            'duo profile' => $run->duoProfile(), 'focus seat' => (string) $run->seatOf('focus'), 'pipeline' => 'Score',
+        ], $this->tagsOf($project, ['study', 'scenario', 'block', 'focus profile', 'duo profile', 'focus seat', 'pipeline']));
 
         $levels = collect($project->attributeVisibilities())->map->value->all();
         $this->assertSame(['all', 'all', 'all', 'none'], array_values(array_map(fn ($id) => $levels[$id], [
@@ -170,7 +170,7 @@ class WaveWriterTest extends TestCase
         $this->assertSame(128, Project::count());
         $firstWave = array_intersect_key($this->snapshot(), $before);
         $this->assertSame($before, $firstWave);
-        $this->assertSame(64, Project::whereHas('tagValues', fn ($q) => $q->where('name', '2')->whereHas('category', fn ($c) => $c->where('name', 'wave')))->count());
+        $this->assertSame(64, StudyWave::where('number', 2)->sole()->runs()->count());
     }
 
     /** A name of wave 1 that comes back in wave 2 is this study's own persona, not a foreign one. */

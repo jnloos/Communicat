@@ -48,12 +48,12 @@ final class Catalog
      *
      * @param  list<RunPlan>  $plans
      */
-    public function ensure(Manifest $manifest, array $plans, int $wave): CatalogIds
+    public function ensure(Manifest $manifest, array $plans): CatalogIds
     {
         $attributes = $this->attributes($manifest);
 
         return new CatalogIds(
-            projectTags: $this->tags(TagScope::Project, config('study.tags'), $this->projectValues($plans, $wave)),
+            projectTags: $this->tags(TagScope::Project, config('study.tags'), $this->projectValues($plans)),
             personaTags: $this->tags(TagScope::Persona, config('study.persona_tags'), $this->personaValues($plans)),
             attributes: $attributes,
             visibilities: PersonaAttribute::pluck('id')->mapWithKeys(fn (int $id) => [
@@ -113,7 +113,7 @@ final class Catalog
     }
 
     /** @return array<string, list<string>> */
-    private function projectValues(array $plans, int $wave): array
+    private function projectValues(array $plans): array
     {
         // Canonical order P0..P3 × S±: the progress page lays out its grid by value position.
         $profiles = [];
@@ -124,7 +124,6 @@ final class Catalog
 
         return [
             'study' => $this->distinct($plans, fn (RunPlan $run) => $run->study),
-            'wave' => [(string) $wave],
             'scenario' => $this->distinct($plans, fn (RunPlan $run) => $run->tags()['scenario']),
             'block' => $this->distinct($plans, fn (RunPlan $run) => $run->tags()['block']),
             'focus' => $profiles,

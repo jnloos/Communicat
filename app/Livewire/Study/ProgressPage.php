@@ -17,7 +17,6 @@ use App\Services\Study\Control\StartFeed;
 use App\Services\Study\Progress\StudySnapshot;
 use App\Services\Study\Watch\AlertLevel;
 use Illuminate\Support\Facades\Gate;
-use Livewire\Attributes\Url;
 use Livewire\Component;
 use RuntimeException;
 
@@ -34,10 +33,6 @@ use RuntimeException;
 class ProgressPage extends Component
 {
     use NeedsConfirmation;
-
-    /** A `wave` tag value id; null shows every wave. */
-    #[Url]
-    public ?int $wave = null;
 
     /** The wave NUMBER picked for "Start wave". */
     public ?int $waveToStart = null;
@@ -244,7 +239,7 @@ class ProgressPage extends Component
 
     public function render(): mixed
     {
-        $snapshot = StudySnapshot::read($this->wave);
+        $snapshot = StudySnapshot::read();
         $feed = app(ScenarioFeed::class)->state();
         $control = [
             'feed' => $feed,

@@ -16,14 +16,6 @@
                 @else
                     <flux:button size="sm" icon="play" variant="primary" wire:click="askToResume" data-resume>{{ __('study.progress.resume') }}</flux:button>
                 @endif
-                @if (! empty($report['waves']))
-                    <flux:select size="sm" wire:model.live="wave" :aria-label="__('study.progress.wave')">
-                        <flux:select.option value="">{{ __('study.progress.all_waves') }}</flux:select.option>
-                        @foreach ($report['waves'] as $id => $name)
-                            <flux:select.option :value="$id">{{ __('study.progress.wave') }} {{ $name }}</flux:select.option>
-                        @endforeach
-                    </flux:select>
-                @endif
             </div>
         </x-slot:actions>
     </x-page-header>

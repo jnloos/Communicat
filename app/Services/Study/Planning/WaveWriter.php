@@ -54,11 +54,11 @@ final class WaveWriter
             throw new WaveRefused($problems);
         }
 
-        $catalog = DB::transaction(fn () => $this->catalog->ensure($manifest, $plans, $wave->number));
+        $catalog = DB::transaction(fn () => $this->catalog->ensure($manifest, $plans));
 
         foreach (collect($plans)->groupBy('scenario') as $scenario => $runs) {
             foreach ($runs->groupBy('block') as $instance) {
-                DB::transaction(fn () => $this->writeInstance($instance->all(), $catalog, $owner, $wave->number));
+                DB::transaction(fn () => $this->writeInstance($instance->all(), $catalog, $owner));
             }
 
             if ($progress !== null) {
@@ -69,12 +69,13 @@ final class WaveWriter
 
     /**
      * The runs of one instance (scenario × block) and their personas (six, or up to
-     * fourteen seated by block, where the description follows the seat). Public
-     * for the preview, which writes one instance and rolls it back.
+     * fourteen seated by block, where the description follows the seat). Each run
+     * goes into the owner's sidebar group of its design cell. Public for the
+     * preview, which writes one instance and rolls it back.
      *
      * @param  list<RunPlan>  $runs
      */
-    public function writeInstance(array $runs, CatalogIds $catalog, User $owner, int $wave, ?int $groupId): void
+    public function writeInstance(array $runs, CatalogIds $catalog, User $owner): void
     {
         $existing = Project::whereIn('uuid', array_map(fn (RunPlan $run) => $run->uuid, $runs))->pluck('uuid')->flip();
         $experts = [];
@@ -86,7 +87,7 @@ final class WaveWriter
                 continue;
             }
 
-            $project = $this->openProject->handle($owner, $run->projectAttributes(), $seated, $catalog->projectTags($run, $wave), $catalog->visibilities, $run->uuid);
+            $project = $this->openProject->handle($owner, $run->projectAttributes(), $seated, $catalog->projectTags($run), $catalog->visibilities, $run->uuid);
             $project->fileInGroupFor($owner, ProjectGroup::firstOrCreate(['user_id' => $owner->id, 'name' => "{$run->cell()} ({$run->study})"])->id);
         }
     }

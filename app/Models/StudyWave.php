@@ -49,13 +49,14 @@ class StudyWave extends Model
         return Manifest::fromStored($this->manifest);
     }
 
-    /** @return Builder<Project> the runs written so far: projects tagged with this study and this wave */
+    /** @return Builder<Project> the runs written so far: projects tagged with this study and a scenario of this wave's range */
     public function runs(): Builder
     {
         $query = Project::query();
+        $scenarios = array_map(fn (int $n) => sprintf('S%02d', $n), range($this->first_scenario, $this->last_scenario));
 
-        foreach (['study' => $this->study, 'wave' => (string) $this->number] as $key => $value) {
-            $valueIds = TagValue::whereIn('tag_category_id', self::projectCategoryIds(config("study.tags.{$key}")))->where('name', $value)->pluck('id');
+        foreach (['study' => [$this->study], 'scenario' => $scenarios] as $key => $values) {
+            $valueIds = TagValue::whereIn('tag_category_id', self::projectCategoryIds(config("study.tags.{$key}")))->whereIn('name', $values)->pluck('id');
             $query->whereHas('tagValues', fn ($tagged) => $tagged->whereIn('tag_values.id', $valueIds));
         }
 

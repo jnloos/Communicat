@@ -63,25 +63,6 @@ class ProgressPageTest extends TestCase
         $this->assertFalse($report['stale']);
     }
 
-    /** "All waves" sends an empty string; it must read as no filter, not break the page. */
-    public function test_the_wave_filter_narrows_the_grid_and_clears_again(): void
-    {
-        $this->asAdmin();
-        $focus = $this->value('focus profile', 'S+G+E+');
-        $duo = $this->value('duo profile', 'S+G+E+');
-        $first = $this->value('wave', '1');
-        $this->value('wave', '2');
-        $this->cell('ScorePipeline', $focus, $duo, spoken: 0)->setTag($this->categories['wave'], $first);
-        $this->cell('ScorePipeline', $focus, $duo, spoken: 0);
-
-        $page = Livewire::test(ProgressPage::class)->set('wave', $first->id);
-        $this->assertSame(1, $page->viewData('report')['totals']['total']);
-
-        $page->set('wave', '');
-        $this->assertNull($page->get('wave'));
-        $this->assertSame(2, $page->viewData('report')['totals']['total']);
-    }
-
     public function test_a_given_up_run_and_a_standstill_show(): void
     {
         $this->asAdmin();
@@ -142,7 +123,7 @@ class ProgressPageTest extends TestCase
         $this->assertSame($project->id, $report['failedJobs'][0]['project']);
     }
 
-    public function test_an_applied_wave_shows_in_the_grid_and_the_wave_filter(): void
+    public function test_an_applied_wave_shows_in_the_grid(): void
     {
         $this->asAdmin();
         $planning = app(WavePlanning::class);
@@ -150,14 +131,10 @@ class ProgressPageTest extends TestCase
 
         $report = Livewire::test(ProgressPage::class)->viewData('report');
 
-        $this->assertSame(['1'], array_values($report['waves']));
         $this->assertSame(['S+|G+|E+', 'S−|G+|E+', 'S+|G+|E−', 'S−|G+|E−', 'S+|G−|E+', 'S−|G−|E+', 'S+|G−|E−', 'S−|G−|E−'], array_values($report['rows']));
         $this->assertSame(64, $report['totals']['open']);
         // 16 blocks × 4 status cells: each of the 64 focus × duo cells holds one run.
         $this->assertSame(64, collect($report['grids']['ScorePipeline'])->flatten(1)->count());
-
-        $filtered = Livewire::test(ProgressPage::class)->set('wave', array_key_first($report['waves']))->viewData('report');
-        $this->assertSame(64, $filtered['totals']['total']);
     }
 
     public function test_the_page_shows_current_runs_disk_and_the_last_backup(): void

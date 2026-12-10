@@ -33,7 +33,9 @@ its pages off.
 | Tests | `tests/Feature/Study/` |
 
 The progress page reads the project tag categories named in `config/study.php`
-(`focus profile`, `duo profile`, `scenario`, `wave`), which the planner sets.
+(`focus profile`, `duo profile`, `scenario`), which the planner sets. There is no
+wave tag: a wave's runs are the projects of its study whose `scenario` lies in the
+wave's range (`StudyWave::runs()`).
 
 **Share table.** `/study` also shows, per pipeline, the mean speaking share of the
 focus persona (persona tag `focus` = `true`, counted with `SpokenTurns`) over finished
@@ -48,7 +50,7 @@ experts get uuid5s from run key and persona content, so `WaveWriter` finds them
 again: writing twice changes nothing, an abort resumes, one transaction per
 instance (scenario × block). `WaveRules` checks only that the range lies in the file
 and that an existing wave is continued with the very same file and range; which wave
-follows which, and whether a later wave changes the core, is the planner's decision. Tags it sets: project `study`, `wave`, `scenario`, `block`,
+follows which, and whether a later wave changes the core, is the planner's decision. Tags it sets: project `study`, `scenario`, `block`,
 `focus profile`, `duo profile` (handout notation `S+|G+|E−`, minus U+2212), `focus seat`, `pipeline` (`Score`,
 `Orchestrator`, `BlindQuality`); persona `study`, `first name`,
 `subgroup`, `focus persona` (`true` on the focus place, `false` on the duo; a wave

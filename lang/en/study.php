@@ -25,8 +25,6 @@ return [
         'nav' => 'Study',
         'heading' => 'Study progress',
         'subheading' => 'State of the study runs, refreshed every 30 seconds.',
-        'wave' => 'Wave',
-        'all_waves' => 'All waves',
         'missing_heading' => 'No study cells yet',
         'missing' => 'Missing project tag categories: :categories. The cell generator creates them.',
         'stale_heading' => 'The workers stand still',
