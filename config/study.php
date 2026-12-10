@@ -49,7 +49,7 @@ return [
     // study:backup (hourly): where the copies (sqlite file or mysql .sql.gz) go and how many of the newest stay.
     'backup' => [
         'path' => env('STUDY_BACKUP_PATH', storage_path('app/study/backups')),
-        'keep' => (int) env('STUDY_BACKUP_KEEP', 5),
+        'keep' => (int) env('STUDY_BACKUP_KEEP', 48),
         // mysql only: the mysqldump binary (a full path if it is not on the PATH).
         'mysqldump' => env('STUDY_BACKUP_MYSQLDUMP', 'mysqldump'),
     ],

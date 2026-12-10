@@ -355,7 +355,7 @@ rm -rf database/smoke.sqlite storage/app/smoke.zip storage/app/smoke-results sto
 
 `study:backup` runs hourly on the scheduler (while `STUDY_MODULE` is on). The default connection decides
 what it does; other drivers are refused. Files go to `STUDY_BACKUP_PATH` (default
-`storage/app/study/backups`); only the newest `STUDY_BACKUP_KEEP` (5) `study-*.sqlite` and
+`storage/app/study/backups`); only the newest `STUDY_BACKUP_KEEP` (48) `study-*.sqlite` and
 `study-*.sql.gz` files stay (no other file is touched). A failing backup is deleted and raises a
 `backup_failed` alert (dashboard, Discord, mail); a good one is silent. The last success is in the cache
 key `study.backup.last`.
