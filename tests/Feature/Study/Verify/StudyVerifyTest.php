@@ -400,7 +400,7 @@ class StudyVerifyTest extends TestCase
         $this->artisan('study:verify')->assertFailed();
         app(PauseFlag::class)->resume();
 
-        $this->overrun($this->runs[0], 3);
+        $this->speak($this->runs[0], $this->runs[0]->turn_budget + 2);
         $this->artisan('study:verify', ['--fresh' => true])->assertFailed();
 
         $this->assertFalse(app(PauseFlag::class)->active());
@@ -592,12 +592,12 @@ class StudyVerifyTest extends TestCase
         ]);
     }
 
-    /** Two spoken turns over a budget of one. */
-    private function overrun(Project $run, int $turn = 1): void
+    /** One spoken turn more than the run's budget; the budget stays as planned, so the plan check passes. */
+    private function overrun(Project $run): void
     {
-        $run->update(['turn_budget' => 1]);
-        $this->speak($run, $turn);
-        $this->speak($run, $turn + 1);
+        foreach (range(1, $run->turn_budget + 1) as $turn) {
+            $this->speak($run, $turn);
+        }
     }
 
     private function fail_(Project $run, int $turn, string $error): void
