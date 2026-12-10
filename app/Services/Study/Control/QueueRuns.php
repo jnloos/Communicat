@@ -26,16 +26,15 @@ final class QueueRuns
 
     /**
      * @param  Collection<int, Project>  $projects
-     * @param  (callable(string): void)|null  $warn  told when a stale unique lock was released
      */
-    public function queue(Collection $projects, ?string $seed = null, ?callable $warn = null): QueueReport
+    public function queue(Collection $projects, ?string $seed = null): QueueReport
     {
         $superseded = $projects->whereIn('id', $this->giveUp->marked($projects->pluck('id')->all()));
         $unbudgeted = $projects->whereNotIn('id', $superseded->pluck('id')->all())->whereNull('turn_budget');
         $open = $this->open($projects);
 
         $pending = $this->queuedRuns->ids();
-        $queued = count(array_filter($this->ordered($open, $seed), fn (Project $project) => $this->runQueue->queue($project->id, $pending, $warn)));
+        $queued = count(array_filter($this->ordered($open, $seed), fn (Project $project) => $this->runQueue->queue($project->id, $pending)));
 
         return new QueueReport(
             queued: $queued,

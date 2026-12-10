@@ -38,11 +38,10 @@ final class ReplaceRun
     ) {}
 
     /**
-     * @param  (callable(string): void)|null  $warn  told when a stale unique lock was released
      *
      * @throws ControlRefused
      */
-    public function replace(Project $project, ?callable $warn = null): Replacement
+    public function replace(Project $project): Replacement
     {
         if (! $this->giveUp->isMarked($project)) {
             throw new ControlRefused("Run {$project->id} is not given up; study:continue or let it run. A replacement is only for a given-up run.", 'not_given_up', ['id' => $project->id]);
@@ -80,7 +79,7 @@ final class ReplaceRun
             'message' => "Run {$project->id} ({$plan->key}) replaced by project {$new->id}, key {$replacement->key}.",
             'project_id' => $project->id,
         ]);
-        $this->runQueue->queue($new->id, $this->queuedRuns->ids(), $warn);
+        $this->runQueue->queue($new->id, $this->queuedRuns->ids());
 
         return new Replacement($new, $replacement->key, $attempt);
     }

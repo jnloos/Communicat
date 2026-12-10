@@ -17,9 +17,6 @@ use App\Services\Study\Control\RunVerdict;
 use App\Services\Study\Watch\Alerts;
 use App\Services\Study\Watch\Notifier;
 use Illuminate\Bus\Queueable;
-use Illuminate\Bus\UniqueLock;
-use Illuminate\Contracts\Cache\Repository;
-use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
@@ -38,7 +35,7 @@ use Throwable;
  * infrastructure interruption never gives it up); a global error pauses the whole study
  * through the CircuitBreaker, and a run is never given up while the study is paused.
  */
-class RunStudyProject implements ShouldBeUniqueUntilProcessing, ShouldQueue
+class RunStudyProject implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable;
 
@@ -50,22 +47,12 @@ class RunStudyProject implements ShouldBeUniqueUntilProcessing, ShouldQueue
     /** Unlimited tries, so an exception outside the turn retries for ever: this keeps it from spinning. */
     public array $backoff = [10, 60, 300];
 
-    /** A net against a unique lock orphaned by queue:clear; set in the constructor to outlast a park. */
-    public int $uniqueFor;
-
     public int $timeout;
 
     public function __construct(public int $projectId)
     {
         $this->timeout = config('study.run.turn_timeout');
-        $this->uniqueFor = config('study.run.park_seconds') + 3600;
         $this->onConnection(self::CONNECTION)->onQueue(self::CONNECTION);
-    }
-
-    /** study:queue may run twice without starting a second chain for the same run. */
-    public function uniqueId(): string
-    {
-        return (string) $this->projectId;
     }
 
     public function handle(): void
@@ -106,9 +93,8 @@ class RunStudyProject implements ShouldBeUniqueUntilProcessing, ShouldQueue
 
     /**
      * Laravel also fails a job whose reservation threw (DatabaseQueue::pop on a locked
-     * database) before handle() ran: no successor follows and, for a job unique until
-     * processing, its lock stays. A transient cause is no reason to end the chain, so
-     * release the lock and queue the run again. Every other failure ends the chain on purpose.
+     * database) before handle() ran: no successor follows. A transient cause is no reason
+     * to end the chain, so queue the run again. Every other failure ends the chain on purpose.
      */
     public function failed(?Throwable $e): void
     {
@@ -116,7 +102,6 @@ class RunStudyProject implements ShouldBeUniqueUntilProcessing, ShouldQueue
             return;
         }
 
-        (new UniqueLock(app(Repository::class)))->release($this);
         self::dispatch($this->projectId);
     }
 

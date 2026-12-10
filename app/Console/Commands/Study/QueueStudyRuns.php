@@ -59,7 +59,7 @@ class QueueStudyRuns extends Command
             return self::FAILURE;
         }
 
-        $report = $queueRuns->queue($projects, $seed, $this->warn(...));
+        $report = $queueRuns->queue($projects, $seed);
 
         foreach ($report->unbudgeted as $id) {
             $this->warn("Skipped project {$id}: no turn budget, a study job would never end.");
@@ -95,7 +95,7 @@ class QueueStudyRuns extends Command
         }
 
         try {
-            $start = app(StartFeed::class)->start($wave, $seed, $this->warn(...));
+            $start = app(StartFeed::class)->start($wave, $seed);
         } catch (ControlRefused $e) {
             $this->error($e->getMessage());
 

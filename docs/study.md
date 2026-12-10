@@ -120,8 +120,7 @@ project tag `superseded: true` plus a
 `failed_jobs` row; a replacement is the planner's job. **Neither parking nor giving up
 happens while the study is paused.** Every park and give-up writes a `study_events`
 row (`run_parked` info, `run_given_up` crit with mail) carrying `project_id`, so the
-export can count parks per run. The job's unique lock lasts `park_seconds + 3600`, and
-`study:queue` skips any run that already has a job row, delayed ones included.
+export can count parks per run. `study:queue` skips any run that already has a job row, delayed ones included.
 
 **Deviation from the preregistration:** it says "10 failed turns in a row → replaced";
 the run is now parked twice first and replaced only at 30 (abandoned: 9). State this
@@ -195,8 +194,7 @@ second gets "already running". Before acting the service checks again (feed acti
 already queued) and the page shows a notice (`$notice`, a callout with `data-notice`): e.g. "2 runs queued,
 1 were already in the queue", "Feed stopped", "Run 123 continued", "Replacement :a2 of run 123 created and
 queued", or why nothing happened. Start, stop (`manual` events) are recorded in `study_events`; continue and
-replace write their usual `run_continued` / `run_replaced` events. If the study is paused, the notice of start, continue and replace says the runs wait for `study:resume`; stale
-unique locks released by `RunQueue` are listed in the notice. The control data (startable waves, given-up runs) is
+replace write their usual `run_continued` / `run_replaced` events. If the study is paused, the notice of start, continue and replace says the runs wait for `study:resume`. The control data (startable waves, given-up runs) is
 cached 30 s (`study.ui.control`) so the 30 s poll stays cheap; every control action drops it.
 
 **Pause.** `storage/app/study/pause.json` (`config('study.pause_file')`) pauses the
@@ -220,10 +218,10 @@ itself. Workers and web app must share the host and be able to write
 **Workers.** Six units (`systemctl enable --now communicat-study@{1..6}`),
 `KillMode=mixed`, `TimeoutStopSec=400` above the turn timeout of 360 s, `MemoryMax=550M` per unit
 (children included). The turn timeout needs `ext-pcntl`. Order the tests pin:
-timeout 360 < lock 420 < `retry_after` 480. A unique lock without a job row (after
-`queue:clear study`, or a job failed while being reserved) is released by `study:queue`
-itself, which reads the queue table (`Control\QueuedRuns`); never `cache:clear`, it also
-drops the `study-run:{id}` locks of running turns. On SQLite the connection uses
+timeout 360 < lock 420 < `retry_after` 480. `study:queue` reads the queue table
+(`Control\QueuedRuns`) and queues every open run without a job row; a second chain of one run
+(two `study:queue` at once) ends itself at the unique `job_logs(project_id, turn_index)` index.
+Never `cache:clear`, it drops the `study-run:{id}` locks of running turns. On SQLite the connection uses
 `transaction_mode` IMMEDIATE (PHP >= 8.4), so a worker that finds the database locked
 while reserving a job waits instead of failing it; should one still fail that way,
 `RunStudyProject::failed()` releases the lock and queues the run again. The progress page

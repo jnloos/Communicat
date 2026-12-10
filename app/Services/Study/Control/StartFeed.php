@@ -22,11 +22,9 @@ final class StartFeed
     ) {}
 
     /**
-     * @param  (callable(string): void)|null  $warn
-     *
      * @throws ControlRefused
      */
-    public function start(StudyWave $wave, ?string $seed = null, ?callable $warn = null): FeedStart
+    public function start(StudyWave $wave, ?string $seed = null): FeedStart
     {
         $active = $this->feed->state();
 
@@ -51,7 +49,7 @@ final class StartFeed
         }
 
         [$scenario, $ids] = $next;
-        $report = $this->queueRuns->queue(Project::whereKey($ids)->get(), $seed, $warn);
+        $report = $this->queueRuns->queue(Project::whereKey($ids)->get(), $seed);
         $this->feed->start($wave->id, $scenario, $seed);
 
         return new FeedStart($scenario, $report);

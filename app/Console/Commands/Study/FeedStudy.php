@@ -92,7 +92,7 @@ class FeedStudy extends Command
     /** @param list<int> $ids */
     private function queue(array $ids, ?string $seed): void
     {
-        app(QueueRuns::class)->queue(Project::whereKey($ids)->get(), $seed, $this->warn(...));
+        app(QueueRuns::class)->queue(Project::whereKey($ids)->get(), $seed);
     }
 
     private function record(string $kind, string $message, string $level = 'info'): void

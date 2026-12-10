@@ -26,7 +26,7 @@ class ContinueStudyRuns extends Command
             return self::FAILURE;
         }
 
-        $report = $continue->continue($projects, $this->warn(...));
+        $report = $continue->continue($projects);
 
         foreach ($report->outcomes as $id => $outcome) {
             match ($outcome) {

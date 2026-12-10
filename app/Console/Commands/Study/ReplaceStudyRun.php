@@ -26,7 +26,7 @@ class ReplaceStudyRun extends Command
         }
 
         try {
-            $replacement = $replace->replace($project, $this->warn(...));
+            $replacement = $replace->replace($project);
         } catch (ControlRefused $e) {
             $this->error($e->getMessage());
 

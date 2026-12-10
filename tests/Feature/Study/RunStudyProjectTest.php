@@ -22,9 +22,6 @@ use App\Services\Study\Control\GiveUp;
 use App\Services\Study\Control\PauseFlag;
 use App\Services\Study\Control\PauseSource;
 use App\Services\Study\Control\RunHealth;
-use Illuminate\Bus\UniqueLock;
-use Illuminate\Contracts\Cache\Repository;
-use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -223,11 +220,6 @@ class RunStudyProjectTest extends TestCase
         $this->assertSame(0, StudyEvent::count());
     }
 
-    public function test_the_unique_lock_outlives_a_park(): void
-    {
-        $this->assertSame(config('study.run.park_seconds') + 3600, (new RunStudyProject($this->project->id))->uniqueFor);
-    }
-
     /** The counting rule: a turn that spoke and then failed in Summarize is spoken. */
     public function test_a_turn_that_spoke_breaks_the_failed_chain(): void
     {
@@ -409,22 +401,17 @@ class RunStudyProjectTest extends TestCase
         $this->assertSame([10, 60, 300], (new RunStudyProject($this->project->id))->backoff);
     }
 
-    public function test_it_lands_on_the_study_queue_once_per_run(): void
+    public function test_it_lands_on_the_study_queue(): void
     {
         RunStudyProject::dispatch($this->project->id);
-        RunStudyProject::dispatch($this->project->id);
 
-        $this->assertInstanceOf(ShouldBeUniqueUntilProcessing::class, new RunStudyProject($this->project->id));
         Queue::connection('study')->assertPushedOn('study', RunStudyProject::class);
-        Queue::assertPushed(RunStudyProject::class, 1);
     }
 
     /** DatabaseQueue::pop fails a job whose reservation hit a locked database; the chain must go on. */
-    public function test_a_job_failed_while_being_reserved_releases_its_lock_and_queues_the_run_again(): void
+    public function test_a_job_failed_while_being_reserved_queues_the_run_again(): void
     {
         $job = new RunStudyProject($this->project->id);
-        $lock = new UniqueLock(app(Repository::class));
-        $lock->acquire($job);
 
         $job->failed(new QueryException('sqlite', 'update "jobs"', [], new PDOException('SQLSTATE[HY000]: General error: 5 database is locked')));
 

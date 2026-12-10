@@ -28,9 +28,8 @@ final class ContinueRuns
 
     /**
      * @param  Collection<int, Project>  $projects
-     * @param  (callable(string): void)|null  $warn  told when a stale unique lock was released
      */
-    public function continue(Collection $projects, ?callable $warn = null): ContinueReport
+    public function continue(Collection $projects): ContinueReport
     {
         $spoken = $this->spokenTurns->counts($projects);
         $marked = $this->giveUp->marked($projects->pluck('id')->all());
@@ -50,7 +49,7 @@ final class ContinueRuns
                 $outcomes[$project->id] = ContinueReport::CONTINUED;
                 $this->unmarkAndRecord($project, $done);
 
-                if (! $this->runQueue->queue($project->id, $pending, $warn)) {
+                if (! $this->runQueue->queue($project->id, $pending)) {
                     $already[] = $project->id;
                 }
             }

@@ -9,8 +9,7 @@ use Illuminate\Support\Facades\DB;
  * Thesis study, see docs/study.md.
  *
  * Which runs really have a job row on the study queue, waiting, delayed or
- * reserved. A unique lock alone does not prove that: a job failed while it was
- * being reserved keeps its lock but has no row, and its chain is gone.
+ * reserved: a run without one has no chain.
  *
  * shortcut: reads the database queue's table; upgrade if the study queue moves to Redis.
  */

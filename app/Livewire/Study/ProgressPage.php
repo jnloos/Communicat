@@ -163,7 +163,7 @@ class ProgressPage extends Component
             }
 
             try {
-                $start = app(StartFeed::class)->start($wave, null, $this->collectWarning(...));
+                $start = app(StartFeed::class)->start($wave);
             } catch (ControlRefused $e) {
                 $this->refused($e);
 
@@ -218,7 +218,7 @@ class ProgressPage extends Component
                 return;
             }
 
-            $report = app(ContinueRuns::class)->continue($projects, $this->collectWarning(...));
+            $report = app(ContinueRuns::class)->continue($projects);
 
             if ($report->outcomes[$id] !== ContinueReport::CONTINUED) {
                 $this->notify("not_continued.{$report->outcomes[$id]}", 'warning', ['id' => $id]);
@@ -242,7 +242,7 @@ class ProgressPage extends Component
                 return;
             }
 
-            $report = app(ContinueRuns::class)->continue($projects, $this->collectWarning(...));
+            $report = app(ContinueRuns::class)->continue($projects);
             $continued = $report->count(ContinueReport::CONTINUED);
 
             $this->notify($continued === 0 ? 'nothing_given_up' : 'continued_all', $continued === 0 ? 'warning' : 'success', [
@@ -266,7 +266,7 @@ class ProgressPage extends Component
             }
 
             try {
-                $replacement = app(ReplaceRun::class)->replace($project, warn: $this->collectWarning(...));
+                $replacement = app(ReplaceRun::class)->replace($project);
             } catch (ControlRefused $e) {
                 $this->refused($e);
 
@@ -332,14 +332,6 @@ class ProgressPage extends Component
         }
     }
 
-    /** @var list<string> what RunQueue said during this action (a stale unique lock was released) */
-    private array $warnings = [];
-
-    private function collectWarning(string $message): void
-    {
-        $this->warnings[] = $message;
-    }
-
     private function notify(string $key, string $variant, array $params = []): void
     {
         $this->notice = __("study.control.notice.{$key}", $params);
@@ -349,12 +341,6 @@ class ProgressPage extends Component
         if (in_array($key, ['started', 'continued', 'continued_queued', 'continued_all', 'replaced'], true) && app(PauseFlag::class)->active()) {
             $this->notice .= ' '.__('study.control.notice.paused');
             $this->noticeVariant = 'warning';
-        }
-
-        if ($this->warnings !== []) {
-            $this->notice .= ' '.implode(' ', $this->warnings);
-            $this->noticeVariant = 'warning';
-            $this->warnings = [];
         }
     }
 

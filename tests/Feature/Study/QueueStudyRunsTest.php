@@ -10,8 +10,6 @@ use App\Models\User;
 use App\Services\Study\Control\GiveUp;
 use App\Services\Study\Control\PauseFlag;
 use App\Services\Study\Control\PauseSource;
-use Illuminate\Bus\UniqueLock;
-use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -57,7 +55,7 @@ class QueueStudyRunsTest extends TestCase
         Queue::assertPushed(RunStudyProject::class, fn (RunStudyProject $job) => $job->projectId === $open->id);
     }
 
-    /** ShouldBeUniqueUntilProcessing: a second study:queue must not start a second chain. */
+    /** A second study:queue must not start a second chain: the job row counts. */
     public function test_queuing_twice_gives_one_job_per_run(): void
     {
         $project = Project::factory()->create(['turn_budget' => 30]);
@@ -73,39 +71,12 @@ class QueueStudyRunsTest extends TestCase
         Queue::assertPushed(RunStudyProject::class, 1);
     }
 
-    /** A job failed while being reserved keeps its unique lock but has no row: its chain is gone. */
-    public function test_a_unique_lock_without_a_job_row_is_stale_and_released(): void
-    {
-        $project = Project::factory()->create(['turn_budget' => 30]);
-        (new UniqueLock(app(Repository::class)))->acquire(new RunStudyProject($project->id));
-
-        $this->artisan('study:queue', ['projects' => [$project->id]])
-            ->expectsOutputToContain("Run {$project->id}: released a stale unique lock")
-            ->expectsTable(...$this->counts(queued: 1, alreadyQueued: 0))
-            ->assertSuccessful();
-
-        Queue::assertPushed(RunStudyProject::class, 1);
-    }
-
-    /** A parked run waits an hour as a delayed job row; its unique lock may be gone, the row still counts. */
+    /** A parked run waits an hour as a delayed job row; the row counts. */
     public function test_a_parked_run_with_a_delayed_job_row_is_not_queued_again(): void
     {
         $project = Project::factory()->create(['turn_budget' => 30]);
         $this->jobRow($project->id);
         DB::table('jobs')->update(['available_at' => now()->addHour()->timestamp]);
-
-        $this->artisan('study:queue', ['projects' => [$project->id]])
-            ->expectsTable(...$this->counts(queued: 0, alreadyQueued: 1))
-            ->assertSuccessful();
-
-        Queue::assertNothingPushed();
-    }
-
-    public function test_a_unique_lock_with_a_job_row_is_really_queued(): void
-    {
-        $project = Project::factory()->create(['turn_budget' => 30]);
-        (new UniqueLock(app(Repository::class)))->acquire(new RunStudyProject($project->id));
-        $this->jobRow($project->id);
 
         $this->artisan('study:queue', ['projects' => [$project->id]])
             ->expectsTable(...$this->counts(queued: 0, alreadyQueued: 1))
