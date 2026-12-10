@@ -84,11 +84,23 @@ final class RunPlan
         return Pot::duoOf($this->block)->profile($this->duoStatus);
     }
 
-    /** The researcher's label; it reaches no prompt (partials/project shows the description only). */
+    /** The handout's cell, `S+|G+|E+ · S−|G+|E−` (focus · duo): one sidebar group per cell and study. */
+    public function cell(): string
+    {
+        return $this->focusProfile().' · '.$this->duoProfile();
+    }
+
+    /** `ScorePipeline` → `Score`, as the handout names the pipelines. */
+    public function pipelineName(): string
+    {
+        return preg_replace('/Pipeline$/', '', $this->pipeline);
+    }
+
+    /** The researcher's label, `S+|G+|E+ · S−|G+|E− · Score · S03 B07`; it reaches no prompt (partials/project shows the description only). */
     public function title(): string
     {
         // The suffix is the only place a replacement shows in the project row; the key itself is not stored.
-        return sprintf('S%02d B%02d %s/%s %s', $this->scenario, $this->block, $this->focusProfile(), $this->duoProfile(), $this->pipeline).($this->attempt > 1 ? " a{$this->attempt}" : '');
+        return sprintf('%s · %s · S%02d B%02d', $this->cell(), $this->pipelineName(), $this->scenario, $this->block).($this->attempt > 1 ? " a{$this->attempt}" : '');
     }
 
     /** @return array<string, string> config('study.tags') key => value, without the wave */
@@ -101,6 +113,7 @@ final class RunPlan
             'focus' => $this->focusProfile(),
             'duo' => $this->duoProfile(),
             'focus_seat' => (string) $this->seatOf('focus'),
+            'pipeline' => $this->pipelineName(),
         ];
     }
 

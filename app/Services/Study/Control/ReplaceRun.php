@@ -68,7 +68,7 @@ final class ReplaceRun
 
         $owner = User::find($project->user_id) ?? $wave->user;
         $ids = DB::transaction(fn () => $this->catalog->ensure($manifest, [$replacement], $wave->number));
-        DB::transaction(fn () => $this->writer->writeInstance([$replacement], $ids, $owner, $wave->number, $wave->group?->id));
+        DB::transaction(fn () => $this->writer->writeInstance([$replacement], $ids, $owner, $wave->number));
 
         $new = Project::where('uuid', $replacement->uuid)->firstOrFail();
         StudyEvent::create([

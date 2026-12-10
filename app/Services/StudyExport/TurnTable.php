@@ -15,7 +15,7 @@ use Illuminate\Support\Collection;
  */
 final class TurnTable
 {
-    private const COLUMNS = ['run_uuid', 'turn_index', 'status', 'spoken', 'expert_uuid', 'seat', 'addressee_expert_uuid', 'words', 'chars', 'thought_words', 'thought_chars', 'tokens_in', 'tokens_out', 'tokens_reasoning', 'selector', 'fallback', 'tie_broken', 'speaker_bid', 'speaker_bid_fallback', 'speaker_probability', 'speaker_jev_score', 'judge_label', 'selector_reasoning', 'selection_json', 'error'];
+    private const COLUMNS = ['run_uuid', 'run_title', 'turn_index', 'status', 'spoken', 'expert_uuid', 'seat', 'addressee_expert_uuid', 'words', 'chars', 'thought_words', 'thought_chars', 'tokens_in', 'tokens_out', 'tokens_reasoning', 'selector', 'fallback', 'tie_broken', 'speaker_bid', 'speaker_bid_fallback', 'speaker_probability', 'speaker_jev_score', 'judge_label', 'selector_reasoning', 'selection_json', 'error'];
 
     public function __construct(private readonly TurnTokenSums $tokenSums) {}
 
@@ -62,6 +62,7 @@ final class TurnTable
 
         return [
             'run_uuid' => $run->uuid,
+            'run_title' => $run->title,
             'turn_index' => $job->turn_index,
             'status' => $job->status->value,
             'spoken' => $job->words === null ? 0 : 1,

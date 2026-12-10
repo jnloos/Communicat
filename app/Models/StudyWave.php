@@ -18,7 +18,7 @@ class StudyWave extends Model
 {
     protected $fillable = [
         'study', 'number', 'first_scenario', 'last_scenario',
-        'manifest', 'manifest_sha256', 'user_id', 'project_group_id', 'applied_at',
+        'manifest', 'manifest_sha256', 'user_id', 'applied_at',
     ];
 
     protected $casts = ['applied_at' => 'datetime'];
@@ -78,10 +78,5 @@ class StudyWave extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
-    }
-
-    public function group(): BelongsTo
-    {
-        return $this->belongsTo(ProjectGroup::class, 'project_group_id');
     }
 }

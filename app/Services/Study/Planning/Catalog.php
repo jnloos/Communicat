@@ -130,6 +130,7 @@ final class Catalog
             'focus' => $profiles,
             'duo' => $profiles,
             'focus_seat' => ['1', '2', '3'],
+            'pipeline' => $this->distinct($plans, fn (RunPlan $run) => $run->pipelineName()),
         ];
     }
 

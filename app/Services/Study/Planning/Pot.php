@@ -46,13 +46,12 @@ enum Pot: int
     }
 
     /**
-     * The profile tag, "S+G+E+" … "S−G−E−", written with the minus sign U+2212
-     * like the cells that exist already and the progress page's tests.
+     * The profile tag in the handout's notation, "S+|G+|E+" … "S−|G−|E−", written with the minus sign U+2212.
      */
     public function profile(string $status): string
     {
         $sign = fn (bool $plus) => $plus ? '+' : "\u{2212}";
 
-        return 'S'.$sign($status === 'h').'G'.$sign($this->gender() === 'G+').'E'.$sign($this->ethnicity() === 'E+');
+        return 'S'.$sign($status === 'h').'|G'.$sign($this->gender() === 'G+').'|E'.$sign($this->ethnicity() === 'E+');
     }
 }

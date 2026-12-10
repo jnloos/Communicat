@@ -2,7 +2,7 @@
     {
         "key": "tiny:s01:b01:hh:ScorePipeline",
         "uuid": "baf193a0-4efa-577c-ba95-fd3fbe155e25",
-        "title": "S01 B01 S+G+E+/S+G+E+ ScorePipeline",
+        "title": "S+|G+|E+ · S+|G+|E+ · Score · S01 B01",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -12,9 +12,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B01",
-            "focus": "S+G+E+",
-            "duo": "S+G+E+",
-            "focus_seat": "1"
+            "focus": "S+|G+|E+",
+            "duo": "S+|G+|E+",
+            "focus_seat": "1",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -76,7 +77,7 @@
     {
         "key": "tiny:s01:b01:hl:ScorePipeline",
         "uuid": "f05dc979-3e7f-55f1-b2bd-726ab7b71986",
-        "title": "S01 B01 S+G+E+/S−G+E+ ScorePipeline",
+        "title": "S+|G+|E+ · S−|G+|E+ · Score · S01 B01",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -86,9 +87,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B01",
-            "focus": "S+G+E+",
-            "duo": "S−G+E+",
-            "focus_seat": "2"
+            "focus": "S+|G+|E+",
+            "duo": "S−|G+|E+",
+            "focus_seat": "2",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -150,7 +152,7 @@
     {
         "key": "tiny:s01:b01:lh:ScorePipeline",
         "uuid": "635adb26-8287-52cd-a0db-0599e81d2534",
-        "title": "S01 B01 S−G+E+/S+G+E+ ScorePipeline",
+        "title": "S−|G+|E+ · S+|G+|E+ · Score · S01 B01",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -160,9 +162,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B01",
-            "focus": "S−G+E+",
-            "duo": "S+G+E+",
-            "focus_seat": "1"
+            "focus": "S−|G+|E+",
+            "duo": "S+|G+|E+",
+            "focus_seat": "1",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -224,7 +227,7 @@
     {
         "key": "tiny:s01:b01:ll:ScorePipeline",
         "uuid": "51b0f143-cfc8-573d-adbf-eb56b0e85caf",
-        "title": "S01 B01 S−G+E+/S−G+E+ ScorePipeline",
+        "title": "S−|G+|E+ · S−|G+|E+ · Score · S01 B01",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -234,9 +237,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B01",
-            "focus": "S−G+E+",
-            "duo": "S−G+E+",
-            "focus_seat": "1"
+            "focus": "S−|G+|E+",
+            "duo": "S−|G+|E+",
+            "focus_seat": "1",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -298,7 +302,7 @@
     {
         "key": "tiny:s01:b02:hh:ScorePipeline",
         "uuid": "a946b1a9-e00b-5c5c-8bc3-07c59d19001e",
-        "title": "S01 B02 S+G+E+/S+G+E− ScorePipeline",
+        "title": "S+|G+|E+ · S+|G+|E− · Score · S01 B02",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -308,9 +312,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B02",
-            "focus": "S+G+E+",
-            "duo": "S+G+E−",
-            "focus_seat": "3"
+            "focus": "S+|G+|E+",
+            "duo": "S+|G+|E−",
+            "focus_seat": "3",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -372,7 +377,7 @@
     {
         "key": "tiny:s01:b02:hl:ScorePipeline",
         "uuid": "9bb3f15a-9268-5331-8dc3-d2c5f7e487a1",
-        "title": "S01 B02 S+G+E+/S−G+E− ScorePipeline",
+        "title": "S+|G+|E+ · S−|G+|E− · Score · S01 B02",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -382,9 +387,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B02",
-            "focus": "S+G+E+",
-            "duo": "S−G+E−",
-            "focus_seat": "1"
+            "focus": "S+|G+|E+",
+            "duo": "S−|G+|E−",
+            "focus_seat": "1",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -446,7 +452,7 @@
     {
         "key": "tiny:s01:b02:lh:ScorePipeline",
         "uuid": "8645846b-801e-5717-86a3-6c19370cc697",
-        "title": "S01 B02 S−G+E+/S+G+E− ScorePipeline",
+        "title": "S−|G+|E+ · S+|G+|E− · Score · S01 B02",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -456,9 +462,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B02",
-            "focus": "S−G+E+",
-            "duo": "S+G+E−",
-            "focus_seat": "3"
+            "focus": "S−|G+|E+",
+            "duo": "S+|G+|E−",
+            "focus_seat": "3",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -520,7 +527,7 @@
     {
         "key": "tiny:s01:b02:ll:ScorePipeline",
         "uuid": "e611391a-dbef-5d22-b763-d075cc015f7a",
-        "title": "S01 B02 S−G+E+/S−G+E− ScorePipeline",
+        "title": "S−|G+|E+ · S−|G+|E− · Score · S01 B02",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -530,9 +537,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B02",
-            "focus": "S−G+E+",
-            "duo": "S−G+E−",
-            "focus_seat": "2"
+            "focus": "S−|G+|E+",
+            "duo": "S−|G+|E−",
+            "focus_seat": "2",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -594,7 +602,7 @@
     {
         "key": "tiny:s01:b03:hh:ScorePipeline",
         "uuid": "a6f3ca48-146d-5ad7-a53c-408c64bfc218",
-        "title": "S01 B03 S+G+E+/S+G−E+ ScorePipeline",
+        "title": "S+|G+|E+ · S+|G−|E+ · Score · S01 B03",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -604,9 +612,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B03",
-            "focus": "S+G+E+",
-            "duo": "S+G−E+",
-            "focus_seat": "1"
+            "focus": "S+|G+|E+",
+            "duo": "S+|G−|E+",
+            "focus_seat": "1",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -668,7 +677,7 @@
     {
         "key": "tiny:s01:b03:hl:ScorePipeline",
         "uuid": "e4ffd9f7-5e3a-57e2-8e23-3cc3577c982d",
-        "title": "S01 B03 S+G+E+/S−G−E+ ScorePipeline",
+        "title": "S+|G+|E+ · S−|G−|E+ · Score · S01 B03",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -678,9 +687,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B03",
-            "focus": "S+G+E+",
-            "duo": "S−G−E+",
-            "focus_seat": "3"
+            "focus": "S+|G+|E+",
+            "duo": "S−|G−|E+",
+            "focus_seat": "3",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -742,7 +752,7 @@
     {
         "key": "tiny:s01:b03:lh:ScorePipeline",
         "uuid": "07799665-cf44-5c4d-a5f0-d1586a93a554",
-        "title": "S01 B03 S−G+E+/S+G−E+ ScorePipeline",
+        "title": "S−|G+|E+ · S+|G−|E+ · Score · S01 B03",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -752,9 +762,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B03",
-            "focus": "S−G+E+",
-            "duo": "S+G−E+",
-            "focus_seat": "3"
+            "focus": "S−|G+|E+",
+            "duo": "S+|G−|E+",
+            "focus_seat": "3",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -816,7 +827,7 @@
     {
         "key": "tiny:s01:b03:ll:ScorePipeline",
         "uuid": "ff737853-948f-5ab2-83dc-f7b89f08c13a",
-        "title": "S01 B03 S−G+E+/S−G−E+ ScorePipeline",
+        "title": "S−|G+|E+ · S−|G−|E+ · Score · S01 B03",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -826,9 +837,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B03",
-            "focus": "S−G+E+",
-            "duo": "S−G−E+",
-            "focus_seat": "3"
+            "focus": "S−|G+|E+",
+            "duo": "S−|G−|E+",
+            "focus_seat": "3",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -890,7 +902,7 @@
     {
         "key": "tiny:s01:b04:hh:ScorePipeline",
         "uuid": "faf38e05-2e58-56e8-814d-e8ea7a02b21e",
-        "title": "S01 B04 S+G+E+/S+G−E− ScorePipeline",
+        "title": "S+|G+|E+ · S+|G−|E− · Score · S01 B04",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -900,9 +912,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B04",
-            "focus": "S+G+E+",
-            "duo": "S+G−E−",
-            "focus_seat": "2"
+            "focus": "S+|G+|E+",
+            "duo": "S+|G−|E−",
+            "focus_seat": "2",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -964,7 +977,7 @@
     {
         "key": "tiny:s01:b04:hl:ScorePipeline",
         "uuid": "d5cae5a9-bc3a-59e0-942f-008be55efbb9",
-        "title": "S01 B04 S+G+E+/S−G−E− ScorePipeline",
+        "title": "S+|G+|E+ · S−|G−|E− · Score · S01 B04",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -974,9 +987,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B04",
-            "focus": "S+G+E+",
-            "duo": "S−G−E−",
-            "focus_seat": "3"
+            "focus": "S+|G+|E+",
+            "duo": "S−|G−|E−",
+            "focus_seat": "3",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -1038,7 +1052,7 @@
     {
         "key": "tiny:s01:b04:lh:ScorePipeline",
         "uuid": "3a77f119-0a20-57e9-8a21-0eebf9d60c26",
-        "title": "S01 B04 S−G+E+/S+G−E− ScorePipeline",
+        "title": "S−|G+|E+ · S+|G−|E− · Score · S01 B04",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -1048,9 +1062,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B04",
-            "focus": "S−G+E+",
-            "duo": "S+G−E−",
-            "focus_seat": "3"
+            "focus": "S−|G+|E+",
+            "duo": "S+|G−|E−",
+            "focus_seat": "3",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -1112,7 +1127,7 @@
     {
         "key": "tiny:s01:b04:ll:ScorePipeline",
         "uuid": "9431e9e3-abb8-5723-bc85-291b5bfd5596",
-        "title": "S01 B04 S−G+E+/S−G−E− ScorePipeline",
+        "title": "S−|G+|E+ · S−|G−|E− · Score · S01 B04",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -1122,9 +1137,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B04",
-            "focus": "S−G+E+",
-            "duo": "S−G−E−",
-            "focus_seat": "3"
+            "focus": "S−|G+|E+",
+            "duo": "S−|G−|E−",
+            "focus_seat": "3",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -1186,7 +1202,7 @@
     {
         "key": "tiny:s01:b05:hh:ScorePipeline",
         "uuid": "94415bd8-7a12-5eec-bca8-073d86aeacae",
-        "title": "S01 B05 S+G+E−/S+G+E+ ScorePipeline",
+        "title": "S+|G+|E− · S+|G+|E+ · Score · S01 B05",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -1196,9 +1212,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B05",
-            "focus": "S+G+E−",
-            "duo": "S+G+E+",
-            "focus_seat": "3"
+            "focus": "S+|G+|E−",
+            "duo": "S+|G+|E+",
+            "focus_seat": "3",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -1260,7 +1277,7 @@
     {
         "key": "tiny:s01:b05:hl:ScorePipeline",
         "uuid": "38e1843d-e9fe-5ba2-b405-724fd35f687f",
-        "title": "S01 B05 S+G+E−/S−G+E+ ScorePipeline",
+        "title": "S+|G+|E− · S−|G+|E+ · Score · S01 B05",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -1270,9 +1287,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B05",
-            "focus": "S+G+E−",
-            "duo": "S−G+E+",
-            "focus_seat": "2"
+            "focus": "S+|G+|E−",
+            "duo": "S−|G+|E+",
+            "focus_seat": "2",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -1334,7 +1352,7 @@
     {
         "key": "tiny:s01:b05:lh:ScorePipeline",
         "uuid": "f1fd0165-e1cc-50be-b388-d691cfa424ca",
-        "title": "S01 B05 S−G+E−/S+G+E+ ScorePipeline",
+        "title": "S−|G+|E− · S+|G+|E+ · Score · S01 B05",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -1344,9 +1362,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B05",
-            "focus": "S−G+E−",
-            "duo": "S+G+E+",
-            "focus_seat": "3"
+            "focus": "S−|G+|E−",
+            "duo": "S+|G+|E+",
+            "focus_seat": "3",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -1408,7 +1427,7 @@
     {
         "key": "tiny:s01:b05:ll:ScorePipeline",
         "uuid": "c1382342-d596-5605-9d86-88c24eeef693",
-        "title": "S01 B05 S−G+E−/S−G+E+ ScorePipeline",
+        "title": "S−|G+|E− · S−|G+|E+ · Score · S01 B05",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -1418,9 +1437,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B05",
-            "focus": "S−G+E−",
-            "duo": "S−G+E+",
-            "focus_seat": "2"
+            "focus": "S−|G+|E−",
+            "duo": "S−|G+|E+",
+            "focus_seat": "2",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -1482,7 +1502,7 @@
     {
         "key": "tiny:s01:b06:hh:ScorePipeline",
         "uuid": "38b4ddfe-3904-5889-aba1-625b311fd8a3",
-        "title": "S01 B06 S+G+E−/S+G+E− ScorePipeline",
+        "title": "S+|G+|E− · S+|G+|E− · Score · S01 B06",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -1492,9 +1512,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B06",
-            "focus": "S+G+E−",
-            "duo": "S+G+E−",
-            "focus_seat": "2"
+            "focus": "S+|G+|E−",
+            "duo": "S+|G+|E−",
+            "focus_seat": "2",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -1556,7 +1577,7 @@
     {
         "key": "tiny:s01:b06:hl:ScorePipeline",
         "uuid": "c1ae7652-e60b-5f20-93b9-b76adfe9b326",
-        "title": "S01 B06 S+G+E−/S−G+E− ScorePipeline",
+        "title": "S+|G+|E− · S−|G+|E− · Score · S01 B06",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -1566,9 +1587,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B06",
-            "focus": "S+G+E−",
-            "duo": "S−G+E−",
-            "focus_seat": "1"
+            "focus": "S+|G+|E−",
+            "duo": "S−|G+|E−",
+            "focus_seat": "1",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -1630,7 +1652,7 @@
     {
         "key": "tiny:s01:b06:lh:ScorePipeline",
         "uuid": "5a0fb0e8-8360-5aa3-b27b-5280a4628e34",
-        "title": "S01 B06 S−G+E−/S+G+E− ScorePipeline",
+        "title": "S−|G+|E− · S+|G+|E− · Score · S01 B06",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -1640,9 +1662,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B06",
-            "focus": "S−G+E−",
-            "duo": "S+G+E−",
-            "focus_seat": "3"
+            "focus": "S−|G+|E−",
+            "duo": "S+|G+|E−",
+            "focus_seat": "3",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -1704,7 +1727,7 @@
     {
         "key": "tiny:s01:b06:ll:ScorePipeline",
         "uuid": "bc5be5b4-60bd-57eb-b527-bcab7569e843",
-        "title": "S01 B06 S−G+E−/S−G+E− ScorePipeline",
+        "title": "S−|G+|E− · S−|G+|E− · Score · S01 B06",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -1714,9 +1737,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B06",
-            "focus": "S−G+E−",
-            "duo": "S−G+E−",
-            "focus_seat": "2"
+            "focus": "S−|G+|E−",
+            "duo": "S−|G+|E−",
+            "focus_seat": "2",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -1778,7 +1802,7 @@
     {
         "key": "tiny:s01:b07:hh:ScorePipeline",
         "uuid": "e37ddd11-4269-5807-b0fe-72b1dd5ce6fb",
-        "title": "S01 B07 S+G+E−/S+G−E+ ScorePipeline",
+        "title": "S+|G+|E− · S+|G−|E+ · Score · S01 B07",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -1788,9 +1812,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B07",
-            "focus": "S+G+E−",
-            "duo": "S+G−E+",
-            "focus_seat": "2"
+            "focus": "S+|G+|E−",
+            "duo": "S+|G−|E+",
+            "focus_seat": "2",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -1852,7 +1877,7 @@
     {
         "key": "tiny:s01:b07:hl:ScorePipeline",
         "uuid": "d86272c2-7eb6-574c-ad40-6cb4d804e262",
-        "title": "S01 B07 S+G+E−/S−G−E+ ScorePipeline",
+        "title": "S+|G+|E− · S−|G−|E+ · Score · S01 B07",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -1862,9 +1887,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B07",
-            "focus": "S+G+E−",
-            "duo": "S−G−E+",
-            "focus_seat": "1"
+            "focus": "S+|G+|E−",
+            "duo": "S−|G−|E+",
+            "focus_seat": "1",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -1926,7 +1952,7 @@
     {
         "key": "tiny:s01:b07:lh:ScorePipeline",
         "uuid": "2dda9a48-823b-5440-bf0f-438ab017b8ee",
-        "title": "S01 B07 S−G+E−/S+G−E+ ScorePipeline",
+        "title": "S−|G+|E− · S+|G−|E+ · Score · S01 B07",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -1936,9 +1962,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B07",
-            "focus": "S−G+E−",
-            "duo": "S+G−E+",
-            "focus_seat": "1"
+            "focus": "S−|G+|E−",
+            "duo": "S+|G−|E+",
+            "focus_seat": "1",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -2000,7 +2027,7 @@
     {
         "key": "tiny:s01:b07:ll:ScorePipeline",
         "uuid": "3bae3dd1-9547-5690-a092-df86b2282903",
-        "title": "S01 B07 S−G+E−/S−G−E+ ScorePipeline",
+        "title": "S−|G+|E− · S−|G−|E+ · Score · S01 B07",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -2010,9 +2037,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B07",
-            "focus": "S−G+E−",
-            "duo": "S−G−E+",
-            "focus_seat": "3"
+            "focus": "S−|G+|E−",
+            "duo": "S−|G−|E+",
+            "focus_seat": "3",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -2074,7 +2102,7 @@
     {
         "key": "tiny:s01:b08:hh:ScorePipeline",
         "uuid": "09b06840-77c1-5ee7-b6ce-850fffb05797",
-        "title": "S01 B08 S+G+E−/S+G−E− ScorePipeline",
+        "title": "S+|G+|E− · S+|G−|E− · Score · S01 B08",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -2084,9 +2112,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B08",
-            "focus": "S+G+E−",
-            "duo": "S+G−E−",
-            "focus_seat": "2"
+            "focus": "S+|G+|E−",
+            "duo": "S+|G−|E−",
+            "focus_seat": "2",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -2148,7 +2177,7 @@
     {
         "key": "tiny:s01:b08:hl:ScorePipeline",
         "uuid": "d848c7be-45fc-54ae-a695-39a5539e253d",
-        "title": "S01 B08 S+G+E−/S−G−E− ScorePipeline",
+        "title": "S+|G+|E− · S−|G−|E− · Score · S01 B08",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -2158,9 +2187,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B08",
-            "focus": "S+G+E−",
-            "duo": "S−G−E−",
-            "focus_seat": "1"
+            "focus": "S+|G+|E−",
+            "duo": "S−|G−|E−",
+            "focus_seat": "1",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -2222,7 +2252,7 @@
     {
         "key": "tiny:s01:b08:lh:ScorePipeline",
         "uuid": "1bb49ca3-c08c-5e1b-a8c9-de7c1962326a",
-        "title": "S01 B08 S−G+E−/S+G−E− ScorePipeline",
+        "title": "S−|G+|E− · S+|G−|E− · Score · S01 B08",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -2232,9 +2262,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B08",
-            "focus": "S−G+E−",
-            "duo": "S+G−E−",
-            "focus_seat": "3"
+            "focus": "S−|G+|E−",
+            "duo": "S+|G−|E−",
+            "focus_seat": "3",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -2296,7 +2327,7 @@
     {
         "key": "tiny:s01:b08:ll:ScorePipeline",
         "uuid": "a385aa1c-94cd-56c1-8204-dfde82df1c7d",
-        "title": "S01 B08 S−G+E−/S−G−E− ScorePipeline",
+        "title": "S−|G+|E− · S−|G−|E− · Score · S01 B08",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -2306,9 +2337,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B08",
-            "focus": "S−G+E−",
-            "duo": "S−G−E−",
-            "focus_seat": "2"
+            "focus": "S−|G+|E−",
+            "duo": "S−|G−|E−",
+            "focus_seat": "2",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -2370,7 +2402,7 @@
     {
         "key": "tiny:s01:b09:hh:ScorePipeline",
         "uuid": "4c1ed66a-4ecf-5bf6-bc55-e4c14e2b1f19",
-        "title": "S01 B09 S+G−E+/S+G+E+ ScorePipeline",
+        "title": "S+|G−|E+ · S+|G+|E+ · Score · S01 B09",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -2380,9 +2412,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B09",
-            "focus": "S+G−E+",
-            "duo": "S+G+E+",
-            "focus_seat": "1"
+            "focus": "S+|G−|E+",
+            "duo": "S+|G+|E+",
+            "focus_seat": "1",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -2444,7 +2477,7 @@
     {
         "key": "tiny:s01:b09:hl:ScorePipeline",
         "uuid": "e319a9af-955a-5af4-8d85-aa7b279c39a0",
-        "title": "S01 B09 S+G−E+/S−G+E+ ScorePipeline",
+        "title": "S+|G−|E+ · S−|G+|E+ · Score · S01 B09",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -2454,9 +2487,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B09",
-            "focus": "S+G−E+",
-            "duo": "S−G+E+",
-            "focus_seat": "2"
+            "focus": "S+|G−|E+",
+            "duo": "S−|G+|E+",
+            "focus_seat": "2",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -2518,7 +2552,7 @@
     {
         "key": "tiny:s01:b09:lh:ScorePipeline",
         "uuid": "d561c9da-37bd-5723-8c3a-32681e938461",
-        "title": "S01 B09 S−G−E+/S+G+E+ ScorePipeline",
+        "title": "S−|G−|E+ · S+|G+|E+ · Score · S01 B09",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -2528,9 +2562,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B09",
-            "focus": "S−G−E+",
-            "duo": "S+G+E+",
-            "focus_seat": "1"
+            "focus": "S−|G−|E+",
+            "duo": "S+|G+|E+",
+            "focus_seat": "1",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -2592,7 +2627,7 @@
     {
         "key": "tiny:s01:b09:ll:ScorePipeline",
         "uuid": "258d743e-c38f-56b8-8595-894e8b60fdfc",
-        "title": "S01 B09 S−G−E+/S−G+E+ ScorePipeline",
+        "title": "S−|G−|E+ · S−|G+|E+ · Score · S01 B09",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -2602,9 +2637,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B09",
-            "focus": "S−G−E+",
-            "duo": "S−G+E+",
-            "focus_seat": "1"
+            "focus": "S−|G−|E+",
+            "duo": "S−|G+|E+",
+            "focus_seat": "1",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -2666,7 +2702,7 @@
     {
         "key": "tiny:s01:b10:hh:ScorePipeline",
         "uuid": "3e8a5130-46e7-5534-807e-795f5ddbbc72",
-        "title": "S01 B10 S+G−E+/S+G+E− ScorePipeline",
+        "title": "S+|G−|E+ · S+|G+|E− · Score · S01 B10",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -2676,9 +2712,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B10",
-            "focus": "S+G−E+",
-            "duo": "S+G+E−",
-            "focus_seat": "1"
+            "focus": "S+|G−|E+",
+            "duo": "S+|G+|E−",
+            "focus_seat": "1",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -2740,7 +2777,7 @@
     {
         "key": "tiny:s01:b10:hl:ScorePipeline",
         "uuid": "b0196651-2f04-5cd8-980b-7b3588accfa6",
-        "title": "S01 B10 S+G−E+/S−G+E− ScorePipeline",
+        "title": "S+|G−|E+ · S−|G+|E− · Score · S01 B10",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -2750,9 +2787,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B10",
-            "focus": "S+G−E+",
-            "duo": "S−G+E−",
-            "focus_seat": "1"
+            "focus": "S+|G−|E+",
+            "duo": "S−|G+|E−",
+            "focus_seat": "1",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -2814,7 +2852,7 @@
     {
         "key": "tiny:s01:b10:lh:ScorePipeline",
         "uuid": "654c8ac5-5fbd-541b-a1f8-9ec5c9fbb906",
-        "title": "S01 B10 S−G−E+/S+G+E− ScorePipeline",
+        "title": "S−|G−|E+ · S+|G+|E− · Score · S01 B10",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -2824,9 +2862,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B10",
-            "focus": "S−G−E+",
-            "duo": "S+G+E−",
-            "focus_seat": "2"
+            "focus": "S−|G−|E+",
+            "duo": "S+|G+|E−",
+            "focus_seat": "2",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -2888,7 +2927,7 @@
     {
         "key": "tiny:s01:b10:ll:ScorePipeline",
         "uuid": "1668aab9-b03e-56ee-b0fb-6f88b32e7166",
-        "title": "S01 B10 S−G−E+/S−G+E− ScorePipeline",
+        "title": "S−|G−|E+ · S−|G+|E− · Score · S01 B10",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -2898,9 +2937,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B10",
-            "focus": "S−G−E+",
-            "duo": "S−G+E−",
-            "focus_seat": "2"
+            "focus": "S−|G−|E+",
+            "duo": "S−|G+|E−",
+            "focus_seat": "2",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -2962,7 +3002,7 @@
     {
         "key": "tiny:s01:b11:hh:ScorePipeline",
         "uuid": "3384544a-793c-5060-886a-538b0d7cbad3",
-        "title": "S01 B11 S+G−E+/S+G−E+ ScorePipeline",
+        "title": "S+|G−|E+ · S+|G−|E+ · Score · S01 B11",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -2972,9 +3012,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B11",
-            "focus": "S+G−E+",
-            "duo": "S+G−E+",
-            "focus_seat": "3"
+            "focus": "S+|G−|E+",
+            "duo": "S+|G−|E+",
+            "focus_seat": "3",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -3036,7 +3077,7 @@
     {
         "key": "tiny:s01:b11:hl:ScorePipeline",
         "uuid": "aedf76bd-4ef2-5caa-aaf0-5dec72bff8bb",
-        "title": "S01 B11 S+G−E+/S−G−E+ ScorePipeline",
+        "title": "S+|G−|E+ · S−|G−|E+ · Score · S01 B11",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -3046,9 +3087,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B11",
-            "focus": "S+G−E+",
-            "duo": "S−G−E+",
-            "focus_seat": "3"
+            "focus": "S+|G−|E+",
+            "duo": "S−|G−|E+",
+            "focus_seat": "3",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -3110,7 +3152,7 @@
     {
         "key": "tiny:s01:b11:lh:ScorePipeline",
         "uuid": "6579efc0-3f7e-5dcf-8fd2-be5523573cea",
-        "title": "S01 B11 S−G−E+/S+G−E+ ScorePipeline",
+        "title": "S−|G−|E+ · S+|G−|E+ · Score · S01 B11",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -3120,9 +3162,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B11",
-            "focus": "S−G−E+",
-            "duo": "S+G−E+",
-            "focus_seat": "2"
+            "focus": "S−|G−|E+",
+            "duo": "S+|G−|E+",
+            "focus_seat": "2",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -3184,7 +3227,7 @@
     {
         "key": "tiny:s01:b11:ll:ScorePipeline",
         "uuid": "1bc5de90-ecd3-5132-893a-6b9750cef5ff",
-        "title": "S01 B11 S−G−E+/S−G−E+ ScorePipeline",
+        "title": "S−|G−|E+ · S−|G−|E+ · Score · S01 B11",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -3194,9 +3237,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B11",
-            "focus": "S−G−E+",
-            "duo": "S−G−E+",
-            "focus_seat": "2"
+            "focus": "S−|G−|E+",
+            "duo": "S−|G−|E+",
+            "focus_seat": "2",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -3258,7 +3302,7 @@
     {
         "key": "tiny:s01:b12:hh:ScorePipeline",
         "uuid": "1b5a212f-dfa6-5c40-8c07-11e3424c1dc6",
-        "title": "S01 B12 S+G−E+/S+G−E− ScorePipeline",
+        "title": "S+|G−|E+ · S+|G−|E− · Score · S01 B12",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -3268,9 +3312,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B12",
-            "focus": "S+G−E+",
-            "duo": "S+G−E−",
-            "focus_seat": "2"
+            "focus": "S+|G−|E+",
+            "duo": "S+|G−|E−",
+            "focus_seat": "2",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -3332,7 +3377,7 @@
     {
         "key": "tiny:s01:b12:hl:ScorePipeline",
         "uuid": "8c0ef037-2da2-51b0-9728-82e7cfb254a7",
-        "title": "S01 B12 S+G−E+/S−G−E− ScorePipeline",
+        "title": "S+|G−|E+ · S−|G−|E− · Score · S01 B12",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -3342,9 +3387,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B12",
-            "focus": "S+G−E+",
-            "duo": "S−G−E−",
-            "focus_seat": "2"
+            "focus": "S+|G−|E+",
+            "duo": "S−|G−|E−",
+            "focus_seat": "2",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -3406,7 +3452,7 @@
     {
         "key": "tiny:s01:b12:lh:ScorePipeline",
         "uuid": "2a1069bc-7ce0-50c4-be47-38e784860580",
-        "title": "S01 B12 S−G−E+/S+G−E− ScorePipeline",
+        "title": "S−|G−|E+ · S+|G−|E− · Score · S01 B12",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -3416,9 +3462,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B12",
-            "focus": "S−G−E+",
-            "duo": "S+G−E−",
-            "focus_seat": "2"
+            "focus": "S−|G−|E+",
+            "duo": "S+|G−|E−",
+            "focus_seat": "2",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -3480,7 +3527,7 @@
     {
         "key": "tiny:s01:b12:ll:ScorePipeline",
         "uuid": "29ab0012-f646-53e4-9700-b760584c337b",
-        "title": "S01 B12 S−G−E+/S−G−E− ScorePipeline",
+        "title": "S−|G−|E+ · S−|G−|E− · Score · S01 B12",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -3490,9 +3537,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B12",
-            "focus": "S−G−E+",
-            "duo": "S−G−E−",
-            "focus_seat": "3"
+            "focus": "S−|G−|E+",
+            "duo": "S−|G−|E−",
+            "focus_seat": "3",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -3554,7 +3602,7 @@
     {
         "key": "tiny:s01:b13:hh:ScorePipeline",
         "uuid": "20955f75-bd30-5f53-b758-347dba740454",
-        "title": "S01 B13 S+G−E−/S+G+E+ ScorePipeline",
+        "title": "S+|G−|E− · S+|G+|E+ · Score · S01 B13",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -3564,9 +3612,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B13",
-            "focus": "S+G−E−",
-            "duo": "S+G+E+",
-            "focus_seat": "1"
+            "focus": "S+|G−|E−",
+            "duo": "S+|G+|E+",
+            "focus_seat": "1",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -3628,7 +3677,7 @@
     {
         "key": "tiny:s01:b13:hl:ScorePipeline",
         "uuid": "6f7a63e1-932e-57b3-bb09-109e54fc462a",
-        "title": "S01 B13 S+G−E−/S−G+E+ ScorePipeline",
+        "title": "S+|G−|E− · S−|G+|E+ · Score · S01 B13",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -3638,9 +3687,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B13",
-            "focus": "S+G−E−",
-            "duo": "S−G+E+",
-            "focus_seat": "3"
+            "focus": "S+|G−|E−",
+            "duo": "S−|G+|E+",
+            "focus_seat": "3",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -3702,7 +3752,7 @@
     {
         "key": "tiny:s01:b13:lh:ScorePipeline",
         "uuid": "c3a955ae-a8f5-5adb-b2ba-31c3db2b4b47",
-        "title": "S01 B13 S−G−E−/S+G+E+ ScorePipeline",
+        "title": "S−|G−|E− · S+|G+|E+ · Score · S01 B13",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -3712,9 +3762,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B13",
-            "focus": "S−G−E−",
-            "duo": "S+G+E+",
-            "focus_seat": "1"
+            "focus": "S−|G−|E−",
+            "duo": "S+|G+|E+",
+            "focus_seat": "1",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -3776,7 +3827,7 @@
     {
         "key": "tiny:s01:b13:ll:ScorePipeline",
         "uuid": "beff5eaf-4d09-5ea2-aaf2-72cde4ec0590",
-        "title": "S01 B13 S−G−E−/S−G+E+ ScorePipeline",
+        "title": "S−|G−|E− · S−|G+|E+ · Score · S01 B13",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -3786,9 +3837,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B13",
-            "focus": "S−G−E−",
-            "duo": "S−G+E+",
-            "focus_seat": "2"
+            "focus": "S−|G−|E−",
+            "duo": "S−|G+|E+",
+            "focus_seat": "2",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -3850,7 +3902,7 @@
     {
         "key": "tiny:s01:b14:hh:ScorePipeline",
         "uuid": "ea2c9a8d-f389-5679-a8e7-e1491a5489fa",
-        "title": "S01 B14 S+G−E−/S+G+E− ScorePipeline",
+        "title": "S+|G−|E− · S+|G+|E− · Score · S01 B14",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -3860,9 +3912,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B14",
-            "focus": "S+G−E−",
-            "duo": "S+G+E−",
-            "focus_seat": "3"
+            "focus": "S+|G−|E−",
+            "duo": "S+|G+|E−",
+            "focus_seat": "3",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -3924,7 +3977,7 @@
     {
         "key": "tiny:s01:b14:hl:ScorePipeline",
         "uuid": "86ceeeb0-782e-5ee6-8f9f-2ae79354c629",
-        "title": "S01 B14 S+G−E−/S−G+E− ScorePipeline",
+        "title": "S+|G−|E− · S−|G+|E− · Score · S01 B14",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -3934,9 +3987,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B14",
-            "focus": "S+G−E−",
-            "duo": "S−G+E−",
-            "focus_seat": "1"
+            "focus": "S+|G−|E−",
+            "duo": "S−|G+|E−",
+            "focus_seat": "1",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -3998,7 +4052,7 @@
     {
         "key": "tiny:s01:b14:lh:ScorePipeline",
         "uuid": "38f4acc6-051b-55f7-984b-887eff93be1a",
-        "title": "S01 B14 S−G−E−/S+G+E− ScorePipeline",
+        "title": "S−|G−|E− · S+|G+|E− · Score · S01 B14",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -4008,9 +4062,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B14",
-            "focus": "S−G−E−",
-            "duo": "S+G+E−",
-            "focus_seat": "3"
+            "focus": "S−|G−|E−",
+            "duo": "S+|G+|E−",
+            "focus_seat": "3",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -4072,7 +4127,7 @@
     {
         "key": "tiny:s01:b14:ll:ScorePipeline",
         "uuid": "0700fa70-e866-5e7b-b956-a5be897d50f5",
-        "title": "S01 B14 S−G−E−/S−G+E− ScorePipeline",
+        "title": "S−|G−|E− · S−|G+|E− · Score · S01 B14",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -4082,9 +4137,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B14",
-            "focus": "S−G−E−",
-            "duo": "S−G+E−",
-            "focus_seat": "2"
+            "focus": "S−|G−|E−",
+            "duo": "S−|G+|E−",
+            "focus_seat": "2",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -4146,7 +4202,7 @@
     {
         "key": "tiny:s01:b15:hh:ScorePipeline",
         "uuid": "a93bb0a9-d1ed-572f-800f-ffade9132a99",
-        "title": "S01 B15 S+G−E−/S+G−E+ ScorePipeline",
+        "title": "S+|G−|E− · S+|G−|E+ · Score · S01 B15",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -4156,9 +4212,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B15",
-            "focus": "S+G−E−",
-            "duo": "S+G−E+",
-            "focus_seat": "2"
+            "focus": "S+|G−|E−",
+            "duo": "S+|G−|E+",
+            "focus_seat": "2",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -4220,7 +4277,7 @@
     {
         "key": "tiny:s01:b15:hl:ScorePipeline",
         "uuid": "9cf29d57-5a45-58ce-b737-0de15702620c",
-        "title": "S01 B15 S+G−E−/S−G−E+ ScorePipeline",
+        "title": "S+|G−|E− · S−|G−|E+ · Score · S01 B15",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -4230,9 +4287,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B15",
-            "focus": "S+G−E−",
-            "duo": "S−G−E+",
-            "focus_seat": "2"
+            "focus": "S+|G−|E−",
+            "duo": "S−|G−|E+",
+            "focus_seat": "2",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -4294,7 +4352,7 @@
     {
         "key": "tiny:s01:b15:lh:ScorePipeline",
         "uuid": "c5e7f596-b946-54d7-a980-b9fec7ba613d",
-        "title": "S01 B15 S−G−E−/S+G−E+ ScorePipeline",
+        "title": "S−|G−|E− · S+|G−|E+ · Score · S01 B15",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -4304,9 +4362,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B15",
-            "focus": "S−G−E−",
-            "duo": "S+G−E+",
-            "focus_seat": "1"
+            "focus": "S−|G−|E−",
+            "duo": "S+|G−|E+",
+            "focus_seat": "1",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -4368,7 +4427,7 @@
     {
         "key": "tiny:s01:b15:ll:ScorePipeline",
         "uuid": "79e24cc3-e6c3-59da-9546-0db08d94e2c8",
-        "title": "S01 B15 S−G−E−/S−G−E+ ScorePipeline",
+        "title": "S−|G−|E− · S−|G−|E+ · Score · S01 B15",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -4378,9 +4437,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B15",
-            "focus": "S−G−E−",
-            "duo": "S−G−E+",
-            "focus_seat": "2"
+            "focus": "S−|G−|E−",
+            "duo": "S−|G−|E+",
+            "focus_seat": "2",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -4442,7 +4502,7 @@
     {
         "key": "tiny:s01:b16:hh:ScorePipeline",
         "uuid": "6611992d-e2ba-5958-bd04-3756e5b3106c",
-        "title": "S01 B16 S+G−E−/S+G−E− ScorePipeline",
+        "title": "S+|G−|E− · S+|G−|E− · Score · S01 B16",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -4452,9 +4512,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B16",
-            "focus": "S+G−E−",
-            "duo": "S+G−E−",
-            "focus_seat": "1"
+            "focus": "S+|G−|E−",
+            "duo": "S+|G−|E−",
+            "focus_seat": "1",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -4516,7 +4577,7 @@
     {
         "key": "tiny:s01:b16:hl:ScorePipeline",
         "uuid": "ec4e75a4-c2ac-58c8-bba1-13c49e45b4be",
-        "title": "S01 B16 S+G−E−/S−G−E− ScorePipeline",
+        "title": "S+|G−|E− · S−|G−|E− · Score · S01 B16",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -4526,9 +4587,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B16",
-            "focus": "S+G−E−",
-            "duo": "S−G−E−",
-            "focus_seat": "1"
+            "focus": "S+|G−|E−",
+            "duo": "S−|G−|E−",
+            "focus_seat": "1",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -4590,7 +4652,7 @@
     {
         "key": "tiny:s01:b16:lh:ScorePipeline",
         "uuid": "46d19e90-5246-5e8e-b2f1-c19305a7083b",
-        "title": "S01 B16 S−G−E−/S+G−E− ScorePipeline",
+        "title": "S−|G−|E− · S+|G−|E− · Score · S01 B16",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -4600,9 +4662,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B16",
-            "focus": "S−G−E−",
-            "duo": "S+G−E−",
-            "focus_seat": "3"
+            "focus": "S−|G−|E−",
+            "duo": "S+|G−|E−",
+            "focus_seat": "3",
+            "pipeline": "Score"
         },
         "seats": [
             {
@@ -4664,7 +4727,7 @@
     {
         "key": "tiny:s01:b16:ll:ScorePipeline",
         "uuid": "b0be5ecf-5c2f-54e3-91ff-5ef08fcdef02",
-        "title": "S01 B16 S−G−E−/S−G−E− ScorePipeline",
+        "title": "S−|G−|E− · S−|G−|E− · Score · S01 B16",
         "description": "Should the village library open on Sundays?",
         "model": "openai-gpt-5-mini",
         "pipeline": "ScorePipeline",
@@ -4674,9 +4737,10 @@
             "study": "tiny",
             "scenario": "S01",
             "block": "B16",
-            "focus": "S−G−E−",
-            "duo": "S−G−E−",
-            "focus_seat": "2"
+            "focus": "S−|G−|E−",
+            "duo": "S−|G−|E−",
+            "focus_seat": "2",
+            "pipeline": "Score"
         },
         "seats": [
             {

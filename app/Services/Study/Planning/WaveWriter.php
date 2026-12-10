@@ -55,11 +55,10 @@ final class WaveWriter
         }
 
         $catalog = DB::transaction(fn () => $this->catalog->ensure($manifest, $plans, $wave->number));
-        $groupId = $this->groupId($wave, $owner);
 
         foreach (collect($plans)->groupBy('scenario') as $scenario => $runs) {
             foreach ($runs->groupBy('block') as $instance) {
-                DB::transaction(fn () => $this->writeInstance($instance->all(), $catalog, $owner, $wave->number, $groupId));
+                DB::transaction(fn () => $this->writeInstance($instance->all(), $catalog, $owner, $wave->number));
             }
 
             if ($progress !== null) {
@@ -88,10 +87,7 @@ final class WaveWriter
             }
 
             $project = $this->openProject->handle($owner, $run->projectAttributes(), $seated, $catalog->projectTags($run, $wave), $catalog->visibilities, $run->uuid);
-
-            if ($groupId !== null) {
-                $project->fileInGroupFor($owner, $groupId);
-            }
+            $project->fileInGroupFor($owner, ProjectGroup::firstOrCreate(['user_id' => $owner->id, 'name' => "{$run->cell()} ({$run->study})"])->id);
         }
     }
 
@@ -166,18 +162,5 @@ final class WaveWriter
         }
 
         return $problems;
-    }
-
-    /** The owner's sidebar group of this wave, created once; study:queue --group=<id> takes it. */
-    private function groupId(StudyWave $wave, User $owner): int
-    {
-        if ($wave->group !== null) {
-            return $wave->group->id;
-        }
-
-        $group = ProjectGroup::firstOrCreate(['user_id' => $owner->id, 'name' => "Studie {$wave->study} · Welle {$wave->number}"]);
-        $wave->update(['project_group_id' => $group->id]);
-
-        return $group->id;
     }
 }

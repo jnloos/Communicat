@@ -185,7 +185,7 @@ final class PlanPreview
             DB::beginTransaction();
             try {
                 $catalog = $this->catalog->ensure($wave->manifest, $instance->all(), $wave->number);
-                $this->writer->writeInstance($instance->all(), $catalog, $owner, $wave->number, null);
+                $this->writer->writeInstance($instance->all(), $catalog, $owner, $wave->number);
                 $texts[$scenario] = $this->render(Project::where('uuid', $run->uuid)->firstOrFail(), $run->personas['focus']->uuid);
             } finally {
                 DB::rollBack();

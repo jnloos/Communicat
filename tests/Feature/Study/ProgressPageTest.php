@@ -151,7 +151,7 @@ class ProgressPageTest extends TestCase
         $report = Livewire::test(ProgressPage::class)->viewData('report');
 
         $this->assertSame(['1'], array_values($report['waves']));
-        $this->assertSame(['S+G+E+', 'S−G+E+', 'S+G+E−', 'S−G+E−', 'S+G−E+', 'S−G−E+', 'S+G−E−', 'S−G−E−'], array_values($report['rows']));
+        $this->assertSame(['S+|G+|E+', 'S−|G+|E+', 'S+|G+|E−', 'S−|G+|E−', 'S+|G−|E+', 'S−|G−|E+', 'S+|G−|E−', 'S−|G−|E−'], array_values($report['rows']));
         $this->assertSame(64, $report['totals']['open']);
         // 16 blocks × 4 status cells: each of the 64 focus × duo cells holds one run.
         $this->assertSame(64, collect($report['grids']['ScorePipeline'])->flatten(1)->count());

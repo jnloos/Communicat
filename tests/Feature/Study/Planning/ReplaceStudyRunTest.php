@@ -58,7 +58,9 @@ class ReplaceStudyRunTest extends TestCase
         $this->assertSame($this->original->experts->pluck('id')->all(), $new->experts->pluck('id')->all());
         $this->assertSame([1, 2, 3], $new->experts->pluck('pivot.seat')->all());
         $this->assertSame($this->tags($this->original), $this->tags($new));
-        $this->assertTrue(StudyWave::sole()->group->projects()->whereKey($new->id)->exists());
+        $cellGroup = $this->original->groupIdFor($this->original->owner);
+        $this->assertNotNull($cellGroup);
+        $this->assertSame($cellGroup, $new->groupIdFor($this->original->owner), 'The replacement sits in its cell group.');
         $this->assertTrue(app(GiveUp::class)->isMarked($this->original), 'The old run stays given up.');
 
         Queue::assertPushed(RunStudyProject::class, 1);

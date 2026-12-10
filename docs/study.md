@@ -23,7 +23,7 @@ its pages off.
 | Planning: manifest, pure planner (`"seating": "block"`: focus seat drawn per scenario and block; `"name_draw": "reuse"`: names come back across scenarios, unique within one), idempotent writer, check (spec `2026-11-15-studie-planung-design.md`) | `app/Services/Study/Planning/` |
 | Manifests: one folder per study (`study.json`, `names.json`, `scenarios/sNN.json`), read directly by `study:plan` | `resources/study/manifests/`, `app/Services/Study/Planning/ManifestFolder.php` |
 | `php artisan study:plan {manifest} --wave=N --scenarios=FROM-TO [--user=ID] (--dry-run \| --apply)` (`--apply` writes the wave in the command, scenario by scenario) | `app/Console/Commands/Study/PlanStudyWave.php` |
-| Table `study_waves` (one row per wave: range, manifest copy and its hash, group, `applied_at`) | `app/Models/StudyWave.php`, `database/migrations/2026_11_15_*` |
+| Table `study_waves` (one row per wave: range, manifest copy and its hash, `applied_at`) | `app/Models/StudyWave.php`, `database/migrations/2026_11_15_*` |
 | Table `study_events` (monitoring log: kind, level, message; the dashboard's "Latest messages") | `app/Models/StudyEvent.php`, `database/migrations/2026_11_15_*` |
 | Read model for dashboard and watcher | `app/Services/Study/Progress/StudySnapshot.php` |
 | `php artisan study:watch` (scheduled every minute in `routes/console.php` while on): standstill, pause, finished wave, low disk, then the healthchecks ping | `app/Console/Commands/Study/WatchStudy.php`, `app/Services/Study/Watch/` |
@@ -49,13 +49,16 @@ again: writing twice changes nothing, an abort resumes, one transaction per
 instance (scenario × block). `WaveRules` checks only that the range lies in the file
 and that an existing wave is continued with the very same file and range; which wave
 follows which, and whether a later wave changes the core, is the planner's decision. Tags it sets: project `study`, `wave`, `scenario`, `block`,
-`focus profile`, `duo profile`, `focus seat`; persona `study`, `first name`,
+`focus profile`, `duo profile` (handout notation `S+|G+|E−`, minus U+2212), `focus seat`, `pipeline` (`Score`,
+`Orchestrator`, `BlindQuality`); persona `study`, `first name`,
 `subgroup`, `focus persona` (`true` on the focus place, `false` on the duo; a wave
 applied before 25.11.2026 gets it by applying it again), `description` (the letter
 A, B or C of the scenario description the persona reads; since 03.12.2026, an older
 wave gets it by applying it again). Attributes Role, Gender, Origin are shown `all`, every other
-attribute `none`. Each wave files its runs in the owner's sidebar group
-`Studie {study} · Welle {n}`, so `study:queue --group=<id>` takes them; queue
+attribute `none`. A run's title reads like the handout, `S+|G+|E+ · S−|G+|E− · Score · S03 B07`
+(focus · duo · pipeline · scenario and block; a replacement appends ` a2`). Each run goes into the
+owner's sidebar group of its design cell, `S+|G+|E+ · S−|G+|E− ({study})` (64 groups per study), so
+`study:queue --group=<id>` takes one cell; a whole wave is queued with `--by-scenario --wave=<n>`. Queue
 only after `applied_at` is set (`study:plan --apply` prints each written scenario).
 
 **Seats, descriptions and tokens (since 03.12.2026, decision of 26.11.2026).**

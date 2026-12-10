@@ -21,6 +21,7 @@ return [
         'study' => 'study',
         'block' => 'block',
         'focus_seat' => 'focus seat',
+        'pipeline' => 'pipeline',
         // Set by GiveUp on a run given up for good; study:queue skips it.
         'superseded' => 'superseded',
     ],

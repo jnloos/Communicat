@@ -5,6 +5,7 @@ namespace Tests\Feature\Study\Planning;
 use App\Models\Expert;
 use App\Models\PersonaAttribute;
 use App\Models\Project;
+use App\Models\ProjectGroup;
 use App\Models\StudyWave;
 use App\Models\TagCategory;
 use App\Models\TagScope;
@@ -35,7 +36,7 @@ class WaveWriterTest extends TestCase
     {
         $hidden = PersonaAttribute::create(['name' => 'Hobby', 'self_template' => 'You like :value.', 'roster_template' => ':value']);
         $manifest = self::tiny();
-        $wave = $this->write($manifest, 1, 1, 1);
+        $this->write($manifest, 1, 1, 1);
 
         $this->assertSame(64, Project::count());
         $this->assertSame(16 * 6, Expert::count());
@@ -50,8 +51,8 @@ class WaveWriterTest extends TestCase
 
         $this->assertSame([
             'study' => 'tiny', 'scenario' => 'S01', 'block' => 'B02', 'focus profile' => $run->focusProfile(),
-            'duo profile' => $run->duoProfile(), 'focus seat' => (string) $run->seatOf('focus'), 'wave' => '1',
-        ], $this->tagsOf($project, ['study', 'scenario', 'block', 'focus profile', 'duo profile', 'focus seat', 'wave']));
+            'duo profile' => $run->duoProfile(), 'focus seat' => (string) $run->seatOf('focus'), 'wave' => '1', 'pipeline' => 'Score',
+        ], $this->tagsOf($project, ['study', 'scenario', 'block', 'focus profile', 'duo profile', 'focus seat', 'wave', 'pipeline']));
 
         $levels = collect($project->attributeVisibilities())->map->value->all();
         $this->assertSame(['all', 'all', 'all', 'none'], array_values(array_map(fn ($id) => $levels[$id], [
@@ -66,9 +67,11 @@ class WaveWriterTest extends TestCase
         $duo = $project->experts->firstWhere('uuid', $run->personas['duo1']->uuid);
         $this->assertSame(['focus persona' => 'false'], $this->tagsOf($duo, ['focus persona']));
 
-        $this->assertTrue($wave->group->projects()->whereKey($project->id)->exists());
-        $this->assertSame('Studie tiny · Welle 1', $wave->group->name);
-        $this->assertSame(64, $wave->group->projects()->count());
+        // One sidebar group per focus × duo cell; the tiny wave has one run per cell.
+        $group = ProjectGroup::findOrFail($project->groupIdFor($this->owner));
+        $this->assertSame("{$run->focusProfile()} · {$run->duoProfile()} (tiny)", $group->name);
+        $this->assertSame(64, ProjectGroup::where('user_id', $this->owner->id)->count());
+        $this->assertSame(1, $group->projects()->count());
     }
 
     public function test_the_profile_values_are_created_in_canonical_order(): void
@@ -77,7 +80,7 @@ class WaveWriterTest extends TestCase
 
         $names = TagCategory::ofScope(TagScope::Project)->where('name', 'focus profile')->firstOrFail()->values->pluck('name')->all();
 
-        $this->assertSame(['S+G+E+', 'S−G+E+', 'S+G+E−', 'S−G+E−', 'S+G−E+', 'S−G−E+', 'S+G−E−', 'S−G−E−'], $names);
+        $this->assertSame(['S+|G+|E+', 'S−|G+|E+', 'S+|G+|E−', 'S−|G+|E−', 'S+|G−|E+', 'S−|G−|E+', 'S+|G−|E−', 'S−|G−|E−'], $names);
     }
 
     public function test_writing_again_changes_nothing(): void

@@ -19,7 +19,7 @@ use Illuminate\Support\Collection;
 final class ParticipantTable
 {
     /** The columns before the persona tag columns, and those after them. */
-    private const HEAD = ['run_uuid', 'expert_uuid', 'expert_id', 'expert_token', 'name', 'seat'];
+    private const HEAD = ['run_uuid', 'run_title', 'expert_uuid', 'expert_id', 'expert_token', 'name', 'seat'];
 
     private const TAIL = ['turns', 'turn_share', 'words', 'word_share', 'words_per_turn'];
 
@@ -77,6 +77,7 @@ final class ParticipantTable
     {
         return [
             'run_uuid' => $run->uuid,
+            'run_title' => $run->title,
             'expert_uuid' => $expert->uuid,
             'expert_id' => $expert->id,
             // The seat token the run's prompts and selection_json use; empty for one who left the run.

@@ -23,6 +23,9 @@ final class StudyArchive
         participants.csv  one row per agent of a run, joined to runs by run_uuid
         turns.csv         one row per turn, joined by run_uuid and expert_uuid
 
+        run_title repeats the run's readable title from runs.csv in the other two
+        files; join by run_uuid, the title is for reading only.
+
         participants.csv has one column per persona tag category and one per persona
         attribute (its value for that agent, empty when it has none; the name gets
         the prefix "attribute " when it matches another column). runs.csv has

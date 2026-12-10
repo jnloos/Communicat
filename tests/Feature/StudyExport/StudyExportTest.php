@@ -195,8 +195,8 @@ class StudyExportTest extends TestCase
         $zip = new ZipArchive;
         $zip->open($path);
         $this->assertStringStartsWith('run_uuid,title,', $zip->getFromName('runs.csv'));
-        $this->assertStringStartsWith('run_uuid,expert_uuid,', $zip->getFromName('participants.csv'));
-        $this->assertStringStartsWith('run_uuid,turn_index,', $zip->getFromName('turns.csv'));
+        $this->assertStringStartsWith('run_uuid,run_title,expert_uuid,', $zip->getFromName('participants.csv'));
+        $this->assertStringStartsWith('run_uuid,run_title,turn_index,', $zip->getFromName('turns.csv'));
     }
 
     public function test_the_download_holds_the_three_files_and_only_the_viewers_runs(): void
