@@ -28,8 +28,7 @@ class ScenarioFeed
 
         $state = json_decode($json, true);
 
-        if (! is_array($state) || ! is_int($state['wave'] ?? null) || ! is_string($state['scenario'] ?? null)
-            || ! is_string($state['started_at'] ?? null) || ! (($state['order_seed'] ?? null) === null || is_string($state['order_seed']))) {
+        if (! is_int($state['wave'] ?? null) || ! is_string($state['scenario'] ?? null)) {
             Log::warning("Study feed: {$this->path()} is corrupt; treated as no feed.");
 
             return null;

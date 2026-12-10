@@ -2,20 +2,19 @@
 
 namespace App\Services\Study\Control;
 
-use App\Discussion\Metrics\SpokenTurns;
 use App\Models\Project;
 use App\Models\StudyWave;
 use App\Models\TagValue;
+use Illuminate\Support\Collection;
 
 /**
  * Thesis study, see docs/study.md.
  *
- * The runs of a wave by scenario tag, for the scenario feed. Open means what study:queue
- * queues: budgeted, not finished, not superseded.
+ * The runs of a wave by scenario tag, for the scenario feed. Open as QueueRuns::open() defines it.
  */
 class OpenScenarios
 {
-    public function __construct(private readonly SpokenTurns $spokenTurns, private readonly GiveUp $giveUp) {}
+    public function __construct(private readonly QueueRuns $queueRuns) {}
 
     /**
      * The first scenario after $after (natural order of the tag value, S02 before S10) that has open runs.
@@ -53,20 +52,18 @@ class OpenScenarios
     /** @return list<int> every run of the scenario, finished or not */
     public function runs(StudyWave $wave, string $scenario): array
     {
-        return array_keys(array_filter($this->scenarioOf($wave), fn (string $of) => $of === $scenario));
+        return array_keys(array_filter($this->scenarioOf($this->runsOf($wave)), fn (string $of) => $of === $scenario));
     }
 
     /** @return array<string, list<int>> scenario => open run ids, by id */
     private function open(StudyWave $wave): array
     {
-        $projects = $wave->runs()->whereNotNull('turn_budget')->orderBy('id')->get();
-        $spoken = $this->spokenTurns->counts($projects);
-        $superseded = array_flip($this->giveUp->marked($projects->modelKeys()));
-        $scenarioOf = $this->scenarioOf($wave);
+        $runs = $this->runsOf($wave);
+        $scenarioOf = $this->scenarioOf($runs);
         $open = [];
 
-        foreach ($projects as $project) {
-            if (isset($scenarioOf[$project->id]) && ! isset($superseded[$project->id]) && ($spoken[$project->id] ?? 0) < $project->turn_budget) {
+        foreach ($this->queueRuns->open($runs) as $project) {
+            if (isset($scenarioOf[$project->id])) {
                 $open[$scenarioOf[$project->id]][] = $project->id;
             }
         }
@@ -74,13 +71,22 @@ class OpenScenarios
         return $open;
     }
 
-    /** @return array<int, string> project id => scenario tag value, runs without one are absent */
-    private function scenarioOf(StudyWave $wave): array
+    /** @return Collection<int, Project> */
+    private function runsOf(StudyWave $wave): Collection
+    {
+        return $wave->runs()->with('tagValues')->orderBy('id')->get();
+    }
+
+    /**
+     * @param  Collection<int, Project>  $runs
+     * @return array<int, string> project id => scenario tag value, runs without one are absent
+     */
+    private function scenarioOf(Collection $runs): array
     {
         $categoryIds = StudyWave::projectCategoryIds(config('study.tags.scenario'));
         $map = [];
 
-        foreach ($wave->runs()->with('tagValues')->get() as $project) {
+        foreach ($runs as $project) {
             $value = $project->tagValues->first(fn (TagValue $tag) => in_array($tag->pivot->tag_category_id, $categoryIds));
 
             if ($value !== null) {

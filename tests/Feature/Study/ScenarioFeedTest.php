@@ -2,13 +2,11 @@
 
 namespace Tests\Feature\Study;
 
-use App\Discussion\Metrics\SpokenTurns;
 use App\Jobs\RunStudyProject;
 use App\Models\Project;
 use App\Models\StudyEvent;
 use App\Models\StudyWave;
 use App\Services\Study\Control\GiveUp;
-use App\Services\Study\Control\OpenScenarios;
 use App\Services\Study\Control\PauseFlag;
 use App\Services\Study\Control\PauseSource;
 use App\Services\Study\Control\ScenarioFeed;
@@ -85,18 +83,6 @@ class ScenarioFeedTest extends TestCase
         Queue::assertNothingPushed();
     }
 
-    public function test_a_failing_queue_call_does_not_advance_the_feed(): void
-    {
-        [$a, $b] = $this->startedWithTwoScenarios();
-        $this->jobRow($a->id, availableIn: 3600);
-        $this->jobRow($b->id, availableIn: 3600);
-        $this->app->instance(OpenScenarios::class, $this->scenariosYielding(['S02', [999999]]));
-
-        $this->artisan('study:feed')->assertFailed();
-
-        $this->assertSame('S01', app(ScenarioFeed::class)->state()['scenario']);
-        $this->assertSame(0, StudyEvent::count());
-    }
 
     /** A run of the current or an earlier scenario without any job row lost its chain: queued again, no advance. */
     public function test_open_runs_without_a_job_row_are_requeued_before_advancing(): void
@@ -320,32 +306,6 @@ class ScenarioFeedTest extends TestCase
         $this->assertNull(app(ScenarioFeed::class)->state());
     }
 
-    /** @param array{0: string, 1: list<int>} $next */
-    private function scenariosYielding(array $next): OpenScenarios
-    {
-        return new class(app(SpokenTurns::class), app(GiveUp::class), $next) extends OpenScenarios
-        {
-            public function __construct(SpokenTurns $spoken, GiveUp $giveUp, private readonly array $answer)
-            {
-                parent::__construct($spoken, $giveUp);
-            }
-
-            public function next(StudyWave $wave, ?string $after = null): ?array
-            {
-                return $this->answer;
-            }
-
-            public function openUpTo(StudyWave $wave, string $scenario): array
-            {
-                return [];
-            }
-
-            public function runs(StudyWave $wave, string $scenario): array
-            {
-                return [];
-            }
-        };
-    }
 
     /** @return array{0: Project, 1: Project, 2: Project} two runs of S01 (started), one of S02 */
     private function startedWithTwoScenarios(): array

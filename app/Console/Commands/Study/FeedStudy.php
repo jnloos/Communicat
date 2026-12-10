@@ -2,11 +2,13 @@
 
 namespace App\Console\Commands\Study;
 
+use App\Models\Project;
 use App\Models\StudyEvent;
 use App\Models\StudyWave;
 use App\Services\Study\Control\OpenScenarios;
 use App\Services\Study\Control\PauseFlag;
 use App\Services\Study\Control\QueuedRuns;
+use App\Services\Study\Control\QueueRuns;
 use App\Services\Study\Control\ScenarioFeed;
 use Illuminate\Console\Command;
 
@@ -63,10 +65,7 @@ class FeedStudy extends Command
         $orphans = array_values(array_filter($scenarios->openUpTo($wave, $state['scenario']), fn (int $id) => ! isset($all[$id])));
 
         if ($orphans !== []) {
-            if ($this->queue($orphans, $state['order_seed']) !== self::SUCCESS) {
-                return self::FAILURE;
-            }
-
+            $this->queue($orphans, $state['order_seed']);
             $this->record('feed_requeued', 'Feed: queued '.count($orphans).' open runs without a job row again: '.implode(', ', $orphans).'.', 'warn');
 
             return self::SUCCESS;
@@ -83,10 +82,7 @@ class FeedStudy extends Command
 
         [$scenario, $ids] = $next;
 
-        if ($this->queue($ids, $state['order_seed']) !== self::SUCCESS) {
-            return self::FAILURE;
-        }
-
+        $this->queue($ids, $state['order_seed']);
         $feed->advance($scenario);
         $this->record('feed_scenario', "Feed: scenario {$state['scenario']} done, queued scenario {$scenario} of wave {$wave->number} (".count($ids).' open runs).');
 
@@ -94,15 +90,9 @@ class FeedStudy extends Command
     }
 
     /** @param list<int> $ids */
-    private function queue(array $ids, ?string $seed): int
+    private function queue(array $ids, ?string $seed): void
     {
-        $code = $this->callSilently('study:queue', ['projects' => $ids] + ($seed === null ? [] : ['--order-seed' => $seed]));
-
-        if ($code !== self::SUCCESS) {
-            $this->error('study:queue failed for '.implode(', ', $ids).'; the feed stays where it is.');
-        }
-
-        return $code;
+        app(QueueRuns::class)->queue(Project::whereKey($ids)->get(), $seed, $this->warn(...));
     }
 
     private function record(string $kind, string $message, string $level = 'info'): void

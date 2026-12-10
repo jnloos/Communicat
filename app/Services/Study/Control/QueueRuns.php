@@ -30,12 +30,9 @@ final class QueueRuns
      */
     public function queue(Collection $projects, ?string $seed = null, ?callable $warn = null): QueueReport
     {
-        $spoken = $this->spokenTurns->counts($projects);
-        $superseded = $projects->whereIn('id', $this->giveUp->marked($projects->pluck('id')->all()));
-        $candidates = $projects->whereNotIn('id', $superseded->pluck('id')->all());
-        $unbudgeted = $candidates->whereNull('turn_budget');
-        $open = $candidates->whereNotNull('turn_budget')
-            ->filter(fn (Project $project) => ($spoken[$project->id] ?? 0) < $project->turn_budget);
+        $superseded = $projects->whereIn('id', $this->giveUp->marked($projects->modelKeys()));
+        $unbudgeted = $projects->whereNotIn('id', $superseded->modelKeys())->whereNull('turn_budget');
+        $open = $this->open($projects);
 
         $pending = $this->queuedRuns->ids();
         $queued = count(array_filter($this->ordered($open, $seed), fn (Project $project) => $this->runQueue->queue($project->id, $pending, $warn)));
@@ -47,6 +44,21 @@ final class QueueRuns
             superseded: $superseded->count(),
             unbudgeted: array_map('intval', $unbudgeted->pluck('id')->all()),
         );
+    }
+
+    /**
+     * The one definition of an open run: budgeted, not finished, not given up.
+     *
+     * @param  Collection<int, Project>  $projects
+     * @return Collection<int, Project>
+     */
+    public function open(Collection $projects): Collection
+    {
+        $spoken = $this->spokenTurns->counts($projects);
+        $superseded = $this->giveUp->marked($projects->modelKeys());
+
+        return $projects->whereNotNull('turn_budget')->whereNotIn('id', $superseded)
+            ->filter(fn (Project $project) => ($spoken[$project->id] ?? 0) < $project->turn_budget);
     }
 
     /** @param  Collection<int, Project>  $projects */
