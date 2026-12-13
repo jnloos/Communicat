@@ -64,7 +64,8 @@ class ListPaginationTest extends TestCase
         }
         $this->projectsFor($user, 3, 'Loose');
 
-        $component = Livewire::test(ProjectNavigation::class)->call('nextPage', 'group-'.$group->id);
+        // Only an unfolded drawer is read, and only one can be paged.
+        $component = Livewire::test(ProjectNavigation::class)->call('expandGroup', $group->id)->call('nextPage', 'group-'.$group->id);
 
         $this->assertCount(2, $component->viewData('grouped')[$group->id]);
         $this->assertCount(3, $component->viewData('ungrouped'));
