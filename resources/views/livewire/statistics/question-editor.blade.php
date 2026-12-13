@@ -151,12 +151,12 @@
 
             {{-- Menus cannot hold input fields, so the window is the one part that opens a popover. --}}
             <x-statistics.sentence-part>
-                <x-statistics.chip :read-only="$readOnly" :label="$parts['turns']" :muted="$current->turns->isWholeRun() && ! $result->cappedByShortestRun">
+                <x-statistics.chip :read-only="$readOnly" :label="$parts['turns']" :muted="$current->turns->isWholeRun() && ! ($result?->cappedByShortestRun ?? false)">
                     <flux:popover class="w-80 max-w-[calc(100vw-2rem)] space-y-3" x-on:toggle="if ($event.newState === 'open') $nextTick(() => $el.querySelector('input')?.focus())">
                         <div class="grid grid-cols-2 gap-3">
                             {{-- Empty fields are not "nothing": the placeholders show the window the answer is read over. A bound beyond the shortest run is allowed and cut with a warning. --}}
-                            <flux:input type="number" min="1" wire:model.live.debounce.500ms="definition.turns.from" :label="__('questions.controls.turn_from')" :placeholder="$result->turns->from" />
-                            <flux:input type="number" min="1" wire:model.live.debounce.500ms="definition.turns.to" :label="__('questions.controls.turn_to')" :placeholder="$result->turns->to" />
+                            <flux:input type="number" min="1" wire:model.live.debounce.500ms="definition.turns.from" :label="__('questions.controls.turn_from')" :placeholder="$result?->turns->from" />
+                            <flux:input type="number" min="1" wire:model.live.debounce.500ms="definition.turns.to" :label="__('questions.controls.turn_to')" :placeholder="$result?->turns->to" />
                         </div>
                         <flux:text size="sm">{{ __('questions.controls.turns_empty_hint') }}</flux:text>
                         <div class="flex justify-end">
@@ -239,9 +239,25 @@
         </div>
     </div>
 
-    {{-- While a change is recalculated the old answer stays, dimmed: never a skeleton over content. --}}
-    <div class="space-y-6" wire:loading.delay.class="opacity-60" wire:target="definition,baselineChoice,resetTurns">
-        @if ($result->isEmpty())
+    {{-- The answer comes from the queue (EvaluateQuestion): a change marks it stale, the button asks for a new one, the page polls until it is there. --}}
+    <div class="flex flex-wrap items-center justify-between gap-2" data-evaluation @if ($pending) wire:poll.3s @endif>
+        <flux:text size="sm">
+            @if ($pending)
+                {{ __('questions.evaluation.pending') }}
+            @elseif ($stale)
+                {{ __('questions.evaluation.stale') }}
+            @elseif ($answeredAt !== null)
+                {{ __('questions.evaluation.at', ['time' => $answeredAt->format('d.m.Y H:i')]) }}
+            @endif
+        </flux:text>
+        <flux:button size="sm" :variant="$stale ? 'primary' : 'ghost'" icon="arrow-path" wire:click="evaluate" :disabled="$pending">{{ __('questions.evaluation.button') }}</flux:button>
+    </div>
+
+    {{-- A stale answer stays, dimmed, until the new one is there: never a skeleton over content. --}}
+    <div @class(['space-y-6', 'opacity-60' => $stale || $pending]) wire:loading.delay.class="opacity-60" wire:target="definition,baselineChoice,resetTurns,evaluate">
+        @if ($result === null)
+            <x-empty-state icon="chart-bar">{{ __('questions.evaluation.pending') }}</x-empty-state>
+        @elseif ($result->isEmpty())
             <x-empty-state icon="chart-bar">{{ __('questions.result.empty') }}</x-empty-state>
         @else
             {{-- Legend: one colour per group, the same in every panel. --}}
@@ -255,21 +271,21 @@
                 </div>
             @endif
 
-            @switch($current->form)
+            @switch($answered->form)
                 @case(ResultForm::Composition)
-                    <x-statistics.composition-bars :result="$result" :metric="$current->metric" />
+                    <x-statistics.composition-bars :result="$result" :metric="$answered->metric" />
                     @break
                 @case(ResultForm::Trajectory)
                     <x-statistics.curve-panels :result="$result" />
-                    @if ($current->curve === CurveMode::Rolling)
+                    @if ($answered->curve === CurveMode::Rolling)
                         <flux:text size="sm">{{ trans_choice('statistics.trajectory.rolling_hint', $this->rollingWindow, ['count' => $this->rollingWindow]) }}</flux:text>
                     @endif
                     @break
                 @default
-                    <x-statistics.point-panels :result="$result" :metric="$current->metric" />
+                    <x-statistics.point-panels :result="$result" :metric="$answered->metric" />
             @endswitch
 
-            <x-statistics.run-table :result="$result" :metric="$current->metric" />
+            <x-statistics.run-table :result="$result" :metric="$answered->metric" />
         @endif
     </div>
 </div>

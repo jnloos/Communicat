@@ -156,7 +156,15 @@ return [
         'rolling' => 'Rolling',
     ],
 
+    'evaluation' => [
+        'button' => 'Evaluate',
+        'pending' => 'Evaluating …',
+        'stale' => 'The question has changed. The answer still shows the previous state.',
+        'at' => 'As of :time UTC',
+    ],
+
     'result' => [
+        'run_table_more' => '… and :count more runs, all of them in the export.',
         'dropped_tags' => '{1}1 tag value this question used no longer exists and was removed. A category left with no value still filters and matches no run: open its chip and choose other values.|[2,*]:count tag values this question used no longer exist and were removed. A category left with no value still filters and matches no run: open its chip and choose other values.',
         'n_of' => ':label, n',
         'fair_share' => 'Fair share',

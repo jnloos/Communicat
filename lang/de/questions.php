@@ -156,7 +156,15 @@ return [
         'rolling' => 'Gleitend',
     ],
 
+    'evaluation' => [
+        'button' => 'Auswerten',
+        'pending' => 'Wird ausgewertet …',
+        'stale' => 'Die Frage hat sich geändert. Das Ergebnis zeigt noch den alten Stand.',
+        'at' => 'Stand :time UTC',
+    ],
+
     'result' => [
+        'run_table_more' => '… und :count weitere Läufe, alle im Export.',
         'dropped_tags' => '{1}1 Tag-Wert, den diese Frage nutzte, existiert nicht mehr und wurde entfernt. Eine Kategorie ohne verbleibenden Wert filtert weiter und trifft keinen Lauf: Chip öffnen und andere Werte wählen.|[2,*]:count Tag-Werte, die diese Frage nutzte, existieren nicht mehr und wurden entfernt. Eine Kategorie ohne verbleibenden Wert filtert weiter und trifft keinen Lauf: Chip öffnen und andere Werte wählen.',
         'n_of' => ':label, n',
         'fair_share' => 'Faire Erwartung',

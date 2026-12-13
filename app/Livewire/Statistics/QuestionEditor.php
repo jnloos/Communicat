@@ -16,6 +16,7 @@ use App\Discussion\Values\ModelConfig;
 use App\Discussion\Values\QuestionDefinition;
 use App\Discussion\Values\QuestionResult;
 use App\Discussion\Values\ResultForm;
+use App\Jobs\EvaluateQuestion;
 use App\Models\Expert;
 use App\Models\ProjectGroup;
 use App\Models\Question;
@@ -23,6 +24,7 @@ use App\Models\TagCategory;
 use App\Models\TagScope;
 use App\Models\User;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
@@ -247,6 +249,13 @@ class QuestionEditor extends Component
         return $this->loaded;
     }
 
+    /** The "Evaluate" button: a new answer for the question as it stands now, from the queue (EvaluateQuestion). */
+    public function evaluate(): void
+    {
+        $question = $this->question($this->questionId);
+        EvaluateQuestion::start($question->id, $this->user()->id, $this->currentDefinition()->toArray());
+    }
+
     /** Shown while the page waits for the first evaluation (the tag on the page says `lazy`). */
     public function placeholder(): mixed
     {
@@ -256,16 +265,32 @@ class QuestionEditor extends Component
     public function render(): mixed
     {
         $definition = $this->currentDefinition();
-        $result = $this->evaluator()->evaluate($this->user(), $definition);
+        $key = EvaluateQuestion::cacheKey($this->questionId, $this->user()->id);
+        $pending = Cache::has(EvaluateQuestion::pendingKey($this->questionId, $this->user()->id));
+
+        // Nothing to show yet: the first opening asks once by itself, every later answer is asked for by the button.
+        if (! $pending && ! Cache::has($key)) {
+            $this->evaluate();
+            $pending = Cache::has(EvaluateQuestion::pendingKey($this->questionId, $this->user()->id));
+        }
+
+        $answer = Cache::get($key);
+        $result = $answer['result'] ?? null;
+        $stale = $answer !== null && $answer['definition'] !== $definition->toArray();
 
         return view('livewire.statistics.question-editor', [
             'title' => $this->question($this->questionId)->name,
             'current' => $definition,
+            // The answer belongs to the question as it stood when it was asked: its form and metric draw it.
+            'answered' => $answer === null ? $definition : QuestionDefinition::fromArray($answer['definition']),
             'mayManage' => Gate::allows('update', $this->question($this->questionId)),
             'mayShare' => Gate::allows('manageTemplates', Question::class),
-            'parts' => $this->sentence()->prime([$definition])->parts($definition, $result),
+            'parts' => $this->sentence()->prime([$definition])->parts($definition, $stale ? null : $result),
             'result' => $result,
-            'capNote' => $this->capNote($result),
+            'stale' => $stale,
+            'pending' => $pending,
+            'answeredAt' => $answer['at'] ?? null,
+            'capNote' => $result === null || $stale ? null : $this->capNote($result),
         ]);
     }
 

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Statistics;
 
 use App\Discussion\Pipelines\PipelineRegistry;
+use App\Jobs\EvaluateQuestion;
 use App\Livewire\Statistics\QuestionEditor;
 use App\Models\Expert;
 use App\Models\JobLog;
@@ -13,6 +14,7 @@ use App\Models\TagValue;
 use App\Models\User;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -309,6 +311,7 @@ class QuestionEditorTest extends TestCase
         Livewire::test(QuestionEditor::class, ['questionId' => $question->id])
             ->set('definition.compare_by', "persona_tag:{$category->id}")
             ->set('definition.form', 'composition')
+            ->call('evaluate')
             ->assertSee('ceo')
             ->assertSee('staff')
             ->assertSee('75.0 %')
@@ -325,6 +328,7 @@ class QuestionEditorTest extends TestCase
         Livewire::test(QuestionEditor::class, ['questionId' => $question->id])
             ->set('definition.compare_by', "persona_tag:{$category->id}")
             ->set('definition.form', 'trajectory')
+            ->call('evaluate')
             ->assertSet('definition.form', 'trajectory')
             ->assertSee('ceo')
             ->assertSee('staff')
@@ -424,6 +428,7 @@ class QuestionEditorTest extends TestCase
         Livewire::test(QuestionEditor::class, ['questionId' => $question->id])
             ->set('definition.turns.to', 60)
             ->assertSet('definition.turns.to', 60)
+            ->call('evaluate')
             ->assertSeeHtml('data-turns-capped')
             ->assertSeeHtml('data-flux-callout')
             ->assertSee('Cut to 1 turn: the shortest run has 1.');
@@ -691,6 +696,28 @@ class QuestionEditorTest extends TestCase
 
         $editor->set('definition.compare_by', 'pipeline')->assertSet('definition.baseline', array_key_first(app(PipelineRegistry::class)->options()));
         $editor->set('definition.compare_by', '')->assertSet('definition.baseline', null)->assertDontSee('Baseline');
+    }
+
+    /** The answer comes from the queue: opening asks once, a change keeps the old answer dimmed until Evaluate asks again. */
+    public function test_a_change_marks_the_answer_stale_until_it_is_evaluated_again(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+        $this->spokenRun($user);
+        $question = $user->questions()->create([]);
+
+        $editor = Livewire::test(QuestionEditor::class, ['questionId' => $question->id])
+            ->assertViewHas('stale', false)
+            ->assertSee('100.0 %');
+        Queue::fake();
+
+        $editor->set('definition.metric', 'turn_gini')
+            ->assertViewHas('stale', true)
+            ->assertSee(__('questions.evaluation.stale'));
+        Queue::assertNothingPushed();
+
+        $editor->call('evaluate')->assertViewHas('pending', true)->assertSeeHtml('wire:poll.3s');
+        Queue::assertPushed(EvaluateQuestion::class, fn (EvaluateQuestion $job) => $job->definition['metric'] === 'turn_gini');
     }
 
     public function test_saving_the_notes_tells_the_list_but_does_not_answer_the_question_again(): void

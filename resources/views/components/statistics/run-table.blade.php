@@ -7,6 +7,8 @@
 
 {{-- The evidence under every number: one row per run with its value in each group, and the way back to its chat. --}}
 @php($rows = RunRows::of($result))
+{{-- The first rows only: at full study size every run would be thousands of rows in every answer; the export has them all. --}}
+@php($shown = array_slice($rows, 0, 50))
 @php($split = collect($result->panels)->contains(fn ($panel) => $panel->label !== ''))
 
 <flux:accordion {{ $attributes }}>
@@ -22,7 +24,7 @@
             @endforeach
         </flux:table.columns>
         <flux:table.rows>
-            @foreach ($rows as $row)
+            @foreach ($shown as $row)
                 <flux:table.row wire:key="run-{{ $row['projectId'] }}">
                     <flux:table.cell><flux:link :href="route('project.show', $row['projectId'])">{{ $row['title'] }}</flux:link></flux:table.cell>
                     @if ($split)
@@ -35,5 +37,8 @@
             @endforeach
         </flux:table.rows>
     </flux:table>
+    @if (count($rows) > count($shown))
+        <flux:text size="sm" class="mt-2">{{ __('questions.result.run_table_more', ['count' => count($rows) - count($shown)]) }}</flux:text>
+    @endif
     </flux:accordion.item>
 </flux:accordion>
