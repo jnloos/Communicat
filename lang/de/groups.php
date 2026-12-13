@@ -9,6 +9,13 @@
 return [
     'empty' => 'Keine Projekte',
 
+    'loading' => 'Wird geladen …',
+
+    'file' => [
+        'heading' => 'In Gruppe ablegen',
+        'none' => 'Noch keine Gruppe.',
+    ],
+
     'ungrouped' => 'Unsortierte Chats',
 
     'pager' => [
@@ -21,10 +28,10 @@ return [
     'menus' => [
         'project' => 'Projektmenü',
         'group' => 'Gruppenmenü',
-        'file_in' => 'Gruppe',
     ],
 
     'actions' => [
+        'file' => 'In Gruppe ablegen …',
         'create_group' => 'Gruppe erstellen',
         'rename' => 'Umbenennen',
         'delete_project' => 'Projekt löschen',

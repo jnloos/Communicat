@@ -9,6 +9,13 @@
 return [
     'empty' => 'No projects',
 
+    'loading' => 'Loading …',
+
+    'file' => [
+        'heading' => 'File in group',
+        'none' => 'No group yet.',
+    ],
+
     'ungrouped' => 'Unsorted chats',
 
     'pager' => [
@@ -21,10 +28,10 @@ return [
     'menus' => [
         'project' => 'Project menu',
         'group' => 'Group menu',
-        'file_in' => 'Group',
     ],
 
     'actions' => [
+        'file' => 'File in group …',
         'create_group' => 'Create group',
         'rename' => 'Rename',
         'delete_project' => 'Delete project',

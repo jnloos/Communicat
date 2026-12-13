@@ -32,9 +32,11 @@ class ProjectNavigationTest extends TestCase
         return $user->projectGroups()->create(['name' => $name, 'position' => 0]);
     }
 
-    /** The view is handed groups and their projects; this is what the sidebar renders. */
+    /** The view is handed groups and their projects; this is what the sidebar renders once the drawer is unfolded. */
     private function projectsInGroup(mixed $component, ProjectGroup $group): Collection
     {
+        $component->call('expandGroup', $group->id);
+
         return isset($component->viewData('grouped')[$group->id]) ? $component->viewData('grouped')[$group->id]->getCollection() : new Collection;
     }
 
@@ -195,24 +197,50 @@ class ProjectNavigationTest extends TestCase
     }
 
     /**
-     * The menu's "Group" heading labels the list of groups to file into. With
-     * no group there is no list, and the heading would sit alone above the
-     * entry that creates the first one.
+     * The groups are listed once, in the filing dialog, not in every row's menu:
+     * the study's 64 cell groups in 640 rows would be 40,000 menu entries.
      */
-    public function test_the_menus_group_heading_appears_only_once_a_group_exists(): void
+    public function test_the_filing_dialog_lists_every_group_once_and_ticks_the_current_one(): void
     {
         $user = User::factory()->create();
         $this->actingAs($user);
 
-        $this->projectOwnedBy($user);
+        $project = $this->projectOwnedBy($user);
+        $other = $this->projectOwnedBy($user, 'Zweites');
+        $pilot = $this->groupFor($user, 'Pilot');
+        $this->groupFor($user, 'Haupt');
+        $project->fileInGroupFor($user, $pilot->id);
 
-        Livewire::test(ProjectNavigation::class)
-            ->assertDontSeeHtml('data-flux-menu-heading');
+        $component = Livewire::test(ProjectNavigation::class)
+            ->assertDontSeeHtml('wire:key="file-')
+            ->call('startFiling', $other->id);
 
-        $this->groupFor($user, 'Pilot');
+        $this->assertSame(2, substr_count($component->html(), 'wire:key="file-'.$other->id.'-'));
+        $this->assertNull($component->viewData('filingGroupId'));
 
-        Livewire::test(ProjectNavigation::class)
-            ->assertSeeHtml('data-flux-menu-heading');
+        $component->call('startFiling', $project->id);
+        $this->assertSame($pilot->id, $component->viewData('filingGroupId'));
+    }
+
+    /** A folded drawer is not read until it unfolds; an empty one is, so it can say so. */
+    public function test_a_folded_drawer_is_read_only_once_it_unfolds(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $project = $this->projectOwnedBy($user, 'Eingeklappt');
+        $group = $this->groupFor($user, 'Zelle');
+        $empty = $this->groupFor($user, 'Leer');
+        $project->fileInGroupFor($user, $group->id);
+
+        $component = Livewire::test(ProjectNavigation::class)
+            ->assertDontSee('Eingeklappt')
+            ->assertSee(__('groups.loading'));
+
+        $this->assertNull($component->viewData('grouped')[$group->id]);
+        $this->assertNotNull($component->viewData('grouped')[$empty->id]);
+
+        $component->call('expandGroup', $group->id)->assertSee('Eingeklappt');
     }
 
     public function test_a_new_group_is_created_and_the_project_moved_in_one_go(): void

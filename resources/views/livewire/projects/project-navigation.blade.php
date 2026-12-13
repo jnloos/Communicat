@@ -84,18 +84,22 @@
                  the filter state is part of the key: switching it on or off
                  rebuilds the group with the new default. --}}
             <div class="group/navgroup relative" wire:key="nav-group-{{ $group->id }}-{{ $activeFilterCount > 0 ? 'filtered' : 'all' }}"
-                @if ($sortable) wire:sort:item="{{ $group->id }}" @endif>
+                @if ($sortable) wire:sort:item="{{ $group->id }}" @endif
+                @if ($grouped[$group->id] === null) x-on:click="$event.target.closest('ui-disclosure > button') && $wire.expandGroup({{ $group->id }})" @endif>
                 <flux:sidebar.group
                     expandable
-                    :expanded="$activeFilterCount > 0 || $grouped[$group->id]->contains('id', $currentProjectId)"
+                    :expanded="$activeFilterCount > 0 || ($grouped[$group->id]?->contains('id', $currentProjectId) ?? false)"
                     :heading="$group->name"
                     class="[&>button]:pe-8 [&>button]:text-zinc-500! dark:[&>button]:text-zinc-400!"
                 >
+                    {{-- A folded drawer is read only once it unfolds (ProjectNavigation::$openedGroups). --}}
+                    @if ($grouped[$group->id] === null)
+                        <div class="px-3 py-1 text-sm text-zinc-400">{{ __('groups.loading') }}</div>
+                    @else
                     @forelse ($grouped[$group->id] as $project)
                         <x-projects.nav-project
                             :project="$project"
-                            :groups="$groups"
-                            :current="$currentProjectId === $project->id"
+                                :current="$currentProjectId === $project->id"
                             :outside-filter="$outsideFilterProjectId === $project->id"
                         />
 
@@ -111,6 +115,7 @@
                          off from the page by a hairline. --}}
                     @if ($grouped[$group->id]->hasPages())
                         <x-projects.nav-pager :paginator="$grouped[$group->id]" :pages="$pages[$group->id]" :list="$group->name" />
+                    @endif
                     @endif
                 </flux:sidebar.group>
 
@@ -149,7 +154,6 @@
                 @foreach ($ungrouped as $project)
                     <x-projects.nav-project
                         :project="$project"
-                        :groups="$groups"
                         :current="$currentProjectId === $project->id"
                         :outside-filter="$outsideFilterProjectId === $project->id"
                     />
@@ -174,6 +178,33 @@
 
     {{-- The dialogs behind the menus above are components of their own; the
          menus reach them by event (wire:click="$dispatchTo(...)"). --}}
+    {{-- Filing: every group once, ticked where the project sits; picking the ticked one takes it out (toggleGroup()). --}}
+    <flux:modal name="project-file" class="w-full max-w-sm">
+        <div class="space-y-4">
+            <flux:heading size="lg">{{ __('groups.file.heading') }}</flux:heading>
+
+            @if ($filingProjectId !== null)
+                <div class="flex max-h-96 flex-col gap-1 overflow-y-auto">
+                    @forelse ($groups as $group)
+                        <flux:button
+                            wire:key="file-{{ $filingProjectId }}-{{ $group->id }}"
+                            :variant="$filingGroupId === $group->id ? 'primary' : 'ghost'"
+                            :icon="$filingGroupId === $group->id ? 'check' : null"
+                            class="justify-start"
+                            wire:click="toggleGroup({{ $filingProjectId }}, {{ $group->id }})"
+                        >{{ $group->name }}</flux:button>
+                    @empty
+                        <flux:text>{{ __('groups.file.none') }}</flux:text>
+                    @endforelse
+                </div>
+            @endif
+
+            <flux:button class="w-full" icon="folder-plus" wire:click="$dispatchTo('projects.project-group-dialogs', 'new-group', { project: {{ (int) $filingProjectId }} })" x-on:click="$flux.modal('project-file').close()">
+                {{ __('groups.actions.create_group') }}
+            </flux:button>
+        </div>
+    </flux:modal>
+
     <livewire:projects.project-group-dialogs />
     <livewire:projects.project-dialogs :current-project-id="$currentProjectId" />
 </div>

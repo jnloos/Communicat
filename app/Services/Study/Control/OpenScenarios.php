@@ -3,9 +3,9 @@
 namespace App\Services\Study\Control;
 
 use App\Models\Project;
-use App\Models\TagValue;
 use App\Services\Study\StudyRuns;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Thesis study, see docs/study.md.
@@ -71,10 +71,14 @@ class OpenScenarios
         return $open;
     }
 
-    /** @return Collection<int, Project> */
+    /**
+     * Only what the feed needs (id, budget): it asks every minute, and the whole study is 4,608 runs.
+     *
+     * @return Collection<int, Project>
+     */
     private function runsOf(string $study): Collection
     {
-        return StudyRuns::of($study)->with('tagValues')->orderBy('id')->get();
+        return StudyRuns::of($study)->orderBy('id')->get(['id', 'turn_budget']);
     }
 
     /**
@@ -83,17 +87,12 @@ class OpenScenarios
      */
     private function scenarioOf(Collection $runs): array
     {
-        $categoryIds = StudyRuns::categoryIds('scenario');
-        $map = [];
-
-        foreach ($runs as $project) {
-            $value = $project->tagValues->first(fn (TagValue $tag) => in_array($tag->pivot->tag_category_id, $categoryIds));
-
-            if ($value !== null) {
-                $map[$project->id] = $value->name;
-            }
-        }
-
-        return $map;
+        return DB::table('taggables')
+            ->join('tag_values', 'tag_values.id', '=', 'taggables.tag_value_id')
+            ->where('taggables.taggable_type', (new Project)->getMorphClass())
+            ->whereIn('taggables.tag_category_id', StudyRuns::categoryIds('scenario'))
+            ->whereIn('taggables.taggable_id', $runs->modelKeys())
+            ->pluck('tag_values.name', 'taggables.taggable_id')
+            ->all();
     }
 }

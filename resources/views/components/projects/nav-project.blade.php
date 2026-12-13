@@ -1,14 +1,8 @@
 @props([
     'project',
-    'groups',
     'current' => false,
     'outsideFilter' => false, {{-- the open project, kept in the list although the tag filter hides it --}}
 ])
-
-@php
-    $pivotGroupId = $project->pivot?->project_group_id;
-    $groupId = $pivotGroupId === null ? null : (int) $pivotGroupId;
-@endphp
 
 {{--
     One project in the sidebar, with the menu that files it.
@@ -32,25 +26,12 @@
             <x-more-button :label="__('groups.menus.project')" />
 
             <flux:menu>
-                {{-- Zone 1: everyone who reads the project files it for themselves.
-                     Ticking the group it already sits in takes it back out. --}}
-                {{-- The heading labels the list below it. Without a single group
-                     there is no list, and it would stand alone over the entry that
-                     creates the first one. --}}
-                @if ($groups->isNotEmpty())
-                    <flux:menu.heading>{{ __('groups.menus.file_in') }}</flux:menu.heading>
-                @endif
-
-                @foreach ($groups as $group)
-                    {{-- The tick lives in a data attribute the custom element writes
-                         itself, and Livewire's morph would strip it. Folding the state
-                         into the key replaces the node instead, so it re-reads `checked`. --}}
-                    <flux:menu.checkbox
-                        wire:key="file-{{ $project->id }}-{{ $group->id }}-{{ (int) ($groupId === $group->id) }}"
-                        :checked="$groupId === $group->id"
-                        wire:click="toggleGroup({{ $project->id }}, {{ $group->id }})"
-                    >{{ $group->name }}</flux:menu.checkbox>
-                @endforeach
+                {{-- Zone 1: everyone who reads the project files it for themselves. The
+                     groups are listed once, in the list's filing dialog: one checkbox per
+                     group in every row's menu was 64 × 640 entries with the study's cells. --}}
+                <flux:menu.item icon="folder" wire:click="startFiling({{ $project->id }})">
+                    {{ __('groups.actions.file') }}
+                </flux:menu.item>
 
                 <flux:menu.item icon="folder-plus" wire:click="$dispatchTo('projects.project-group-dialogs', 'new-group', { project: {{ $project->id }} })">
                     {{ __('groups.actions.create_group') }}

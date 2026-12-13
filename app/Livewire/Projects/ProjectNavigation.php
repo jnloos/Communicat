@@ -10,6 +10,7 @@ use App\Models\ProjectGroup;
 use App\Models\TagCategory;
 use App\Models\TagScope;
 use App\Models\User;
+use Flux\Flux;
 use Illuminate\Contracts\Pagination\Paginator;
 use Livewire\Attributes\Authorize;
 use Livewire\Attributes\Locked;
@@ -67,6 +68,19 @@ class ProjectNavigation extends Component
     public string $tagFilterMode = TagFilterMode::Cut->value;
 
     /**
+     * Drawers unfolded in this page view. A folded drawer is not read: the study
+     * files its runs into 64 cell groups, and rendering all of them would put
+     * 640 rows on every page. Client-writable, but only ever narrows reads of
+     * the user's own projects.
+     *
+     * @var list<int>
+     */
+    public array $openedGroups = [];
+
+    /** The project whose filing dialog is open; toggleGroup() checks it again. */
+    public ?int $filingProjectId = null;
+
+    /**
      * Where render() pinned the open project on top of a page it is not on: a
      * group id, 'ungrouped', or null. Per request only, so private.
      */
@@ -88,6 +102,23 @@ class ProjectNavigation extends Component
         $user = $this->user();
 
         $project->fileInGroupFor($user, $project->groupIdFor($user) === $group->id ? null : $group->id);
+        $this->openedGroups[] = $group->id;
+        $this->filingProjectId = null;
+        Flux::modal('project-file')->close();
+    }
+
+    /** Called by the folded drawer's header when it unfolds for the first time. */
+    public function expandGroup(int $groupId): void
+    {
+        $this->openedGroups[] = $groupId;
+    }
+
+    /** One filing dialog for the whole list, instead of every group in every row's menu. */
+    #[Authorize('view', 'project')]
+    public function startFiling(Project $project): void
+    {
+        $this->filingProjectId = $project->id;
+        Flux::modal('project-file')->show();
     }
 
     /**
@@ -150,9 +181,13 @@ class ProjectNavigation extends Component
             $groups = $groups->filter(fn (ProjectGroup $group) => $counts->has($group->id) || $group->id === $openGroupId)->values();
         }
 
+        // Unfolded (filter on, open project, opened by hand) or empty drawers are read; null marks a folded one.
         $grouped = $groups->mapWithKeys(fn (ProjectGroup $group) => [
-            $group->id => $this->page($filter, $group->id, $open),
+            $group->id => ! $filter->isEmpty() || $group->id === $openGroupId || ! $counts->has($group->id) || in_array($group->id, $this->openedGroups, true)
+                ? $this->page($filter, $group->id, $open)
+                : null,
         ])->all();
+        $filing = $this->filingProjectId === null ? null : $user->projects()->whereKey($this->filingProjectId)->first();
         $ungrouped = $this->page($filter, null, $open);
 
         return view('livewire.projects.project-navigation', [
@@ -170,6 +205,7 @@ class ProjectNavigation extends Component
             // Only the no-match message reads it, and that needs categories to filter by.
             'matchCount' => $tagCategories->isNotEmpty() ? (int) $counts->sum() : null,
             'outsideFilterProjectId' => $outsideFilterProjectId,
+            'filingGroupId' => $filing === null ? null : $this->groupIdOf($filing),
         ]);
     }
 
