@@ -98,6 +98,7 @@
 
         <x-confirm-modal />
         <x-discard-modal />
+        <x-app-version />
         @fluxScripts
     </body>
 </html>

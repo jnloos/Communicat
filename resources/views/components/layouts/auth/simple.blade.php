@@ -17,6 +17,7 @@
                 </div>
             </div>
         </div>
+        <x-app-version />
         @fluxScripts
     </body>
 </html>
