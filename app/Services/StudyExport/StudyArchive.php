@@ -73,7 +73,7 @@ final class StudyArchive
         TXT;
 
     /**
-     * @param  array<string, array{list<string>, list<array<string, scalar|null>>}>  $tables  file name => [columns, rows]
+     * @param  array<string, array{list<string>, iterable<array<string, scalar|null>>}>  $tables  file name => [columns, rows]
      */
     public function write(string $path, array $tables): void
     {
@@ -83,14 +83,22 @@ final class StudyArchive
             throw new RuntimeException("Could not open {$path} for writing.");
         }
 
-        foreach ($tables as $name => [$columns, $rows]) {
-            $zip->addFromString($name, $this->csv($columns, $rows));
-        }
+        // Each table goes to a file of its own first: ZipArchive reads the files only at close(), and a string would hold the whole table in memory.
+        $files = [];
 
-        $zip->addFromString('README.txt', self::README."\n");
+        try {
+            foreach ($tables as $name => [$columns, $rows]) {
+                $files[] = $file = $this->csv($columns, $rows);
+                $zip->addFile($file, $name);
+            }
 
-        if (! $zip->close()) {
-            throw new RuntimeException("Could not finish the archive {$path}.");
+            $zip->addFromString('README.txt', self::README."\n");
+
+            if (! $zip->close()) {
+                throw new RuntimeException("Could not finish the archive {$path}.");
+            }
+        } finally {
+            array_map(fn (string $file) => @unlink($file), $files);
         }
     }
 
@@ -98,11 +106,13 @@ final class StudyArchive
      * NULL becomes an empty cell, never 0; a float is rounded to six places.
      *
      * @param  list<string>  $columns
-     * @param  list<array<string, scalar|null>>  $rows
+     * @param  iterable<array<string, scalar|null>>  $rows
+     * @return string the path of the written CSV file
      */
-    private function csv(array $columns, array $rows): string
+    private function csv(array $columns, iterable $rows): string
     {
-        $handle = fopen('php://temp', 'r+');
+        $file = tempnam(sys_get_temp_dir(), 'study-export') ?: throw new RuntimeException('Could not create a temporary file for the export.');
+        $handle = fopen($file, 'w');
 
         fputcsv($handle, $columns, escape: '');
 
@@ -114,10 +124,8 @@ final class StudyArchive
             }, $columns), escape: '');
         }
 
-        rewind($handle);
-        $content = stream_get_contents($handle);
         fclose($handle);
 
-        return $content;
+        return $file;
     }
 }

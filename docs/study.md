@@ -247,6 +247,12 @@ up to 20 run ids) and exits FAILURE on any. Rules:
 
 Run it before an export and after anything unusual. It neither pauses nor alerts.
 
+**Exporting the whole study.** Use `php artisan study:export-turns <path>.zip` on the server. It writes the
+tables row by row, so memory stays at about one run, but it reads each run on its own (about 35,000 queries for
+4,608 runs): a web request (`/statistics/{question}/export`) runs into the PHP and nginx timeouts long before that.
+Settings > Transfer > "export everything" unpacks every prompt of every run into JSON (several GB in `/tmp`); for the
+study, `study:backup` is the copy to keep.
+
 **Duplicate turns, hard guard.** `job_logs` has a unique index `(project_id, turn_index)` (migration
 `2026_12_09_000003`, replacing the plain `job_logs_project_turn_index`; NULL turn indexes stay allowed). The migration
 first lists existing duplicates (project, index, count) and stops without changing any row; resolve them by hand. If

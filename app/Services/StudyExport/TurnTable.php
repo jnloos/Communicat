@@ -27,13 +27,15 @@ final class TurnTable
 
     /**
      * @param  Collection<int, Project>  $runs
-     * @return list<array<string, scalar|null>>
+     * @return iterable<array<string, scalar|null>> run by run, so the whole study (138,240 turns) is never held at once
      */
-    public function rows(Collection $runs): array
+    public function rows(Collection $runs): iterable
     {
         $expertUuids = Expert::pluck('uuid', 'id');
 
-        return $runs->flatMap(fn (Project $run) => $this->rowsOf($run, $expertUuids))->values()->all();
+        foreach ($runs as $run) {
+            yield from $this->rowsOf($run, $expertUuids)->all();
+        }
     }
 
     /**
