@@ -1,13 +1,13 @@
 {
   "id": 2,
-  "topic": "Should the residents' association replace the building's mechanical keys with electronic key cards?",
+  "topic": "Should the district's schools turn cover for absent teachers into supervised independent study instead of substitute lessons?",
   "titles": {
-    "high": "Residents' Council Chair",
-    "low": "Resident"
+    "high": "Principal",
+    "low": "Teacher"
   },
   "descriptions": {
-    "A": "You know from a locksmith's quote what electronic key cards for all doors would cost the building. You do not know how residents feel.",
-    "B": "You know from stairwell talks that some residents welcome key cards, others worry about stored entry data. You do not know what other buildings did.",
-    "C": "You know from a tenants' newsletter that several nearby buildings switched to electronic key cards last year. You do not know the costs here."
+    "A": "You know from the published cover statistics how many staff hours substitute lessons cost each term. You do not know how teachers and pupils feel.",
+    "B": "You know from corridor talks that many find substitute lessons rushed while others value the continuity. You do not know what other districts did.",
+    "C": "You know from a regional school report that schools in other districts use supervised independent study for cover. You do not know the cost."
   }
 }

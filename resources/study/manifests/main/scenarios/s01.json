@@ -1,13 +1,13 @@
 {
   "id": 1,
-  "topic": "Should the community garden replace half of its individual plots with a shared orchard?",
+  "topic": "Should the school switch from 45-minute lessons to 90-minute blocks?",
   "titles": {
-    "high": "Garden Club President",
-    "low": "Plot Holder"
+    "high": "Teacher",
+    "low": "Pupil"
   },
   "descriptions": {
-    "A": "You know the price list for fruit trees and tools that a nursery sent the garden. You do not know how plot holders feel.",
-    "B": "You know from chats at the gate that several plot holders fear losing their beds. You do not know what other gardens did.",
-    "C": "You know from a regional newsletter that two nearby gardens planted shared orchards last year. You do not know what it would cost."
+    "A": "You know from the posted room plan that longer blocks mean fewer room changes but more break supervision. You do not know how others feel.",
+    "B": "You know from corridor talks that many at school doubt anyone can focus for ninety minutes. You do not know what other schools did.",
+    "C": "You know from the school authority's newsletter that two schools nearby switched to ninety-minute blocks last year. You do not know the cost."
   }
 }

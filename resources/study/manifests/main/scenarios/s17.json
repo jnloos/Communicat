@@ -1,13 +1,13 @@
 {
   "id": 17,
-  "topic": "Should the amateur theatre group stage a well-known comedy instead of a new play by a local author?",
+  "topic": "Should the town replace its New Year's reception with a summer open day at the town hall?",
   "titles": {
-    "high": "Group Director",
-    "low": "Cast Member"
+    "high": "Committee Chair",
+    "low": "Town Resident"
   },
   "descriptions": {
-    "A": "You know that a well-known comedy usually requires paying fees for the performance rights. You do not know how the audience feels.",
-    "B": "You know that regular audience members often ask for familiar comedies after shows. You do not know what other groups have done.",
-    "C": "You know that a nearby theatre group staged a new local play last season. You do not know what either play would cost."
+    "A": "You know from the budget plan what the New Year's reception and a summer open day would cost. You do not know how residents feel.",
+    "B": "You know from talks at the last reception that many guests enjoy it, others find it formal. You do not know what other towns did.",
+    "C": "You know from the municipal association's newsletter that some towns replaced their reception with a summer open day. You do not know the cost."
   }
 }

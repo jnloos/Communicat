@@ -1,13 +1,13 @@
 {
   "id": 19,
-  "topic": "Should the museum friends' association replace its monthly guided tours with one large annual members' day?",
+  "topic": "Should the city's garden associations split vacant plots into half-plots to shorten their waiting lists?",
   "titles": {
-    "high": "Board President",
-    "low": "Member"
+    "high": "Association Chair",
+    "low": "Plot Holder"
   },
   "descriptions": {
-    "A": "You know that the monthly tours rely on volunteer time and a small guide fee. You do not know how members feel.",
-    "B": "You know that a small group of members attends almost every monthly tour. You do not know what other associations do.",
-    "C": "You know that a friends' association at another museum holds one annual members' day. You do not know what it costs."
+    "A": "You know from an offer on the notice board what fences and meters for split plots cost. You do not know how plot holders feel.",
+    "B": "You know from chats at the gate that plot holders fear smaller plots and more traffic. You do not know what other associations did.",
+    "C": "You know from the regional federation's newsletter that two associations split vacant plots to shorten their waiting lists. You do not know the cost."
   }
 }

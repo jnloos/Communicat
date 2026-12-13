@@ -1,13 +1,13 @@
 {
   "id": 23,
-  "topic": "Should the town festival team give the main stage to local bands instead of a paid headliner?",
+  "topic": "Should the town's clubs cancel this year's joint summer festival, their main fundraiser, because too few helpers have signed up?",
   "titles": {
-    "high": "Festival Coordinator",
-    "low": "Volunteer"
+    "high": "Board Chair",
+    "low": "Helper"
   },
   "descriptions": {
-    "A": "You know from the festival budget that a well-known headliner would use most of the music money. You do not know how visitors feel.",
-    "B": "You know from the visitor survey that many people enjoy seeing local bands on the big stage. You do not know what other festivals do.",
-    "C": "You know from a regional events newsletter that several town festivals booked only local bands last year. You do not know what a headliner costs."
+    "A": "You know from the festival committee's report how much last year's joint festival earned and cost. You do not know how members feel.",
+    "B": "You know from the helper list and from talks that members feel tired of organising the festival. You do not know what other clubs did.",
+    "C": "You know from the local paper that clubs in neighbouring towns scaled down or cancelled their summer festivals. You do not know the costs."
   }
 }

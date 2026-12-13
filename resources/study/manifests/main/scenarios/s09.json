@@ -1,13 +1,13 @@
 {
   "id": 9,
-  "topic": "Should the town introduce a small fee for bulky waste pickups that are currently free?",
+  "topic": "Should the stores spend this year's shared budget on renovating their staff rooms rather than on seasonal window displays?",
   "titles": {
-    "high": "Head of Public Services",
-    "low": "Trainee"
+    "high": "Store Manager",
+    "low": "Sales Trainee"
   },
   "descriptions": {
-    "A": "You know from the published budget that free bulky waste pickups cost the town more each year. You do not know how residents feel.",
-    "B": "You know from calls to the service line that many residents value the free pickups highly. You do not know what other towns charge.",
-    "C": "You know from a regional news item that several nearby towns charge a small fee per pickup. You do not know the costs here."
+    "A": "You know from the regional budget notice what a staff room renovation and new window displays would cost. You do not know how staff feel.",
+    "B": "You know from break room talks that staff find their rooms cramped but like the displays. You do not know what other regions did.",
+    "C": "You know from the last regional meeting that another region spent its shared budget on staff rooms last year. You do not know the cost."
   }
 }

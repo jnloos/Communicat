@@ -1,13 +1,13 @@
 {
   "id": 15,
-  "topic": "Should the orientation week for new students replace its city rally with a campus project day?",
+  "topic": "Should the three neighbouring towns close the smallest of their outdoor pools and invest the savings in the other two?",
   "titles": {
-    "high": "Orientation Week Coordinator",
-    "low": "Orientation Tutor"
+    "high": "Mayor",
+    "low": "Citizen"
   },
   "descriptions": {
-    "A": "You know that the city rally needs printed maps and small prizes for each team. You do not know how new students feel.",
-    "B": "You know that some first-year students last year found the rally long and tiring. You do not know what other universities did.",
-    "C": "You know that another university replaced its rally with a project day recently. You do not know what either format costs."
+    "A": "You know from the joint draft budget what each town's pool costs to run and which need repairs. You do not know how residents feel.",
+    "B": "You know from letters to the local paper that residents near the smallest pool want it kept. You do not know what other towns did.",
+    "C": "You know from the regional newspaper that towns elsewhere closed one of their pools and renovated the others. You do not know the savings."
   }
 }

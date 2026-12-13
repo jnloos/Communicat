@@ -1,13 +1,13 @@
 {
   "id": 22,
-  "topic": "Should the town's new walking trail run through the forest rather than along the river?",
+  "topic": "Should the hiking federation stop marking its least-used trails so volunteers can focus on the busiest routes?",
   "titles": {
-    "high": "Project Manager",
-    "low": "Working Group Member"
+    "high": "Local Group Chair",
+    "low": "Volunteer"
   },
   "descriptions": {
-    "A": "You know from the planning office's estimate that the river route needs a short new bridge. You do not know how walkers feel.",
-    "B": "You know from the public meeting that some walkers prefer the quiet forest, others the river path. You do not know what other towns chose.",
-    "C": "You know from a hiking association report that several nearby towns built new trails along rivers. You do not know what either route costs."
+    "A": "You know from the federation's circular what paint and signs for one kilometre of trail cost. You do not know how hikers feel.",
+    "B": "You know from talks with trail volunteers that they are attached to the quiet routes they tend. You do not know what other federations did.",
+    "C": "You know from the national hiking newsletter that several other federations recently stopped marking their least-used trails. You do not know the savings."
   }
 }

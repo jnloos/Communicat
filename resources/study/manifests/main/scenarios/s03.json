@@ -1,13 +1,13 @@
 {
   "id": 3,
-  "topic": "Should the owners' association ban bicycles from the stairwell and build a bike shed in the yard?",
+  "topic": "Should the final-year students replace their graduation ball with a weekend trip for the whole year group?",
   "titles": {
-    "high": "Owners' Council Chair",
-    "low": "Owner"
+    "high": "Class Teacher",
+    "low": "Student"
   },
   "descriptions": {
-    "A": "You know from a posted quote what a lockable bike shed in the yard would cost. You do not know how owners feel.",
-    "B": "You know from stairwell talks that some owners find hallway bikes annoying, others rely on them. You do not know what other buildings do.",
-    "C": "You know from a property managers' newsletter that many buildings now have bike sheds in the yard. You do not know the costs here."
+    "A": "You know from the committee's price list what the ball and a weekend trip would cost per student. You do not know how others feel.",
+    "B": "You know from talks in the year group that many want the ball, others prefer a trip. You do not know what other schools did.",
+    "C": "You know from the regional newspaper that two nearby schools replaced their balls with trips for the year group. You do not know the cost."
   }
 }

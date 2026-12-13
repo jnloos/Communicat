@@ -1,13 +1,13 @@
 {
   "id": 24,
-  "topic": "Should the project team delay the launch of the new booking software until all staff are trained?",
+  "topic": "Should the local heritage association replace its printed yearbook with a short quarterly newsletter?",
   "titles": {
-    "high": "Project Lead",
-    "low": "Project Assistant"
+    "high": "Board Member",
+    "low": "Ordinary Member"
   },
   "descriptions": {
-    "A": "You know from the project plan that a delay means paying for two systems for three months. You do not know how staff feel.",
-    "B": "You know from training sessions that several staff members still feel unsure about the software. You do not know what other offices did.",
-    "C": "You know from a user forum that several organisations launched the same software before training everyone. You do not know what a delay costs."
+    "A": "You know from the printer's invoice on the notice board what the printed yearbook costs each year. You do not know how members feel.",
+    "B": "You know from talks at meetings that many members value the printed yearbook as a keepsake. You do not know what other associations did.",
+    "C": "You know from the federation's newsletter that several heritage associations replaced their yearbooks with short newsletters. You do not know the cost."
   }
 }

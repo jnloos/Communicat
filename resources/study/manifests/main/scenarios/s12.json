@@ -1,13 +1,13 @@
 {
   "id": 12,
-  "topic": "Should this year's citizens' budget pay for new benches on the market square instead of flower beds along the main street?",
+  "topic": "Should the office floors remove personal printers and keep one shared print room per floor?",
   "titles": {
-    "high": "Office Director",
+    "high": "Division Director",
     "low": "Office Clerk"
   },
   "descriptions": {
-    "A": "You know from the published price list what new benches and flower beds would each cost. You do not know how residents feel.",
-    "B": "You know from the online forum that residents posted many comments on both proposals. You do not know what other towns have chosen.",
-    "C": "You know from a national report that over a hundred towns run citizens' budgets. You do not know what each option costs."
+    "A": "You know from a notice in the print room what toner and maintenance for printers cost yearly. You do not know how colleagues feel.",
+    "B": "You know from corridor talks that many colleagues like having a printer at their own desk. You do not know what other floors did.",
+    "C": "You know from another floor's report that it removed personal printers and kept one shared print room. You do not know the savings."
   }
 }

@@ -1,13 +1,13 @@
 {
   "id": 16,
-  "topic": "Should the school newspaper switch from a printed edition to an online-only edition?",
+  "topic": "Should live music at the town festival end at 10 p.m. instead of midnight?",
   "titles": {
-    "high": "Editor-in-Chief",
-    "low": "Reporter"
+    "high": "Council Member",
+    "low": "Local Resident"
   },
   "descriptions": {
-    "A": "You know that printing each edition is the largest regular expense. You do not know how readers feel about going online.",
-    "B": "You know that many readers pick up the printed copy in the hallway. You do not know what other schools have done.",
-    "C": "You know that several schools nearby have already moved their newspapers online. You do not know what printing costs here."
+    "A": "You know from the council papers what security and cleaning cost for the late festival hours. You do not know how residents feel.",
+    "B": "You know from the information stand that residents complain about late music while clubs want longer evenings. You do not know what other towns did.",
+    "C": "You know from the regional newspaper that several towns in the area end festival music at ten. You do not know the cost."
   }
 }

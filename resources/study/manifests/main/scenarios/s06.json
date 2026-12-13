@@ -1,13 +1,13 @@
 {
   "id": 6,
-  "topic": "Should the department set two fixed office days per week for everyone?",
+  "topic": "Should the faculty move the exam period from the last week of term to two weeks after term ends?",
   "titles": {
-    "high": "Department Manager",
-    "low": "Office Assistant"
+    "high": "Professor",
+    "low": "Undergraduate Student"
   },
   "descriptions": {
-    "A": "You know from the booking system that desks and rooms sit mostly unused on Mondays and Fridays. You do not know how colleagues feel.",
-    "B": "You know from team chats that several colleagues value choosing their own home office days. You do not know what other teams decided.",
-    "C": "You know from the company newsletter that several teams already set fixed shared office days. You do not know what it would save."
+    "A": "You know from the room booking plan what extra rooms and invigilators a later exam period would cost. You do not know how students feel.",
+    "B": "You know from talks on campus that students want more preparation time but fear losing their break. You do not know what other faculties did.",
+    "C": "You know from the university newsletter that two faculties moved their exams to after the end of term. You do not know the cost."
   }
 }

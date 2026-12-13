@@ -1,13 +1,13 @@
 {
   "id": 4,
-  "topic": "Should the neighbourhood association replace its summer street party with an autumn flea market?",
+  "topic": "Should the school spend this year's funds on a quiet study room rather than new benches in the courtyard?",
   "titles": {
-    "high": "Head of the Neighbourhood Association",
-    "low": "Member"
+    "high": "Subject Teacher",
+    "low": "Pupil"
   },
   "descriptions": {
-    "A": "You know from posted quotes that a flea market needs fewer tents and permits than a party. You do not know how neighbours feel.",
-    "B": "You know from street chats that many neighbours look forward to the summer party each year. You do not know what other associations did.",
-    "C": "You know from the district newsletter that two nearby associations switched to autumn flea markets. You do not know what it would cost."
+    "A": "You know from the school's budget notice what a study room and new courtyard benches would each cost. You do not know how pupils feel.",
+    "B": "You know from talks at break that many pupils want a study room, others want outdoor seating. You do not know what other schools did.",
+    "C": "You know from the school newsletter that a neighbouring school opened a quiet study room for pupils last year. You do not know the cost."
   }
 }

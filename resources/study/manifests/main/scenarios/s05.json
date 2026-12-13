@@ -1,13 +1,13 @@
 {
   "id": 5,
-  "topic": "Should the department give up fixed desks and switch to desk sharing?",
+  "topic": "Should the university replace its printed course handbooks with an online catalogue only?",
   "titles": {
-    "high": "Department Head",
-    "low": "Clerk"
+    "high": "Dean",
+    "low": "Student"
   },
   "descriptions": {
-    "A": "You know from the shared floor plan that many paid-for desks stay empty most days. You do not know how colleagues feel about it.",
-    "B": "You know from coffee breaks that several colleagues are attached to their own desks. You do not know what other departments have done.",
-    "C": "You know from the company newsletter that two departments switched to shared desks last year. You do not know what it would save."
+    "A": "You know from the faculty budget sheet how much printing the course handbooks costs each year. You do not know how students feel.",
+    "B": "You know from a survey that many students like printed handbooks, others use only online pages. You do not know what other universities did.",
+    "C": "You know from a student union newsletter that two other universities now publish their course catalogue only online. You do not know the cost."
   }
 }

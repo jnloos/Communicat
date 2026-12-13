@@ -1,13 +1,13 @@
 {
   "id": 8,
-  "topic": "Should the department introduce a quiet hour each morning without meetings or calls?",
+  "topic": "Should the teams keep the first two hours of each morning free of meetings and calls?",
   "titles": {
-    "high": "Division Manager",
-    "low": "Team Assistant"
+    "high": "Department Head",
+    "low": "Trainee"
   },
   "descriptions": {
-    "A": "You know from the shared calendar that most internal calls and meetings now take place in the morning. You do not know how colleagues feel.",
-    "B": "You know from team chats that some colleagues want quiet mornings, others need quick answers from each other. You do not know what other teams decided.",
-    "C": "You know from the company newsletter that two departments introduced a quiet hour every morning last year. You do not know what it would cost here."
+    "A": "You know from a team email that morning meetings forced many customer appointments to move last month. You do not know how colleagues feel.",
+    "B": "You know from corridor talks that some colleagues want quiet mornings, others fear being unreachable. You do not know what other teams did.",
+    "C": "You know from the company newsletter that another site introduced meeting-free mornings last spring. You do not know the cost in lost availability."
   }
 }

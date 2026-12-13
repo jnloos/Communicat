@@ -1,13 +1,13 @@
 {
   "id": 10,
-  "topic": "Should the citizens' office replace walk-in hours with online appointment booking only?",
+  "topic": "Should the bank replace its two smallest branches with a mobile branch that visits once a week?",
   "titles": {
-    "high": "Office Director",
-    "low": "Administrative Assistant"
+    "high": "Executive Board Member",
+    "low": "Bank Clerk"
   },
   "descriptions": {
-    "A": "You know from the published staff plan that walk-in hours tie up two counters all morning. You do not know how residents feel.",
-    "B": "You know from counter conversations that some residents like dropping by without booking ahead. You do not know what other offices did.",
-    "C": "You know from a national survey that many residents already handle official matters online. You do not know what it would save here."
+    "A": "You know from the staff magazine what the two smallest branches cost compared with a mobile branch. You do not know how customers feel.",
+    "B": "You know from conversations at the counter that many customers value a branch within walking distance. You do not know what other banks did.",
+    "C": "You know from the local newspaper that a neighbouring bank replaced several small branches with a mobile branch. You do not know the cost."
   }
 }
