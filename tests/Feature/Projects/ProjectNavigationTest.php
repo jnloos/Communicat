@@ -35,7 +35,9 @@ class ProjectNavigationTest extends TestCase
     /** The view is handed groups and their projects; this is what the sidebar renders once the drawer is unfolded. */
     private function projectsInGroup(mixed $component, ProjectGroup $group): Collection
     {
-        if (($component->viewData('grouped')[$group->id] ?? false) === null) {
+        $grouped = $component->viewData('grouped');
+
+        if (array_key_exists($group->id, $grouped) && $grouped[$group->id] === null) {
             $component->call('expandGroup', $group->id);
         }
 
