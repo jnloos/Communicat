@@ -125,7 +125,9 @@ class QuestionEditorTest extends TestCase
 
         $this->spokenRun($user);
 
+        // The cached answer stays until it is asked for again.
         Livewire::test(QuestionEditor::class, ['questionId' => $question->id])
+            ->call('evaluate')
             ->assertSeeHtml('data-spread')
             ->assertSee('± σ')
             ->assertSee('standard deviation 0.0 %')
@@ -845,6 +847,7 @@ class QuestionEditorTest extends TestCase
             ->assertSee('seat 1')
             ->assertSee('seat 3')
             ->set('definition.form', 'trajectory')
+            ->call('evaluate')
             ->assertSeeHtml('curves-row-');
     }
 
@@ -866,6 +869,7 @@ class QuestionEditorTest extends TestCase
         $this->spokenRun($user)->setTag($seat, $seat->values()->create(['name' => 'seat 4', 'position' => 4]));
 
         Livewire::test(QuestionEditor::class, ['questionId' => $question->id])
+            ->call('evaluate')
             ->assertSeeHtml('--columns: 4')
             ->assertSeeHtml('data-panel-carousel')
             ->assertSeeHtml('data-flux-carousel-slide')
