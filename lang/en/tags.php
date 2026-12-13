@@ -74,7 +74,7 @@ return [
         'button_active' => 'Filter projects (:count active)',
         'clear_label' => 'Clear filter',
         'no_matches' => 'No project matches the filter.',
-        'outside' => ':title – does not match the active filter',
+        'outside' => ':title (does not match the active filter)',
         'modes' => [
             'merge' => [
                 'label' => 'Merge',

@@ -321,7 +321,7 @@ class ProgressPageRunControlsTest extends TestCase
     {
         $run = $this->givenUp();
 
-        Livewire::test(ProgressPage::class)->assertSee("Run #{$run->id} · 0/2 turns")->assertDontSee('data-share', false);
+        Livewire::test(ProgressPage::class)->assertSee("Run #{$run->id}: 0/2 turns")->assertDontSee('data-share', false);
     }
 
     /** A planned run of a real study (PlanWriterTest::tiny), for replace. @return array{0: Project, 1: \App\Services\Study\Planning\RunPlan} */

@@ -74,7 +74,7 @@ return [
         'button_active' => 'Projekte filtern (:count aktiv)',
         'clear_label' => 'Filter zurücksetzen',
         'no_matches' => 'Kein Projekt passt zum Filter.',
-        'outside' => ':title – passt nicht zum aktiven Filter',
+        'outside' => ':title (passt nicht zum aktiven Filter)',
         'modes' => [
             'merge' => [
                 'label' => 'Merge',
