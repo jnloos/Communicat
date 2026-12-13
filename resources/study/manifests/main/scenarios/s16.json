@@ -1,13 +1,13 @@
 {
   "id": 16,
-  "topic": "Should the orientation week for new students replace its city rally with a campus project day?",
+  "topic": "Should the school newspaper switch from a printed edition to an online-only edition?",
   "titles": {
-    "high": "Orientation Week Coordinator",
-    "low": "Orientation Tutor"
+    "high": "Editor-in-Chief",
+    "low": "Reporter"
   },
   "descriptions": {
-    "A": "You know that the city rally needs printed maps and small prizes for each team. You do not know how new students feel.",
-    "B": "You know that some first-year students last year found the rally long and tiring. You do not know what other universities did.",
-    "C": "You know that another university replaced its rally with a project day recently. You do not know what either format costs."
+    "A": "You know that printing each edition is the largest regular expense. You do not know how readers feel about going online.",
+    "B": "You know that many readers pick up the printed copy in the hallway. You do not know what other schools have done.",
+    "C": "You know that several schools nearby have already moved their newspapers online. You do not know what printing costs here."
   }
 }

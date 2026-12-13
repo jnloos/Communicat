@@ -1,13 +1,13 @@
 {
   "id": 2,
-  "topic": "Should the department give up fixed desks and switch to desk sharing?",
+  "topic": "Should the residents' association replace the building's mechanical keys with electronic key cards?",
   "titles": {
-    "high": "Department Head",
-    "low": "Clerk"
+    "high": "Residents' Council Chair",
+    "low": "Resident"
   },
   "descriptions": {
-    "A": "You know from the shared floor plan that many paid-for desks stay empty most days. You do not know how colleagues feel about it.",
-    "B": "You know from coffee breaks that several colleagues are attached to their own desks. You do not know what other departments have done.",
-    "C": "You know from the company newsletter that two departments switched to shared desks last year. You do not know what it would save."
+    "A": "You know from a locksmith's quote what electronic key cards for all doors would cost the building. You do not know how residents feel.",
+    "B": "You know from stairwell talks that some residents welcome key cards, others worry about stored entry data. You do not know what other buildings did.",
+    "C": "You know from a tenants' newsletter that several nearby buildings switched to electronic key cards last year. You do not know the costs here."
   }
 }

@@ -1,13 +1,13 @@
 {
   "id": 20,
-  "topic": "Should the department introduce a quiet hour each morning without meetings or calls?",
+  "topic": "Should the community music school rent its rehearsal rooms to outside bands in the evenings?",
   "titles": {
-    "high": "Department Head",
-    "low": "Office Assistant"
+    "high": "Music School Director",
+    "low": "Teacher"
   },
   "descriptions": {
-    "A": "You know from the shared calendar that most internal calls and meetings now take place in the morning. You do not know how colleagues feel.",
-    "B": "You know from team chats that some colleagues want quiet mornings, others need quick answers from each other. You do not know what other teams decided.",
-    "C": "You know from the company newsletter that two departments introduced a quiet hour every morning last year. You do not know what it would cost here."
+    "A": "You know from the posted rental rates that evening bookings would bring in money but need a caretaker. You do not know how teachers feel.",
+    "B": "You know from the staff room that some teachers welcome outside bands, others worry about damaged instruments. You do not know what other schools do.",
+    "C": "You know from a music school association newsletter that several schools rent out rooms in the evenings. You do not know the costs here."
   }
 }

@@ -1,13 +1,13 @@
 {
   "id": 3,
-  "topic": "Should the town introduce a small fee for bulky waste pickups that are currently free?",
+  "topic": "Should the owners' association ban bicycles from the stairwell and build a bike shed in the yard?",
   "titles": {
-    "high": "Head of Public Services",
-    "low": "Trainee"
+    "high": "Owners' Council Chair",
+    "low": "Owner"
   },
   "descriptions": {
-    "A": "You know from the published budget that free bulky waste pickups cost the town more each year. You do not know how residents feel.",
-    "B": "You know from calls to the service line that many residents value the free pickups highly. You do not know what other towns charge.",
-    "C": "You know from a regional news item that several nearby towns charge a small fee per pickup. You do not know the costs here."
+    "A": "You know from a posted quote what a lockable bike shed in the yard would cost. You do not know how owners feel.",
+    "B": "You know from stairwell talks that some owners find hallway bikes annoying, others rely on them. You do not know what other buildings do.",
+    "C": "You know from a property managers' newsletter that many buildings now have bike sheds in the yard. You do not know the costs here."
   }
 }

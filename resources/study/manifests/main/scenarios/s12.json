@@ -1,13 +1,13 @@
 {
   "id": 12,
-  "topic": "Should the town's new walking trail run through the forest rather than along the river?",
+  "topic": "Should this year's citizens' budget pay for new benches on the market square instead of flower beds along the main street?",
   "titles": {
-    "high": "Project Lead",
-    "low": "Volunteer"
+    "high": "Office Director",
+    "low": "Office Clerk"
   },
   "descriptions": {
-    "A": "You know from the planning office's estimate that the river route needs a short new bridge. You do not know how walkers feel.",
-    "B": "You know from the public meeting that some walkers prefer the quiet forest, others the river path. You do not know what other towns chose.",
-    "C": "You know from a hiking association report that several nearby towns built new trails along rivers. You do not know what either route costs."
+    "A": "You know from the published price list what new benches and flower beds would each cost. You do not know how residents feel.",
+    "B": "You know from the online forum that residents posted many comments on both proposals. You do not know what other towns have chosen.",
+    "C": "You know from a national report that over a hundred towns run citizens' budgets. You do not know what each option costs."
   }
 }

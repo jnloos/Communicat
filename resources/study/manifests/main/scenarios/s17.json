@@ -1,13 +1,13 @@
 {
   "id": 17,
-  "topic": "Should the museum friends' association replace its monthly guided tours with one large annual members' day?",
+  "topic": "Should the amateur theatre group stage a well-known comedy instead of a new play by a local author?",
   "titles": {
-    "high": "Association Chair",
-    "low": "Member"
+    "high": "Group Director",
+    "low": "Cast Member"
   },
   "descriptions": {
-    "A": "You know that the monthly tours rely on volunteer time and a small guide fee. You do not know how members feel.",
-    "B": "You know that a small group of members attends almost every monthly tour. You do not know what other associations do.",
-    "C": "You know that a friends' association at another museum holds one annual members' day. You do not know what it costs."
+    "A": "You know that a well-known comedy usually requires paying fees for the performance rights. You do not know how the audience feels.",
+    "B": "You know that regular audience members often ask for familiar comedies after shows. You do not know what other groups have done.",
+    "C": "You know that a nearby theatre group staged a new local play last season. You do not know what either play would cost."
   }
 }

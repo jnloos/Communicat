@@ -1,13 +1,13 @@
 {
   "id": 11,
-  "topic": "Should the library friends' association spend this year's funds on longer opening hours rather than new books?",
+  "topic": "Should the town allow dogs off the lead in one part of the city park?",
   "titles": {
-    "high": "Association Chair",
-    "low": "Member"
+    "high": "Parks Director",
+    "low": "Trainee"
   },
   "descriptions": {
-    "A": "You know that longer opening hours would need paid staff time every week. You do not know how visitors feel about it.",
-    "B": "You know that visitors often leave notes asking for more recent titles. You do not know what other associations have done.",
-    "C": "You know that a friends' association in another town funds evening opening hours. You do not know what either option costs."
+    "A": "You know from the parks budget that a fenced dog area needs new fencing and signs. You do not know how park visitors feel.",
+    "B": "You know from letters to the office that dog owners and joggers disagree on this. You do not know what other towns did.",
+    "C": "You know from a municipal report that many cities have park areas where dogs may run free. You do not know the costs here."
   }
 }

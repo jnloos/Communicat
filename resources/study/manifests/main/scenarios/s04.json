@@ -1,13 +1,13 @@
 {
   "id": 4,
-  "topic": "Should the student council spend this year's event money on one large school party instead of several smaller events?",
+  "topic": "Should the neighbourhood association replace its summer street party with an autumn flea market?",
   "titles": {
-    "high": "Council Chair",
-    "low": "Council Member"
+    "high": "Association Chair",
+    "low": "Member"
   },
   "descriptions": {
-    "A": "You know roughly what one large school party cost last year. You do not know how pupils feel about the change.",
-    "B": "You know that many pupils talked about last year's party for weeks. You do not know what other schools have done.",
-    "C": "You know that a neighbouring school recently switched to several smaller events. You do not know what either option would cost."
+    "A": "You know from posted quotes that a flea market needs fewer tents and permits than a party. You do not know how neighbours feel.",
+    "B": "You know from street chats that many neighbours look forward to the summer party each year. You do not know what other associations did.",
+    "C": "You know from the district newsletter that two nearby associations switched to autumn flea markets. You do not know what it would cost."
   }
 }

@@ -1,13 +1,13 @@
 {
   "id": 14,
-  "topic": "Should the department open its shared folders to all staff instead of only to each team?",
+  "topic": "Should this year's class trip go to a large city instead of a nature camp?",
   "titles": {
-    "high": "Team Lead",
-    "low": "Team Member"
+    "high": "Head of Year",
+    "low": "Trainee Teacher"
   },
   "descriptions": {
-    "A": "You know from the IT desk that opening all folders takes a few days of setup. You do not know how colleagues feel.",
-    "B": "You know from team chats that some colleagues want more insight, others worry about unfinished drafts. You do not know what other teams did.",
-    "C": "You know from the company newsletter that two departments already opened their folders to all staff. You do not know what it would cost."
+    "A": "You know that the city option includes more train travel and entrance fees. You do not know how this year's pupils feel.",
+    "B": "You know that last year's group spoke warmly about the nature camp. You do not know what other schools chose this year.",
+    "C": "You know that a partner school chose a city trip for the same age group. You do not know the cost per pupil."
   }
 }

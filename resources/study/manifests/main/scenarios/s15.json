@@ -1,13 +1,13 @@
 {
   "id": 15,
-  "topic": "Should the town allow dogs off the lead in one part of the city park?",
+  "topic": "Should the orientation week for new students replace its city rally with a campus project day?",
   "titles": {
-    "high": "Head of Parks Department",
-    "low": "Trainee"
+    "high": "Orientation Week Coordinator",
+    "low": "Orientation Tutor"
   },
   "descriptions": {
-    "A": "You know from the parks budget that a fenced dog area needs new fencing and signs. You do not know how park visitors feel.",
-    "B": "You know from letters to the office that dog owners and joggers disagree on this. You do not know what other towns did.",
-    "C": "You know from a municipal report that many cities have park areas where dogs may run free. You do not know the costs here."
+    "A": "You know that the city rally needs printed maps and small prizes for each team. You do not know how new students feel.",
+    "B": "You know that some first-year students last year found the rally long and tiring. You do not know what other universities did.",
+    "C": "You know that another university replaced its rally with a project day recently. You do not know what either format costs."
   }
 }

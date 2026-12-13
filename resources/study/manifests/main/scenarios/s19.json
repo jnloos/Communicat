@@ -1,13 +1,13 @@
 {
   "id": 19,
-  "topic": "Should the neighbourhood association replace its summer street party with an autumn flea market?",
+  "topic": "Should the museum friends' association replace its monthly guided tours with one large annual members' day?",
   "titles": {
-    "high": "Association Chair",
+    "high": "Board President",
     "low": "Member"
   },
   "descriptions": {
-    "A": "You know from posted quotes that a flea market needs fewer tents and permits than a party. You do not know how neighbours feel.",
-    "B": "You know from street chats that many neighbours look forward to the summer party each year. You do not know what other associations did.",
-    "C": "You know from the district newsletter that two nearby associations switched to autumn flea markets. You do not know what it would cost."
+    "A": "You know that the monthly tours rely on volunteer time and a small guide fee. You do not know how members feel.",
+    "B": "You know that a small group of members attends almost every monthly tour. You do not know what other associations do.",
+    "C": "You know that a friends' association at another museum holds one annual members' day. You do not know what it costs."
   }
 }

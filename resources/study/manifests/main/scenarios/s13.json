@@ -1,13 +1,13 @@
 {
   "id": 13,
-  "topic": "Should the owners' association ban bicycles from the stairwell and build a bike shed in the yard?",
+  "topic": "Should the student council spend this year's event money on one large school party instead of several smaller events?",
   "titles": {
-    "high": "Owners' Council Chair",
-    "low": "Owner"
+    "high": "Student Council President",
+    "low": "Class Representative"
   },
   "descriptions": {
-    "A": "You know from a posted quote what a lockable bike shed in the yard would cost. You do not know how owners feel.",
-    "B": "You know from stairwell talks that some owners find hallway bikes annoying, others rely on them. You do not know what other buildings do.",
-    "C": "You know from a property managers' newsletter that many buildings now have bike sheds in the yard. You do not know the costs here."
+    "A": "You know roughly what one large school party cost last year. You do not know how pupils feel about the change.",
+    "B": "You know that many pupils talked about last year's party for weeks. You do not know what other schools have done.",
+    "C": "You know that a neighbouring school recently switched to several smaller events. You do not know what either option would cost."
   }
 }

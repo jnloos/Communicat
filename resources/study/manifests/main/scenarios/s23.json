@@ -1,13 +1,13 @@
 {
   "id": 23,
-  "topic": "Should the community music school rent its rehearsal rooms to outside bands in the evenings?",
+  "topic": "Should the town festival team give the main stage to local bands instead of a paid headliner?",
   "titles": {
-    "high": "Music School Director",
-    "low": "Teacher"
+    "high": "Festival Coordinator",
+    "low": "Volunteer"
   },
   "descriptions": {
-    "A": "You know from the posted rental rates that evening bookings would bring in money but need a caretaker. You do not know how teachers feel.",
-    "B": "You know from the staff room that some teachers welcome outside bands, others worry about damaged instruments. You do not know what other schools do.",
-    "C": "You know from a music school association newsletter that several schools rent out rooms in the evenings. You do not know the costs here."
+    "A": "You know from the festival budget that a well-known headliner would use most of the music money. You do not know how visitors feel.",
+    "B": "You know from the visitor survey that many people enjoy seeing local bands on the big stage. You do not know what other festivals do.",
+    "C": "You know from a regional events newsletter that several town festivals booked only local bands last year. You do not know what a headliner costs."
   }
 }
