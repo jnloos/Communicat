@@ -19,16 +19,13 @@ namespace App\Discussion\Values;
  * tokens key and name experts as "E" plus their id, which the readers fall back to.
  *
  * It wraps the stored array rather than mapping it onto fields, because old
- * runs and imported bundles may carry keys or malformed values no current
- * selector writes, and toArray() must hand every one of them back unchanged.
+ * runs may carry keys or malformed values no current selector writes, and
+ * toArray() must hand every one of them back unchanged.
  */
 final readonly class SelectionRecord
 {
     /** How runs before seat tokens named an expert: "E" and its id. */
     private const LEGACY_PREFIX = 'E';
-
-    /** Signals that are maps keyed by expert token. */
-    private const TOKEN_KEYED = ['bids'];
 
     private function __construct(private array $data) {}
 
@@ -159,65 +156,6 @@ final readonly class SelectionRecord
         return ['bid' => $signals['bids'][$token] ?? null, 'imputed' => false];
     }
 
-    /**
-     * The same record with every expert id it holds passed through $map:
-     * speaker_id, the values of tokens and signals.order, and in a record from
-     * before seat tokens the E-tokens among the keys of signals.bids, in
-     * signals.fallbacks and signals.token. Seat tokens stay: a seat is not an
-     * id. Anything that is not an id or an E-token, and any id $map leaves
-     * alone, keeps its exact value and type. Texts (reasoning) are never rewritten.
-     *
-     * @param  callable(int): int  $map
-     */
-    public function mapExpertIds(callable $map): self
-    {
-        $data = $this->data;
-        $id = fn (mixed $old) => self::mapId($old, $map);
-        $token = fn (mixed $old) => self::mapToken($old, $map);
-
-        if (array_key_exists('speaker_id', $data)) {
-            $data['speaker_id'] = $id($data['speaker_id']);
-        }
-
-        if (is_array($data['tokens'] ?? null)) {
-            $data['tokens'] = array_map($id, $data['tokens']);
-        }
-
-        if (! is_array($data['signals'] ?? null)) {
-            return new self($data);
-        }
-
-        $signals = $data['signals'];
-
-        foreach (self::TOKEN_KEYED as $key) {
-            if (is_array($signals[$key] ?? null)) {
-                $renamed = [];
-
-                foreach ($signals[$key] as $holder => $value) {
-                    $renamed[$token((string) $holder)] = $value;
-                }
-
-                $signals[$key] = $renamed;
-            }
-        }
-
-        if (is_array($signals['fallbacks'] ?? null)) {
-            $signals['fallbacks'] = array_map($token, $signals['fallbacks']);
-        }
-
-        if (array_key_exists('token', $signals)) {
-            $signals['token'] = $token($signals['token']);
-        }
-
-        if (is_array($signals['order'] ?? null)) {
-            $signals['order'] = array_map($id, $signals['order']);
-        }
-
-        $data['signals'] = $signals;
-
-        return new self($data);
-    }
-
     /** The token the record names an expert by: from tokens, else the legacy E-token of an older run. */
     private function tokenOf(int $expertId): string
     {
@@ -249,27 +187,5 @@ final readonly class SelectionRecord
         }
 
         return null;
-    }
-
-    private static function mapId(mixed $old, callable $map): mixed
-    {
-        if (! is_int($old) && ! (is_string($old) && ctype_digit($old))) {
-            return $old;
-        }
-
-        $new = $map((int) $old);
-
-        return $new === (int) $old ? $old : $new;
-    }
-
-    private static function mapToken(mixed $old, callable $map): mixed
-    {
-        if (! is_string($old) || ! preg_match('/^'.self::LEGACY_PREFIX.'(\d+)$/D', $old, $match)) {
-            return $old;
-        }
-
-        $new = $map((int) $match[1]);
-
-        return $new === (int) $match[1] ? $old : self::LEGACY_PREFIX.$new;
     }
 }

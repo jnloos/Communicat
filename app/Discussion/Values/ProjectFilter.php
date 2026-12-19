@@ -63,9 +63,4 @@ final readonly class ProjectFilter
 
         return array_values(array_unique(array_filter($ids, fn (int $id) => $id > 0)));
     }
-
-    public function withoutGroups(): self
-    {
-        return new self($this->tags, $this->pipelines, $this->models);
-    }
 }

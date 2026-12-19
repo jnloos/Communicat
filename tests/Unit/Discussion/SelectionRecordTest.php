@@ -79,28 +79,8 @@ class SelectionRecordTest extends TestCase
     {
         $stored = ['selector' => 'JudgeSelector', 'speaker_id' => 1, 'signals' => 'x', 'scores' => ['E1' => 8]];
 
-        $mapped = SelectionRecord::fromArray($stored)->mapExpertIds(fn (int $id) => $id + 1);
-
-        $this->assertSame(['selector' => 'JudgeSelector', 'speaker_id' => 2, 'signals' => 'x', 'scores' => ['E1' => 8]], $mapped->toArray());
+        $this->assertSame($stored, SelectionRecord::fromArray($stored)->toArray());
         $this->assertNull(SelectionRecord::fromArray($stored)->fallback());
-    }
-
-    public function test_map_expert_ids_renumbers_every_id_and_token_but_keeps_untouched_values_as_they_were(): void
-    {
-        $record = SelectionRecord::fromArray([
-            'speaker_id' => '1',
-            'reasoning' => 'E1 bid highest',
-            'signals' => ['bids' => ['E1' => 5, 'E9' => 3], 'fallbacks' => ['E9'], 'token' => 'E1', 'order' => ['A' => 1, 'B' => '9', 'C' => 'n/a']],
-        ]);
-
-        $mapped = $record->mapExpertIds(fn (int $id) => $id === 1 ? 2 : $id)->toArray();
-
-        $this->assertSame(2, $mapped['speaker_id']);
-        $this->assertSame('E1 bid highest', $mapped['reasoning']);
-        $this->assertSame(['E2' => 5, 'E9' => 3], $mapped['signals']['bids']);
-        $this->assertSame(['E9'], $mapped['signals']['fallbacks']);
-        $this->assertSame('E2', $mapped['signals']['token']);
-        $this->assertSame(['A' => 2, 'B' => '9', 'C' => 'n/a'], $mapped['signals']['order']);
     }
 
     /** A record since seat tokens: the readers find an expert's token in tokens, not as "E" plus its id. */
@@ -113,16 +93,5 @@ class SelectionRecordTest extends TestCase
         $this->assertSame(['bid' => 6, 'imputed' => false], $bids->bidOf(7));
         $this->assertSame(['bid' => null, 'imputed' => true], $bids->bidOf(30));
         $this->assertSame(['bid' => null, 'imputed' => false], $bids->bidOf(2), 'id 2 is not seat 2');
-    }
-
-    public function test_a_renumbering_maps_the_ids_in_tokens_and_leaves_seat_tokens_alone(): void
-    {
-        $record = SelectionRecord::written('HighestBidSelector', 7, SelectionRecord::bidSignals(['S1' => 4, 'S2' => 6], []), '', false, ['S1' => 12, 'S2' => 7]);
-
-        $mapped = $record->mapExpertIds(fn (int $id) => $id + 100);
-
-        $this->assertSame(['S1' => 112, 'S2' => 107], $mapped->toArray()['tokens']);
-        $this->assertSame(['S1' => 4, 'S2' => 6], $mapped->toArray()['signals']['bids']);
-        $this->assertSame(['bid' => 6, 'imputed' => false], $mapped->bidOf(107));
     }
 }

@@ -34,22 +34,6 @@ final readonly class TurnRange
         return ['from' => $this->from === 1 ? null : $this->from, 'to' => $this->to];
     }
 
-    /**
-     * The upper bound can only move down to $max, and never below the lower
-     * bound. A lower bound beyond $max stays, with the upper bound equal to it:
-     * the window is then empty for every run of at most $max turns, which is
-     * what the question asked for.
-     */
-    public function cappedAt(int $max): self
-    {
-        return new self($this->from, max($this->from, min($this->to ?? $max, $max)));
-    }
-
-    public function isWholeRun(): bool
-    {
-        return $this->from === 1 && $this->to === null;
-    }
-
     private static function positive(mixed $value): ?int
     {
         return is_numeric($value) && (int) $value >= 1 ? (int) $value : null;

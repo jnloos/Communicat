@@ -10,7 +10,6 @@ use App\Models\Project;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use WeakMap;
 
 /**
@@ -92,33 +91,6 @@ class SpokenTurns
             ->groupBy('project_id')
             ->map(fn (Collection $rows) => $rows->pluck('expert_id')->map(fn ($id) => (int) $id)->all())
             ->all();
-    }
-
-    /**
-     * The expert ids of everyone taking part in these runs, as a subquery: the
-     * seated and whoever spoke and left -- the same people participants() lists
-     * per run, for many runs at once.
-     *
-     * @param  list<int>  $projectIds
-     */
-    public function participantIdsIn(array $projectIds): QueryBuilder
-    {
-        return DB::table('project_contributors')
-            ->where('contributor_type', (new Expert)->getMorphClass())
-            ->whereIn('project_id', $projectIds)
-            ->select('contributor_id')
-            ->union($this->speakersIn($projectIds)->toBase());
-    }
-
-    /**
-     * Everyone with a spoken turn in these runs, as a subquery of expert ids.
-     *
-     * @param  list<int>  $projectIds
-     * @return Builder<JobLog>
-     */
-    private function speakersIn(array $projectIds): Builder
-    {
-        return $this->spoken()->whereIn('project_id', $projectIds)->select('expert_id')->distinct();
     }
 
     /** @return Builder<JobLog> the counting rule itself, for every run */

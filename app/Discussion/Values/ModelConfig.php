@@ -73,19 +73,6 @@ final readonly class ModelConfig
     }
 
     /**
-     * Every model with its provider in the label ("Claude Opus 5 (OmniRoute)"), for lists
-     * that mix providers: the same model name can sit behind two of them.
-     *
-     * @return array<string, string> model key → label
-     */
-    public static function qualifiedOptions(): array
-    {
-        return collect(config('ai.models', []))
-            ->map(fn (array $entry, string $key) => ($entry['label'] ?? $key).' ('.__('projects.providers.'.($entry['provider'] ?? '')).')')
-            ->all();
-    }
-
-    /**
      * The providers the registry actually offers, each exactly once, in registry order.
      * Labels are UI text and live in lang/{de,en}/projects.php.
      *
