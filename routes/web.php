@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\BundleExportController;
 use App\Http\Controllers\StudyExportController;
 use App\Livewire\Debug\JobDebugPanel;
 use App\Livewire\Settings\Appearance;
@@ -8,7 +7,6 @@ use App\Livewire\Settings\Attributes;
 use App\Livewire\Settings\Password;
 use App\Livewire\Settings\Profile;
 use App\Livewire\Settings\Tags;
-use App\Livewire\Settings\Transfer;
 use App\Livewire\Settings\Users;
 use App\Livewire\Statistics\StatisticsPage;
 use App\Models\Project;
@@ -46,16 +44,11 @@ Route::middleware(['auth', 'verified'])
 
             return view('project', compact('project'));
         })->name('show');
-
-        Route::get('{project}/export', [BundleExportController::class, 'project'])->can('view', 'project')->name('export');
     });
 
 Route::get('experts', function () {
     return view('experts');
 })->middleware(['auth', 'verified'])->name('experts');
-
-Route::get('experts/{expert}/export', [BundleExportController::class, 'expert'])
-    ->middleware(['auth', 'verified'])->name('experts.export');
 
 Route::middleware(['auth'])->group(function () {
     Route::redirect('settings', 'settings/profile');
@@ -66,8 +59,6 @@ Route::middleware(['auth'])->group(function () {
     Route::get('settings/users', Users::class)->can('admin')->name('settings.users');
     Route::get('settings/tags', Tags::class)->can('admin')->name('settings.tags');
     Route::get('settings/attributes', Attributes::class)->can('admin')->name('settings.attributes');
-    Route::get('settings/transfer', Transfer::class)->can('admin')->name('settings.transfer');
-    Route::get('settings/export', [BundleExportController::class, 'everything'])->can('admin')->name('settings.export');
     Route::get('statistics', StatisticsPage::class)->middleware('verified')->name('statistics');
     Route::get('statistics/{question}/export', StudyExportController::class)->middleware('verified')->whereNumber('question')->can('view', 'question')->name('statistics.export');
 

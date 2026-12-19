@@ -57,7 +57,7 @@ return [
     |                          die Texte pro Projekt mit zstd (Level 19,
     |                          braucht ext-zstd) komprimiert in
     |                          prompt_archives (lesbar über PromptLog::prompt_text,
-    |                          Debug-Panel und Bundle-Export entpacken selbst);
+    |                          das Debug-Panel entpackt selbst);
     |                          Antwort, Reasoning, Tokens, Status und Fehler
     |                          bleiben. 0 behält alle Prompts. Die Texte sind
     |                          Debug-Material und waren 95 % der Datenbank

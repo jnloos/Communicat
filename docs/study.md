@@ -9,7 +9,7 @@ its pages off.
 |---|---|
 | What Laravel does not find by itself: queue connection `study`, worker hooks, and while on: pages, alert listener | `app/Providers/StudyServiceProvider.php` |
 | Switch, tag names, queue connection `study` | `config/study.php` (`STUDY_MODULE`, default off) |
-| Study mode: while `STUDY_MODULE` is on, the browser creates, changes and deletes no project or persona, starts no discussion and imports no bundle; a badge in the sidebar says so | `config/study.php` (`lock_ui`), `ProjectPolicy`, `ExpertPolicy`, `ControlChat`, `Transfer` |
+| Study mode: while `STUDY_MODULE` is on, the browser creates, changes and deletes no project or persona, starts no discussion; a badge in the sidebar says so | `config/study.php` (`lock_ui`), `ProjectPolicy`, `ExpertPolicy`, `ControlChat`, `Transfer` |
 | Progress page `/study` (admins, polls 30 s; controls: pause/resume, start study, stop feed, continue, replace, see "Dashboard controls") | `app/Livewire/Study/ProgressPage.php`, `app/Services/Study/Progress/StudyProgress.php`, `resources/views/study/` |
 | Route `/study` (named `study.progress`, admins) | `routes/study.php` |
 | Texts | `lang/{de,en}/study.php` (`study.plan.…`, `study.progress.…`, `study.watch.…`) |
@@ -252,8 +252,7 @@ tables row by row, so memory stays at about one run, but it reads each run on it
 4,608 runs): a web request (`/statistics/{question}/export`) runs into the PHP and nginx timeouts long before that.
 The archive holds every discussion text: `turns.csv` has `message` (what the speaker said) and `thought` (the
 speaker's thought of that turn, read from its Think call), `participants.csv` has `persona_description`.
-Settings > Transfer > "export everything" unpacks every prompt of every run into JSON (several GB in `/tmp`); for the
-study, `study:backup` is the copy to keep.
+For the study, `study:backup` is the copy to keep.
 
 **Duplicate turns, hard guard.** `job_logs` has a unique index `(project_id, turn_index)` (migration
 `2026_12_09_000003`, replacing the plain `job_logs_project_turn_index`; NULL turn indexes stay allowed). The migration

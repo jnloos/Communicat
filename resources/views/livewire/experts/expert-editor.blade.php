@@ -5,21 +5,15 @@
             :heading="! $mayEdit ? __('experts.editor.view') : ($isUpdate ? __('experts.editor.update') : __('experts.editor.create'))"
             :subheading="$mayEdit ? __('experts.editor.subheading') : ($isLocked ? __('experts.editor.locked') : __('experts.editor.read_only'))"
         >
-            @if ($isUpdate)
+            @if ($isUpdate && $mayDelete)
                 {{-- What this modal does to the expert, as opposed to what the form does. --}}
                 <x-slot:actions>
                     <flux:dropdown position="bottom" align="end">
                         <x-more-button size="sm" />
                         <flux:menu>
-                            <flux:menu.item icon="arrow-down-tray" href="{{ route('experts.export', $expertId) }}">
-                                {{ __('transfer.actions.export') }}
+                            <flux:menu.item variant="danger" icon="trash" wire:click="confirmDelete">
+                                {{ __('experts.editor.delete') }}
                             </flux:menu.item>
-                            @if ($mayDelete)
-                                <flux:menu.separator/>
-                                <flux:menu.item variant="danger" icon="trash" wire:click="confirmDelete">
-                                    {{ __('experts.editor.delete') }}
-                                </flux:menu.item>
-                            @endif
                         </flux:menu>
                     </flux:dropdown>
                 </x-slot:actions>

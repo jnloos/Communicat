@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature\Transfer;
+namespace Tests\Feature\Models;
 
 use App\Models\Expert;
 use App\Models\Project;

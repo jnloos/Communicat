@@ -6,12 +6,10 @@ use App\Jobs\MessageGenerator;
 use App\Livewire\Experts\ExpertEditor;
 use App\Livewire\Projects\ControlChat;
 use App\Livewire\Projects\CreateProject;
-use App\Livewire\Settings\Transfer;
 use App\Models\Expert;
 use App\Models\Project;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Bus;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -78,15 +76,6 @@ class StudyModeTest extends TestCase
             ->call('save')
             ->assertForbidden();
         $this->assertSame('Ada', $expert->fresh()->name);
-    }
-
-    public function test_the_import_is_refused(): void
-    {
-        Livewire::test(Transfer::class)
-            ->set('bundle', UploadedFile::fake()->createWithContent('x.zip', 'nope'))
-            ->assertSet('stage', 'upload')
-            ->assertHasErrors('bundle')
-            ->assertSee(__('transfer.import.study_mode'));
     }
 
     public function test_the_sidebar_shows_the_badge_and_hides_new_project(): void

@@ -17,7 +17,6 @@ return [
         'users' => 'Nutzer',
         'tags' => 'Tags',
         'attributes' => 'Attribute',
-        'transfer' => 'Import/Export',
     ],
 
     'profile' => [

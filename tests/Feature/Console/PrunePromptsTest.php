@@ -9,7 +9,6 @@ use App\Models\JobLog;
 use App\Models\Project;
 use App\Models\PromptArchive;
 use App\Models\PromptLog;
-use App\Services\Transfer\ProjectExporter;
 use Carbon\CarbonInterface;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -149,17 +148,6 @@ class PrunePromptsTest extends TestCase
         $this->assertSame($archiveId, $old->fresh()->prompt_archive_id);
     }
 
-    public function test_an_archived_prompt_is_exported_as_text(): void
-    {
-        config(['discussion.prompt_retention_hours' => 24]);
-        $old = $this->log('25 hours');
-        $this->artisan('prompts:prune')->assertSuccessful();
-
-        $export = app(ProjectExporter::class)->export(Project::find($old->jobLog->project_id));
-
-        $this->assertSame('Long prompt', $export['jobs'][0]['prompts'][0]['prompt']);
-    }
-
     public function test_a_call_without_a_project_gets_the_old_note(): void
     {
         config(['discussion.prompt_retention_hours' => 24]);
@@ -197,22 +185,6 @@ class PrunePromptsTest extends TestCase
         $this->assertSame('Long prompt', $broken->fresh()->prompt);
         $this->assertNull($broken->fresh()->prompt_archive_id);
         $this->assertNotNull($fine->fresh()->prompt_archive_id);
-    }
-
-    public function test_the_export_aborts_when_an_archived_prompt_cannot_be_unpacked(): void
-    {
-        config(['discussion.prompt_retention_hours' => 24]);
-        $old = $this->log('25 hours');
-        $this->artisan('prompts:prune')->assertSuccessful();
-        PromptArchive::$zstdOverride = false;
-
-        try {
-            $this->expectException(\RuntimeException::class);
-            $this->expectExceptionMessage('ext-zstd is missing');
-            app(ProjectExporter::class)->export(Project::find($old->jobLog->project_id));
-        } finally {
-            PromptArchive::$zstdOverride = null;
-        }
     }
 
     public function test_deleting_a_project_removes_its_archives_and_calls(): void

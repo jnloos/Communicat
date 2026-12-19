@@ -8,11 +8,6 @@
                 <flux:dropdown position="bottom" align="end">
                     <x-more-button size="sm" />
                     <flux:menu>
-                        <flux:menu.item icon="arrow-down-tray"
-                            href="{{ route('project.export', $forProjectId) }}">
-                            {{ __('transfer.actions.export') }}
-                        </flux:menu.item>
-                        <flux:menu.separator/>
                         <flux:menu.item variant="danger" icon="trash" wire:click="confirmDelete">
                             {{ __('projects.edit.delete') }}
                         </flux:menu.item>

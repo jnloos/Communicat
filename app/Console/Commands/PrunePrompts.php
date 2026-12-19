@@ -11,9 +11,8 @@ use RuntimeException;
 /**
  * Packs prompt texts older than the retention window into one zstd archive per
  * project (readable again through PromptLog::$prompt_text); calls without a
- * project get a note instead. Also
- * deletes uploads left behind for as long (an uploaded bundle holds prompt
- * texts too, and Livewire only clears old uploads on the next upload). Hourly.
+ * project get a note instead. Also deletes uploads left behind for as long
+ * (Livewire only clears old uploads on the next upload). Hourly.
  */
 class PrunePrompts extends Command
 {
