@@ -12,26 +12,6 @@ namespace App\Discussion\Values;
  *   OrchestratorSelector  token, fallback
  *   JudgeSelector         token, fallback
  *   BlindJudgeSelector    label, order (letter => expert id), fallback
- *   JevSpeakerSelector    token, fallback + the Jev pick signals
- *   JevJudgeSelector      token, fallback + the Jev pick signals
- *   JevBlindJudgeSelector label, order, fallback + the Jev pick signals (probabilities by letter)
- *
- * The Jev pick signals (jevPickSignals, jevBlindPickSignals), every one prefixed
- * jev_ so they can never be mistaken for a team model's: jev_kind ("pick"),
- * jev_asked (a request was made; false for a lone candidate or when no draft was
- * handed in), jev_probabilities (option or letter => probability, empty when Jev
- * gave none or was not asked), jev_confidence, jev_model (what the response
- * names) and jev_latency_ms.
- *
- * A Score cell whose bids come from Jev (the JevBids stage puts them in the
- * payload, HighestBidSelector or JevBidSelector reads them) carries, next to the
- * ordinary bids and fallbacks -- which then hold JEV's rounded bids and the agents
- * whose Jev bid was unreadable -- the signals of jevBidSignals: jev_kind ("bid"),
- * jev_bid_resolution, jev_own_bids (what the team model bid itself, token =>
- * priority or null), jev_scores (the unrounded expected level behind each Jev
- * bid, null when unreadable), jev_confidences, jev_models (what each response
- * names) and jev_latencies_ms. JevBidSelector, used when the resolution is
- * unrounded, adds jev_tie_pool (how many agents shared the top score).
  *
  * The signals name experts by their prompt token, the seat ("S2"), which means
  * something only within its run; tokens (token => expert id, every contributing
@@ -44,15 +24,11 @@ namespace App\Discussion\Values;
  */
 final readonly class SelectionRecord
 {
-    private const KIND_PICK = 'pick';
-
-    private const KIND_BID = 'bid';
-
     /** How runs before seat tokens named an expert: "E" and its id. */
     private const LEGACY_PREFIX = 'E';
 
-    /** Signals that are maps keyed by expert token (or, for probabilities of a blind pick, by letter, which a renumbering leaves alone). */
-    private const TOKEN_KEYED = ['bids', 'jev_probabilities', 'jev_own_bids', 'jev_scores', 'jev_confidences', 'jev_models', 'jev_latencies_ms'];
+    /** Signals that are maps keyed by expert token. */
+    private const TOKEN_KEYED = ['bids'];
 
     private function __construct(private array $data) {}
 
@@ -96,92 +72,9 @@ final readonly class SelectionRecord
         return ['label' => $label, 'order' => $order, 'fallback' => $fallback];
     }
 
-    /**
-     * Jev's pick as orchestrator or judge: the pick signals plus what Jev said.
-     *
-     * @return array<string, mixed>
-     */
-    public static function jevPickSignals(JevPick $pick): array
-    {
-        return self::pickSignals($pick->key, $pick->fallback) + self::jevAnswer($pick);
-    }
-
-    /**
-     * Jev's pick as blind judge.
-     *
-     * @param  array<string, int>  $order  letter => expert id
-     * @return array<string, mixed>
-     */
-    public static function jevBlindPickSignals(JevPick $pick, array $order): array
-    {
-        return self::blindPickSignals($pick->key, $order, $pick->fallback) + self::jevAnswer($pick);
-    }
-
-    /**
-     * What Jev said when it produced the bids of a Score turn, to sit next to
-     * bidSignals() (which then holds Jev's integer bids).
-     *
-     * @param  list<JevAgentBid>  $bids
-     * @return array<string, mixed>
-     */
-    public static function jevBidSignals(array $bids, BidResolution $resolution): array
-    {
-        $byToken = fn (callable $of) => array_combine(array_map(fn (JevAgentBid $bid) => $bid->token, $bids), array_map($of, $bids));
-
-        return [
-            'jev_kind' => self::KIND_BID,
-            'jev_bid_resolution' => $resolution->value,
-            'jev_own_bids' => $byToken(fn (JevAgentBid $bid) => $bid->own),
-            'jev_scores' => $byToken(fn (JevAgentBid $bid) => $bid->jev->value),
-            'jev_confidences' => $byToken(fn (JevAgentBid $bid) => $bid->jev->confidence),
-            'jev_models' => $byToken(fn (JevAgentBid $bid) => $bid->jev->model),
-            'jev_latencies_ms' => $byToken(fn (JevAgentBid $bid) => $bid->jev->latencyMs),
-        ];
-    }
-
-    /**
-     * The bids of a Jev Score turn when the floor goes to the highest UNROUNDED
-     * Jev score (JevBidSelector): the ordinary bid signals plus how many agents
-     * shared the top score, which is the pool a tie was drawn from.
-     *
-     * @param  array<string, int>  $bids  token => rounded bid, an unreadable one already imputed
-     * @return array<string, mixed>
-     */
-    public static function jevBidPickSignals(array $bids, array $fallbacks, int $tiePool): array
-    {
-        return self::bidSignals($bids, $fallbacks) + ['jev_tie_pool' => $tiePool];
-    }
-
-    /**
-     * The unrounded Jev scores a stage left in the signals, token => score (null
-     * when unreadable); empty when there are none.
-     *
-     * @param  array<string, mixed>  $signals
-     * @return array<string, ?float>
-     */
-    public static function jevScoresIn(array $signals): array
-    {
-        $scores = $signals['jev_scores'] ?? null;
-
-        return is_array($scores) ? array_map(self::number(...), $scores) : [];
-    }
-
     public static function seatSignals(int $seat): array
     {
         return ['seat' => $seat];
-    }
-
-    /** @return array<string, mixed> */
-    private static function jevAnswer(JevPick $pick): array
-    {
-        return [
-            'jev_kind' => self::KIND_PICK,
-            'jev_asked' => $pick->asked,
-            'jev_probabilities' => $pick->probabilities,
-            'jev_confidence' => $pick->confidence,
-            'jev_model' => $pick->model,
-            'jev_latency_ms' => $pick->latencyMs,
-        ];
     }
 
     public function toArray(): array
@@ -239,58 +132,6 @@ final readonly class SelectionRecord
         }
 
         return array_key_exists('fallbacks', $signals) ? $signals['fallbacks'] !== [] : null;
-    }
-
-    /**
-     * The probability a Jev pick (orchestrator, judge, blind judge) gave the
-     * expert who actually spoke; for the blind judge, the one it gave the
-     * speaker's letter. Null for anything that is not a Jev pick, when Jev was not
-     * asked or gave nothing readable, or when there is no expert.
-     */
-    public function speakerProbability(?int $expertId): ?float
-    {
-        $signals = $this->signals();
-
-        if ($expertId === null || ($signals['jev_kind'] ?? null) !== self::KIND_PICK || ! is_array($signals['jev_probabilities'] ?? null)) {
-            return null;
-        }
-
-        $key = is_array($signals['order'] ?? null) ? self::keyOf($expertId, $signals['order']) : $this->tokenOf($expertId);
-
-        return $key === null ? null : self::number($signals['jev_probabilities'][$key] ?? null);
-    }
-
-    /**
-     * The unrounded expected level (1 to 5) Jev gave the expert who actually
-     * spoke when Jev produced the bids of a Score turn. Null for anything else,
-     * when Jev gave nothing readable, or when there is no expert.
-     */
-    public function speakerJevScore(?int $expertId): ?float
-    {
-        $signals = $this->signals();
-
-        if ($expertId === null || ($signals['jev_kind'] ?? null) !== self::KIND_BID) {
-            return null;
-        }
-
-        return self::jevScoresIn($signals)[$this->tokenOf($expertId)] ?? null;
-    }
-
-    /**
-     * Every Jev request of this turn failed or was unreadable: for a pick, the one
-     * request; for Jev bids, all of them. A turn in which Jev was not asked (a lone
-     * candidate, no draft) or answered even once is not an outage turn, and neither
-     * is anything that is not a Jev turn.
-     */
-    public function everyJevCallFellBack(): bool
-    {
-        $signals = $this->signals();
-
-        return match ($signals['jev_kind'] ?? null) {
-            self::KIND_PICK => ($signals['jev_asked'] ?? false) === true && ($signals['fallback'] ?? false) === true,
-            self::KIND_BID => ($scores = self::jevScoresIn($signals)) !== [] && array_filter($scores, fn (?float $score) => $score !== null) === [],
-            default => false,
-        };
     }
 
     /**
@@ -396,11 +237,6 @@ final readonly class SelectionRecord
     private static function string(mixed $value): ?string
     {
         return is_string($value) ? $value : null;
-    }
-
-    private static function number(mixed $value): ?float
-    {
-        return is_numeric($value) && is_finite((float) $value) ? (float) $value : null;
     }
 
     /** The key an expert id stands under: a letter in the order signal, a token in tokens. */

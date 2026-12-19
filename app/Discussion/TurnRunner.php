@@ -3,7 +3,6 @@
 namespace App\Discussion;
 
 use App\Discussion\Metrics\SpokenTurns;
-use App\Discussion\Pipelines\DeclaresDecisionModel;
 use App\Discussion\Pipelines\PipelineRegistry;
 use App\Discussion\Pipelines\TurnPipeline;
 use App\Discussion\Support\CodeProvenance;
@@ -60,13 +59,6 @@ class TurnRunner
 
         $pipeline = $this->pipelines->resolve($project->pipeline);
 
-        // A fixed decision maker that cannot be reached (no key) fails here, before a job log
-        // exists and before the team model is paid for a turn that could never be decided:
-        // it is a configuration error, not a failed turn, and it stays out of the failure rate.
-        if ($pipeline instanceof DeclaresDecisionModel) {
-            $pipeline->assertDecisionModelReady();
-        }
-
         $this->snapshotRunConfig($project, $pipeline);
 
         // The unique (project_id, turn_index) index is the guard: a job that lost the race for the
@@ -105,7 +97,7 @@ class TurnRunner
 
         $this->finish($log, $payload, JobStatus::Success, null);
 
-        return $payload->stop ? TurnResult::stop((string) $payload->reason) : TurnResult::proceed();
+        return TurnResult::proceed();
     }
 
     private function budgetIsSpent(Project $project): bool
@@ -136,10 +128,6 @@ class TurnRunner
             'model' => $model->toArray(),
             // Which code and prompt texts this run started with. Older runs lack the key.
             'provenance' => $this->provenance->toArray($model),
-            // A fixed decision maker that is not the team's model (the Jev pipelines): which one,
-            // what it decides, and the settings that shape what it answers. Every later request
-            // reads this and not the live config. Absent for every other pipeline.
-            ...($pipeline instanceof DeclaresDecisionModel ? ['decision_model' => $pipeline->decisionModel()->toArray()] : []),
             'summarize_threshold' => $project->summarizeThreshold(),
             'summarize_oldest' => $project->summarizeOldest(),
             'system_prompt' => $this->prompts->system(),

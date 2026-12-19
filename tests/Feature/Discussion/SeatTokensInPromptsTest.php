@@ -19,7 +19,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Fakes\FakeAgents;
-use Tests\Fakes\FakeJev;
 use Tests\TestCase;
 
 /**
@@ -45,7 +44,6 @@ class SeatTokensInPromptsTest extends TestCase
         FakeAgents::always(SummarizeAgent::class, ['summary' => 'Zusammenfassung.']);
         FakeAgents::always(SelectorAgent::class, ['speaker' => 'S3', 'reasoning' => 'Weil.']);
         FakeAgents::always(JudgeAgent::class, ['speaker' => 'S3', 'label' => 'A', 'reasoning' => 'Weil.']);
-        FakeJev::randomly();
 
         Expert::factory()->count(10)->create(); // ids well above the seats
         [$a, $b, $c] = Expert::factory()->count(3)->create()->all();
@@ -58,8 +56,7 @@ class SeatTokensInPromptsTest extends TestCase
             app(TurnRunner::class)->run($project->fresh());
         }
 
-        $prompts = PromptLog::pluck('prompt')->implode("\n")
-            ."\n".collect(FakeJev::prompts())->map(fn ($prompt) => $prompt->state."\n".json_encode($prompt->questions))->implode("\n");
+        $prompts = PromptLog::pluck('prompt')->implode("\n");
 
         $this->assertDoesNotMatchRegularExpression('/\bE\d+\b/', $prompts);
         $this->assertStringContainsString("{$c->name} [S1]", $prompts);

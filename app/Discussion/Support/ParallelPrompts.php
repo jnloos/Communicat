@@ -32,7 +32,7 @@ class ParallelPrompts
 {
     /**
      * Whatever a task returns must survive serialisation: a Completion for an agent
-     * call, a JevBid for a Jev request -- scalars, never an SDK response object.
+     * call -- scalars, never an SDK response object.
      *
      * @template T
      *

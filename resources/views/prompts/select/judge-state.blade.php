@@ -1,7 +1,6 @@
 {{-- What the judge reads before it decides: the task, the topic, the participants,
-     the shared memory and the drafts. Shared by select/judge (the team model, which
-     appends its DECISION block) and jev/judge (Jev, whose decision travels as the
-     question's instructions), so the two cannot drift. --}}
+     the shared memory and the drafts. Included by select/judge, which appends its
+     DECISION block. --}}
 === TASK ===
 You read drafts for the next discussion contribution and decide which one gets spoken. You do not write a contribution yourself.
 

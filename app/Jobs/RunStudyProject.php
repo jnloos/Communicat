@@ -142,7 +142,7 @@ class RunStudyProject implements ShouldQueue
             return;
         }
 
-        if (! in_array($result->reason, [JobStatus::Failed->value, JobStatus::Interrupted->value, 'jev_outage'], true)) {
+        if (! in_array($result->reason, [JobStatus::Failed->value, JobStatus::Interrupted->value], true)) {
             $this->fail(new RuntimeException("Project {$this->projectId} stopped: {$result->reason}"));
 
             return;

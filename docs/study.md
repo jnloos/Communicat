@@ -89,7 +89,7 @@ holding a seat token, and the name stays in the visible contribution.
 
 **Running (control).** `RunStudyProject` runs **one turn** under a cache lock
 (`study-run:{id}`). A spoken turn queues the run's next turn as a **fresh job**. A turn that
-fails (no words: status failed, interrupted, `jev_outage`, or a transient exception) releases
+fails (no words: status failed, interrupted, or a transient exception) releases
 **the same job**, so Laravel's `attempts()` counts the failed turns in a row; a worker that died
 mid-turn or a turn past its timeout counts too, because the job comes back after `retry_after`
 (the next job closes the leftover `running` row with `RunStudyProject::ABANDONED`). Delay: 0
@@ -176,8 +176,7 @@ replace write their usual `run_continued` / `run_replaced` events. If the study 
 pauses the whole study: no worker takes a job from it; `queue:continue study:study` or the
 dashboard lifts it (`PauseFlag`). It is a cache entry, so `cache:clear` and `optimize:clear` lift
 a pause: never clear the cache while the study runs. The reason is in the `paused` message
-(dashboard events, Discord). The circuit breaker pauses on any `AbortsRun` (model drift, Jev
-rejected), on an error text matching `study.breaker.fatal_patterns` (HTTP 401/402/403, exhausted
+(dashboard events, Discord). The circuit breaker pauses on any `AbortsRun` (model drift), on an error text matching `study.breaker.fatal_patterns` (HTTP 401/402/403, exhausted
 credit, `insufficient_quota`: core's `ErrorText` appends the provider's error code to the SDK's
 body-less 429 message), or after 8 turns in a row without a word over all runs (cache, 6 h TTL;
 reset when it trips). It never lifts itself. Workers and web app must share the host and be able

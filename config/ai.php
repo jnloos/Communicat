@@ -88,55 +88,6 @@ return [
             // (the prompt tokens in prompt_logs must match the OpenAI route).
             'headers' => ['x-omniroute-compression' => 'off'],
         ],
-
-        // TypeSafe, the host of the Jev decision model (see 'jev' below). Not a team
-        // model and never selectable in a project form: only the Jev* selectors reach
-        // it, through the SDK's Classification API. The key is read from the
-        // environment and never printed or logged.
-        'typesafe' => [
-            'driver' => 'typesafe',
-            'key' => env('TYPESAFE_API_KEY'),
-        ],
-    ],
-
-    /*
-    |--------------------------------------------------------------------------
-    | Jev, the fixed decision model (not part of the AI SDK's config schema)
-    |--------------------------------------------------------------------------
-    |
-    | The Jev pipelines (JevOrchestratorPipeline, JevQualityPipeline,
-    | JevBlindQualityPipeline, JevScorePipeline) do not ask the team's model who
-    | speaks but this one, the same for every team model.
-    |
-    | "provider" names the entry of 'providers' above that hosts it. "model" is a
-    | literal, versioned id, never an alias such as jev-latest: a stored run must
-    | always mean the same decision maker. Changing it starts a new series of
-    | cells, like changing a team model; a run that has started reads the id,
-    | provider and timeout frozen in its run_config.decision_model, not these.
-    | "timeout" is the request timeout in seconds.
-    |
-    | "retries" is how many times a request that failed for a transient reason
-    | (timeout, 429, 5xx) is sent again, with "backoff_ms" doubling each time, a
-    | Retry-After header honoured, and no wait longer than "max_wait_ms". Rejected
-    | requests (a wrong key, a format Jev refuses) are never retried: they stop the
-    | run. "max_fallback_turns" is how many turns in a row may fall back on every
-    | Jev request before the run is stopped (0 = never stop).
-    |
-    | "bid_resolution" is how JevScorePipeline compares Jev's bids: 'rounded' (the
-    | expected level rounded to 1-5, read by HighestBidSelector; the default) or
-    | 'unrounded' (JevBidSelector compares the expectations, so only exactly equal
-    | scores tie). Change it between cells, never inside a series.
-    |
-    */
-    'jev' => [
-        'provider' => 'typesafe',
-        'model' => 'jev-1.13.0',
-        'timeout' => 60,
-        'retries' => 2,
-        'backoff_ms' => 500,
-        'max_wait_ms' => 30000,
-        'max_fallback_turns' => 3,
-        'bid_resolution' => 'rounded',
     ],
 
     /*

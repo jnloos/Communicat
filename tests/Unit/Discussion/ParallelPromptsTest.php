@@ -3,7 +3,7 @@
 namespace Tests\Unit\Discussion;
 
 use App\Discussion\AbortsRun;
-use App\Discussion\Jev\JevRejected;
+use App\Discussion\ModelDrifted;
 use App\Discussion\PromptTaskAborted;
 use App\Discussion\PromptTaskFailed;
 use App\Discussion\Support\ParallelPrompts;
@@ -185,12 +185,12 @@ class ParallelPromptsTest extends TestCase
     #[DataProvider('paths')]
     public function test_an_error_that_aborts_the_run_still_aborts_it(Closure $path): void
     {
-        $e = $this->failureOf($path([static fn () => throw new JevRejected(401, 'Invalid API key')]));
+        $e = $this->failureOf($path([static fn () => throw new ModelDrifted('gpt-a', 'gpt-b')]));
 
         $this->assertInstanceOf(PromptTaskAborted::class, $e);
         $this->assertInstanceOf(AbortsRun::class, $e);
         $this->assertFalse(TransientFailure::is($e));
-        $this->assertStringContainsString('JevRejected', $e->getMessage());
+        $this->assertStringContainsString('ModelDrifted', $e->getMessage());
     }
 
     public function test_a_failure_survives_the_fallback_without_child_processes(): void

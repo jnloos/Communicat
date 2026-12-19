@@ -1,7 +1,6 @@
 {{-- What the orchestrator reads before it decides: the task, the topic, the
-     participants and the shared memory. Shared by select/orchestrator (the team
-     model, which appends its DECISION block) and jev/orchestrator (Jev, whose
-     decision travels as the question's instructions), so the two cannot drift. --}}
+     participants and the shared memory. Included by select/orchestrator, which
+     appends its DECISION block. --}}
 === TASK ===
 You are moderating a discussion and alone decide who speaks next. You do not speak yourself and give no instructions.
 

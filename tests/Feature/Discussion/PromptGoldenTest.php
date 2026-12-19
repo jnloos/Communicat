@@ -113,11 +113,11 @@ class PromptGoldenTest extends TestCase
 
         // The two partials themselves hold no include. The prompts of the study reach them either directly or
         // through a shared state view (think/prioritize-state, select/orchestrator-state, select/judge-state),
-        // which the team prompts and the states Jev reads both include; the blind judge has neither, by design.
+        // which the team prompts include; the blind judge has neither, by design.
         $this->assertEqualsCanonicalizing(['speak', 'think.speaker', 'think.propose', 'think.prioritize-state', 'select.orchestrator-state', 'select.judge-state'], $checked);
 
-        // ...so everything built on those states shows the attribute as well, Jev's views included.
-        foreach (['think.prioritize', 'select.orchestrator', 'select.judge', 'jev.bid', 'jev.orchestrator', 'jev.judge'] as $view) {
+        // ...so everything built on those states shows the attribute as well.
+        foreach (['think.prioritize', 'select.orchestrator', 'select.judge'] as $view) {
             $text = app(PromptRenderer::class)->render('prompts.'.$view, $data);
             $this->assertStringContainsString('(Student, ROSTER-MARK Owerri)', $text, $view);
         }

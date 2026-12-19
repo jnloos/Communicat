@@ -20,7 +20,7 @@ use Tests\TestCase;
 /**
  * What the team model's selectors read and how their letters fall must not move
  * while other things are built around them. The fixtures are the output of the
- * views before the Jev state partials were split out; unlike PromptGoldenTest's
+ * views before the state partials were split out; unlike PromptGoldenTest's
  * six, these carry a non-empty memory, and the blind judge (which that test
  * does not pin) is here too.
  *
@@ -70,8 +70,8 @@ class TeamSelectorGoldenTest extends TestCase
 
     /**
      * The letters the blind judge hands out for a fixed seed, turn and set of
-     * drafters. A later refactor that lets BlindJudgeSelector share DraftLabels
-     * with the Jev judge must leave every row of this table as it is.
+     * drafters. A later refactor of BlindJudgeSelector must leave every row of
+     * this table as it is.
      *
      * @return array<string, array{int, list<int>, array<string, int>}>
      */

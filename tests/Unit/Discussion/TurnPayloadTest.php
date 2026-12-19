@@ -56,14 +56,4 @@ class TurnPayloadTest extends TestCase
             'tokens' => ['S1' => $expert->id],
         ], $payload->selection()->toArray(['S1' => $expert->id]));
     }
-
-    public function test_halt_sets_stop_and_reason(): void
-    {
-        $payload = new TurnPayload(Project::factory()->create(), 1);
-
-        $payload->halt('turn_budget');
-
-        $this->assertTrue($payload->stop);
-        $this->assertSame('turn_budget', $payload->reason);
-    }
 }
