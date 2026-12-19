@@ -16,8 +16,15 @@
                 <flux:sidebar.toggle class="lg:hidden" icon="x-mark" />
             </flux:sidebar.header>
 
+            {{-- STUDY_MODULE on: the study writes projects, personas and messages, the browser only reads. --}}
+            @if (config('study.lock_ui'))
+                <flux:badge class="mx-2 self-start" size="sm" color="amber" icon="beaker">{{ __('navigation.study_mode') }}</flux:badge>
+            @endif
+
             <flux:sidebar.nav>
-                <flux:sidebar.item icon="squares-plus" :href="route('project.new')" :current="request()->routeIs('project.new')" wire:navigate>{{ __('navigation.new_project') }}</flux:sidebar.item>
+                @can('create', App\Models\Project::class)
+                    <flux:sidebar.item icon="squares-plus" :href="route('project.new')" :current="request()->routeIs('project.new')" wire:navigate>{{ __('navigation.new_project') }}</flux:sidebar.item>
+                @endcan
                 <flux:sidebar.item icon="user-circle" :href="route('experts')" :current="request()->routeIs('experts')" wire:navigate>{{ __('navigation.edit_experts') }}</flux:sidebar.item>
             </flux:sidebar.nav>
 

@@ -8,6 +8,7 @@
 
 return [
     'new_project' => 'New Project',
+    'study_mode' => 'Study mode',
     'edit_experts' => 'Edit Experts',
     'repository' => 'Repository',
     'documentation' => 'Documentation',

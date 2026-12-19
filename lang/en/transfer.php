@@ -49,6 +49,7 @@ return [
         'heading' => 'Import',
         'description' => 'A .zip exported from this app: one project, one expert or everything. You see what it would do before anything is written. Projects and experts that are already here are skipped.',
         'choose' => 'Choose a bundle',
+        'study_mode' => 'Import is locked in study mode.',
         'dropzone_heading' => 'Drop a bundle here or click to choose',
         'dropzone_text' => 'A .zip up to :mb MB; for larger ones use php artisan bundle:import',
         'failed' => 'The bundle could not be read: :message',

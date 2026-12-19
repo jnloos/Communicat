@@ -35,7 +35,8 @@ class ControlChat extends Component
 
     public function startGenerate(): void
     {
-        if ($this->loop()->isTurnRunning($this->projectId)) {
+        // While the study runs, its queue writes every message (docs/study.md).
+        if (config('study.lock_ui') || $this->loop()->isTurnRunning($this->projectId)) {
             return;
         }
 
@@ -124,13 +125,15 @@ class ControlChat extends Component
         $jobRunning = $this->loop()->isTurnRunning($this->projectId);
 
         $disabledControlsHint = null;
-        if ($jobRunning) {
+        if (config('study.lock_ui')) {
+            $disabledControlsHint = __('chat.controls.study_hint');
+        } elseif ($jobRunning) {
             $disabledControlsHint = __('chat.controls.busy_hint');
         } elseif ($this->isDispatching) {
             $disabledControlsHint = __('chat.controls.waiting_hint');
         }
 
-        $disableGenerate = $jobRunning || $this->isDispatching;
+        $disableGenerate = config('study.lock_ui') || $jobRunning || $this->isDispatching;
 
         return view('livewire.projects.control-chat', [
             // The START button is disabled while a turn is mid-flight; the STOP

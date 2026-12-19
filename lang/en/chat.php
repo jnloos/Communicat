@@ -39,6 +39,7 @@ return [
         'aria_label' => 'Discussion controls',
         'busy_hint' => 'Another operation is in progress. Try again in a moment.',
         'waiting_hint' => 'Waiting for the current expert message…',
+        'study_hint' => 'Study mode: only the study generates messages.',
         'missing_topic' => 'This project has no description. The description is the topic of the discussion; add one in the project settings, then start again.',
     ],
 

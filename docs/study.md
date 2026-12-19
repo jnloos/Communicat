@@ -9,6 +9,7 @@ its pages off.
 |---|---|
 | What Laravel does not find by itself: queue connection `study`, worker hooks, and while on: pages, alert listener | `app/Providers/StudyServiceProvider.php` |
 | Switch, tag names, queue connection `study` | `config/study.php` (`STUDY_MODULE`, default off) |
+| Study mode: while `STUDY_MODULE` is on, the browser creates, changes and deletes no project or persona, starts no discussion and imports no bundle; a badge in the sidebar says so | `config/study.php` (`lock_ui`), `ProjectPolicy`, `ExpertPolicy`, `ControlChat`, `Transfer` |
 | Progress page `/study` (admins, polls 30 s; controls: pause/resume, start study, stop feed, continue, replace, see "Dashboard controls") | `app/Livewire/Study/ProgressPage.php`, `app/Services/Study/Progress/StudyProgress.php`, `resources/views/study/` |
 | Route `/study` (named `study.progress`, admins) | `routes/study.php` |
 | Texts | `lang/{de,en}/study.php` (`study.plan.…`, `study.progress.…`, `study.watch.…`) |

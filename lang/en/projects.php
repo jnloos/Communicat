@@ -56,6 +56,7 @@ return [
         'heading' => 'Create Project',
         'subheading' => 'Set the topic the experts will discuss.',
         'submit' => 'Create project',
+        'study_mode' => 'Study mode: only the study creates projects (study:plan).',
     ],
 
     'edit' => [

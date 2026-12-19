@@ -49,6 +49,7 @@ return [
         'heading' => 'Importieren',
         'description' => 'Eine aus dieser App exportierte .zip: ein Projekt, ein Experte oder alles. Du siehst, was passieren würde, bevor etwas geschrieben wird. Projekte und Experten, die schon da sind, werden übersprungen.',
         'choose' => 'Bundle auswählen',
+        'study_mode' => 'Im Study-Modus ist der Import gesperrt.',
         'dropzone_heading' => 'Bundle hierher ziehen oder klicken',
         'dropzone_text' => 'Eine .zip bis :mb MB; größere mit php artisan bundle:import',
         'failed' => 'Das Bundle konnte nicht gelesen werden: :message',

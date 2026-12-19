@@ -56,6 +56,7 @@ return [
         'heading' => 'Projekt erstellen',
         'subheading' => 'Legen Sie das Thema fest, das die Experten diskutieren sollen.',
         'submit' => 'Projekt anlegen',
+        'study_mode' => 'Study-Modus: Projekte legt nur die Studie an (study:plan).',
     ],
 
     'edit' => [

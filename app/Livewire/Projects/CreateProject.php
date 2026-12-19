@@ -7,6 +7,7 @@ use App\Discussion\Pipelines\PipelineRegistry;
 use App\Discussion\Values\ModelConfig;
 use App\Livewire\Forms\ProjectForm;
 use App\Models\PersonaAttribute;
+use App\Models\Project;
 use App\Models\TagCategory;
 use App\Models\TagScope;
 use App\Models\TagValue;
@@ -26,6 +27,7 @@ class CreateProject extends Component
 
     public function save(OpenProject $openProject): void
     {
+        $this->authorize('create', Project::class);
         $this->form->validate();
 
         $project = $openProject->handle(auth()->user(), $this->form->attributes(), tags: $this->tagSelection, visibilities: $this->form->attributeLevels());

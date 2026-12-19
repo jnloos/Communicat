@@ -47,6 +47,13 @@ class Transfer extends Component
         $this->stage = 'upload';
         $this->report = [];
 
+        // An import writes personas and projects past their policies; the study brings its own.
+        if (config('study.lock_ui')) {
+            $this->rejectBundle(__('transfer.import.study_mode'));
+
+            return;
+        }
+
         try {
             $this->validate(['bundle' => 'required|file|max:'.UploadLimit::kilobytes()]);
 
@@ -66,7 +73,7 @@ class Transfer extends Component
 
     public function import(): void
     {
-        if ($this->stage !== 'preview' || $this->bundle === null) {
+        if ($this->stage !== 'preview' || $this->bundle === null || config('study.lock_ui')) {
             return;
         }
 
