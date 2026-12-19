@@ -13,13 +13,14 @@ use Illuminate\Support\Collection;
 /**
  * participants.csv: one row per participant as SpeakingShares reports them,
  * the seated in seat order, then everyone who spoke and has left the run,
- * seat empty. One column per persona tag category, then one per persona
+ * seat empty. persona_description is the description text the run read (a
+ * started run locks it, Expert::isLocked()). One column per persona tag category, then one per persona
  * attribute definition.
  */
 final class ParticipantTable
 {
     /** The columns before the persona tag columns, and those after them. */
-    private const HEAD = ['run_uuid', 'run_title', 'expert_uuid', 'expert_id', 'expert_token', 'name', 'seat'];
+    private const HEAD = ['run_uuid', 'run_title', 'expert_uuid', 'expert_id', 'expert_token', 'name', 'persona_description', 'seat'];
 
     private const TAIL = ['turns', 'turn_share', 'words', 'word_share', 'words_per_turn'];
 
@@ -83,6 +84,7 @@ final class ParticipantTable
             // The seat token the run's prompts and selection_json use; empty for one who left the run.
             'expert_token' => $share->seat === null ? null : Project::seatToken($share->seat),
             'name' => $expert->name,
+            'persona_description' => $expert->description,
             'seat' => $share->seat,
         ] + $this->tags->cells($expert->tagValues) + $this->attributes->cells($expert) + [
             'turns' => $share->turns,

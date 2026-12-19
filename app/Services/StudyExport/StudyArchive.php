@@ -26,6 +26,11 @@ final class StudyArchive
         run_title repeats the run's readable title from runs.csv in the other two
         files; join by run_uuid, the title is for reading only.
 
+        The texts of the discussions: turns.csv, message is what the speaker said in
+        that turn (empty when nobody spoke) and thought is the speaker's private
+        thought of that turn (empty when none was recorded). participants.csv,
+        persona_description is the description text the agent's persona read.
+
         participants.csv has one column per persona tag category and one per persona
         attribute (its value for that agent, empty when it has none; the name gets
         the prefix "attribute " when it matches another column). runs.csv has

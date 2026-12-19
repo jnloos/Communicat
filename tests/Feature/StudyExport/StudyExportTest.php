@@ -171,6 +171,31 @@ class StudyExportTest extends TestCase
         $this->assertSame('', $files['runs.csv'][0]['untouched']);
     }
 
+    public function test_turns_carry_the_message_and_the_speakers_thought(): void
+    {
+        [$viewer, $run, $alex, $kim] = $this->makeRun();
+        $alex->update(['description' => 'A retired teacher.']);
+        $spoken = $this->log($run, 1, ['expert_id' => $alex->id, 'seat' => 1, 'words' => 2, 'chars' => 9, 'thought_words' => 3, 'thought_chars' => 14]);
+        $think = ['job_log_id' => $spoken->id, 'model' => 'm', 'prompt' => 'p', 'purpose' => 'think'];
+        PromptLog::create($think + ['expert_id' => $kim->id, 'response' => '{"thought":"not the speaker"}']);
+        PromptLog::create($think + ['expert_id' => $alex->id, 'response' => '', 'status' => 'failed']);
+        PromptLog::create($think + ['expert_id' => $alex->id, 'response' => '{"thought":" I agree, mostly. "}']);
+        PromptLog::create(['job_log_id' => $spoken->id, 'model' => 'm', 'prompt' => 'p', 'purpose' => 'speak', 'expert_id' => $alex->id, 'response' => '{"thought":"no think call"}']);
+        $message = new Message;
+        $message->forceFill(['project_id' => $run->id, 'expert_id' => $alex->id, 'job_log_id' => $spoken->id, 'content' => "Hello, \"all\"\nof you"])->save();
+        $this->log($run, 2, ['status' => 'failed', 'error' => 'boom']);
+
+        $files = $this->export($run, $viewer);
+        [$one, $two] = $files['turns.csv'];
+
+        $this->assertSame("Hello, \"all\"\nof you", $one['message']);
+        $this->assertSame('I agree, mostly.', $one['thought']);
+        $this->assertSame('', $two['message']);
+        $this->assertSame('', $two['thought']);
+        $participants = collect($files['participants.csv'])->keyBy('expert_uuid');
+        $this->assertSame('A retired teacher.', $participants[$alex->uuid]['persona_description']);
+    }
+
     public function test_the_archive_explains_how_to_read_it(): void
     {
         [$viewer, $run] = $this->makeRun();
