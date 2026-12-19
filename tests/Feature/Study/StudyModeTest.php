@@ -82,6 +82,7 @@ class StudyModeTest extends TestCase
     {
         $this->get(route('experts'))
             ->assertOk()
+            ->assertSee('data-study-mode', false)
             ->assertSee(__('navigation.study_mode'))
             ->assertDontSee(route('project.new'));
     }
@@ -92,6 +93,6 @@ class StudyModeTest extends TestCase
 
         $this->assertTrue($this->admin->can('create', Project::class));
         $this->assertTrue($this->admin->can('create', Expert::class));
-        $this->get(route('experts'))->assertDontSee(__('navigation.study_mode'));
+        $this->get(route('experts'))->assertDontSee('data-study-mode', false);
     }
 }

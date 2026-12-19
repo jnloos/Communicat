@@ -13,13 +13,12 @@
                 <a href="{{ route('dashboard') }}" class="ms-1 flex min-w-0 items-center space-x-2 rtl:space-x-reverse" wire:navigate>
                     <x-app-logo />
                 </a>
+                {{-- STUDY_MODULE on: the study writes projects, personas and messages, the browser only reads. --}}
+                @if (config('study.lock_ui'))
+                    <flux:badge class="shrink-0" size="sm" color="amber" icon="beaker" data-study-mode>{{ __('navigation.study_mode') }}</flux:badge>
+                @endif
                 <flux:sidebar.toggle class="lg:hidden" icon="x-mark" />
             </flux:sidebar.header>
-
-            {{-- STUDY_MODULE on: the study writes projects, personas and messages, the browser only reads. --}}
-            @if (config('study.lock_ui'))
-                <flux:badge class="mx-2 self-start" size="sm" color="amber" icon="beaker">{{ __('navigation.study_mode') }}</flux:badge>
-            @endif
 
             <flux:sidebar.nav>
                 @can('create', App\Models\Project::class)

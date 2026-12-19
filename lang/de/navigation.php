@@ -8,7 +8,7 @@
 
 return [
     'new_project' => 'Neues Projekt',
-    'study_mode' => 'Study-Modus',
+    'study_mode' => 'Study',
     'edit_experts' => 'Experten bearbeiten',
     'repository' => 'Repository',
     'documentation' => 'Dokumentation',
