@@ -219,7 +219,7 @@ class StudyExportTest extends TestCase
         $this->assertStringStartsWith('run_uuid,run_title,turn_index,', $zip->getFromName('turns.csv'));
     }
 
-    public function test_the_download_holds_the_three_files_and_only_the_viewers_runs(): void
+    public function test_the_command_writes_the_three_files_with_only_the_users_runs(): void
     {
         $owner = User::factory()->create();
         $mine = Project::factory()->create(['user_id' => $owner->id, 'title' => 'Mine']);
@@ -227,28 +227,14 @@ class StudyExportTest extends TestCase
         $other = User::factory()->create();
         $theirs = Project::factory()->create(['user_id' => $other->id, 'title' => 'Theirs']);
         $theirs->addContributingUser($other);
-        $question = $owner->questions()->create(['name' => 'Q', 'definition' => []]);
 
-        $response = $this->actingAs($owner)->get(route('statistics.export', $question));
-        $response->assertDownload();
-        $files = $this->read($response->baseResponse->getFile()->getPathname());
+        $path = $this->temporaryPath();
+        $this->artisan('study:export-turns', ['path' => $path, '--user' => $owner->id])->assertSuccessful();
+        $files = $this->read($path);
 
         $this->assertCount(1, $files['runs.csv']);
         $this->assertSame($mine->uuid, $files['runs.csv'][0]['run_uuid']);
         $this->assertSame([], $files['turns.csv']);
-    }
-
-    public function test_a_non_owner_can_export_a_template(): void
-    {
-        $admin = User::factory()->create();
-        $template = $admin->questions()->create(['name' => 'T', 'definition' => [], 'is_template' => true]);
-        $reader = User::factory()->create();
-        $run = Project::factory()->create(['user_id' => $reader->id]);
-        $run->addContributingUser($reader);
-
-        $response = $this->actingAs($reader)->get(route('statistics.export', $template));
-        $response->assertOk()->assertDownload();
-        $this->assertCount(1, $this->read($response->baseResponse->getFile()->getPathname())['runs.csv']);
     }
 
     public function test_three_tables_with_a_column_per_tag_category_and_honest_gaps(): void
@@ -303,16 +289,11 @@ class StudyExportTest extends TestCase
         $this->assertSame('HTTP 500', $failed['error']);
     }
 
-    public function test_the_question_route_exports_its_runs_and_the_command_writes_a_file(): void
+    public function test_the_command_writes_a_file(): void
     {
         $viewer = User::factory()->create();
         $run = Project::factory()->create(['user_id' => $viewer->id, 'title' => 'School']);
         $run->addContributingUser($viewer);
-        $question = $viewer->questions()->create(['name' => 'Status effect', 'definition' => []]);
-
-        $this->actingAs($viewer)->get(route('statistics.export', $question))->assertOk()->assertDownload();
-        $this->actingAs(User::factory()->create())->get(route('statistics.export', $question))->assertNotFound();
-        $this->actingAs($viewer)->get('/statistics/abc/export')->assertNotFound();
 
         $path = $this->temporaryPath();
         $this->artisan('study:export-turns', ['path' => $path, '--user' => $viewer->id])->assertSuccessful();

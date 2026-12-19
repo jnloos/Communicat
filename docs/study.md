@@ -249,7 +249,7 @@ Run it before an export and after anything unusual. It neither pauses nor alerts
 
 **Exporting the whole study.** Use `php artisan study:export-turns <path>.zip` on the server. It writes the
 tables row by row, so memory stays at about one run, but it reads each run on its own (about 35,000 queries for
-4,608 runs): a web request (`/statistics/{question}/export`) runs into the PHP and nginx timeouts long before that.
+4,608 runs), far beyond what a web request survives under the PHP and nginx timeouts.
 The archive holds every discussion text: `turns.csv` has `message` (what the speaker said) and `thought` (the
 speaker's thought of that turn, read from its Think call), `participants.csv` has `persona_description`.
 For the study, `study:backup` is the copy to keep.

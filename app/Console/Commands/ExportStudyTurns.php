@@ -3,8 +3,8 @@
 namespace App\Console\Commands;
 
 use App\Console\Commands\Concerns\ResolvesActingUser;
-use App\Discussion\Metrics\Questions\QuestionRuns;
 use App\Discussion\Values\ProjectFilter;
+use App\Services\StudyExport\ExportRuns;
 use App\Services\StudyExport\StudyExport;
 use Illuminate\Console\Command;
 
@@ -21,7 +21,7 @@ class ExportStudyTurns extends Command
 
     protected $description = 'Export the raw per-turn data of the runs as three CSV files.';
 
-    public function handle(QuestionRuns $runs, StudyExport $export): int
+    public function handle(ExportRuns $runs, StudyExport $export): int
     {
         $user = $this->actingUser();
 

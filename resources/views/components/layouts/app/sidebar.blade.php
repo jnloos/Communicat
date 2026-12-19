@@ -40,10 +40,6 @@
                     {{ __('navigation.repository') }}
                 </flux:sidebar.item>
 
-                <flux:sidebar.item icon="chart-bar" :href="route('statistics')" :current="request()->routeIs('statistics')" wire:navigate>
-                    {{ __('navigation.statistics') }}
-                </flux:sidebar.item>
-
                 {{-- The study's link, only while STUDY_MODULE is on (docs/study.md). --}}
                 @includeWhen(config('study.enabled'), 'study.nav-item')
 

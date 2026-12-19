@@ -15,9 +15,4 @@ enum CurveMode: string implements HasDefault
     {
         return self::Cumulative;
     }
-
-    public function label(): string
-    {
-        return __("questions.curves.{$this->value}");
-    }
 }

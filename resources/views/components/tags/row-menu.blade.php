@@ -16,7 +16,7 @@
     <flux:menu>
         <flux:menu.item icon="pencil-square" wire:click="{{ $rename }}">{{ __('tags.actions.rename') }}</flux:menu.item>
         <flux:menu.separator />
-        <x-statistics.move-items :action="$move" :first="$first" :last="$last" />
+        <x-move-items :action="$move" :first="$first" :last="$last" />
         <flux:menu.separator />
         <flux:menu.item variant="danger" icon="trash" wire:click="{{ $delete }}">{{ __('tags.actions.delete') }}</flux:menu.item>
     </flux:menu>

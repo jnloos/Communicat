@@ -3,7 +3,6 @@
 namespace Tests\Feature\Policies;
 
 use App\Models\Project;
-use App\Models\Question;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -38,12 +37,6 @@ class ProjectPolicyTest extends TestCase
     {
         $user = User::factory()->create();
         $other = User::factory()->create();
-        $own = $user->questions()->create([]);
-        $template = $other->questions()->create(['is_template' => true]);
-        $other->questions()->create([]);
-
-        $this->assertEqualsCanonicalizing([$own->id, $template->id], Question::visibleTo($user)->pluck('id')->all());
-
         $mine = Project::factory()->create(['user_id' => $user->id]);
         Project::factory()->create(['user_id' => $other->id]);
         $this->assertSame([$mine->id], Project::accessibleBy($user)->pluck('id')->all());

@@ -1,8 +1,7 @@
 <?php
 
-namespace Tests\Unit\Discussion;
+namespace Tests\Unit\StudyExport;
 
-use App\Discussion\Metrics\Questions\QuestionRuns;
 use App\Discussion\Values\ProjectFilter;
 use App\Discussion\Values\TagFilter;
 use App\Models\Project;
@@ -10,10 +9,11 @@ use App\Models\ProjectGroup;
 use App\Models\TagCategory;
 use App\Models\TagScope;
 use App\Models\User;
+use App\Services\StudyExport\ExportRuns;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-class QuestionRunsTest extends TestCase
+class ExportRunsTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -29,7 +29,7 @@ class QuestionRunsTest extends TestCase
         $foreign = Project::factory()->create(['pipeline' => 'ScorePipeline', 'turn_budget' => 100]);
         $foreign->setTag($condition, $status);
 
-        $runs = app(QuestionRuns::class)->for($user, new ProjectFilter(
+        $runs = app(ExportRuns::class)->for($user, new ProjectFilter(
             tags: new TagFilter([$condition->id => [$status->id]]),
             pipelines: ['ScorePipeline', 'QualityPipeline'],
             models: ['openai-gpt-5'],
@@ -44,7 +44,7 @@ class QuestionRunsTest extends TestCase
         Project::factory()->count(2)->create(['user_id' => $user->id]);
         Project::factory()->create();
 
-        $this->assertCount(2, app(QuestionRuns::class)->for($user, new ProjectFilter));
+        $this->assertCount(2, app(ExportRuns::class)->for($user, new ProjectFilter));
     }
 
     public function test_a_group_filter_reads_only_what_this_user_filed_in_one_of_the_groups(): void
@@ -62,7 +62,7 @@ class QuestionRunsTest extends TestCase
         $shared->addContributingUser($other);
         $shared->fileInGroupFor($other, $theirs->id);
 
-        $runs = app(QuestionRuns::class);
+        $runs = app(ExportRuns::class);
 
         $this->assertSame([$inScore->id, $inQuality->id], $runs->for($user, new ProjectFilter(groups: [$score->id, $quality->id]))->pluck('id')->all());
         $this->assertSame([$inScore->id], $runs->for($user, new ProjectFilter(groups: [$score->id]))->pluck('id')->all());

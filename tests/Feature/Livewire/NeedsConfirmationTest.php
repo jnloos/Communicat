@@ -10,7 +10,6 @@ use App\Livewire\Projects\ProjectDialogs;
 use App\Livewire\Projects\ProjectGroupDialogs;
 use App\Livewire\Settings\Tags;
 use App\Livewire\Settings\Users;
-use App\Livewire\Statistics\StatisticsPage;
 use Livewire\Component;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
@@ -67,7 +66,6 @@ class NeedsConfirmationTest extends TestCase
             'edit project: delete' => [EditProject::class, 'delete'],
             'expert editor: delete' => [ExpertEditor::class, 'delete'],
             'users: delete' => [Users::class, 'delete'],
-            'statistics: delete' => [StatisticsPage::class, 'delete'],
         ];
     }
 

@@ -19,5 +19,4 @@ return [
     'search' => 'Search',
     'resize_sidebar' => 'Resize sidebar',
     'resize_hint' => 'Drag to resize the sidebar (double-click: reset)',
-    'statistics' => 'Statistics',
 ];

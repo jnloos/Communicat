@@ -34,7 +34,7 @@
                         <flux:menu>
                             <flux:menu.item icon="pencil-square" wire:click="edit({{ $attribute->id }})">{{ __('attributes.actions.edit') }}</flux:menu.item>
                             <flux:menu.separator />
-                            <x-statistics.move-items :action="'move('.$attribute->id.', %d)'" :first="$loop->first" :last="$loop->last" />
+                            <x-move-items :action="'move('.$attribute->id.', %d)'" :first="$loop->first" :last="$loop->last" />
                             {{-- The role is part of the study: it can be edited, never renamed or deleted. --}}
                             @unless ($attribute->isRole())
                                 <flux:menu.separator />

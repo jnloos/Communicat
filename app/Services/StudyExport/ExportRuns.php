@@ -1,14 +1,14 @@
 <?php
 
-namespace App\Discussion\Metrics\Questions;
+namespace App\Services\StudyExport;
 
 use App\Discussion\Values\ProjectFilter;
 use App\Models\Project;
 use App\Models\User;
 use Illuminate\Support\Collection;
 
-/** The runs a question reads: what the user may access, narrowed by the question's project filter (groups are the user's own). */
-final class QuestionRuns
+/** The runs an export reads: what the user may access, narrowed by a project filter (groups are the user's own). */
+final class ExportRuns
 {
     /** @return Collection<int, Project> */
     public function for(User $user, ProjectFilter $filter): Collection

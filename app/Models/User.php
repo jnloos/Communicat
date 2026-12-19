@@ -79,12 +79,6 @@ class User extends Authenticatable
         return $this->hasMany(Project::class, 'user_id');
     }
 
-    /** This user's saved questions on the statistics page, templates included. */
-    public function questions(): HasMany
-    {
-        return $this->hasMany(Question::class);
-    }
-
     public function initials(): string
     {
         return Str::of($this->name)

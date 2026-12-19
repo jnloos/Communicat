@@ -15,6 +15,8 @@ return [
         'confirm' => 'Bestätigen',
         'close' => 'Schließen',
         'done' => 'Fertig',
+        'move_up' => 'Nach oben',
+        'move_down' => 'Nach unten',
     ],
 
     'discard' => [

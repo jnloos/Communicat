@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\StudyExportController;
 use App\Livewire\Debug\JobDebugPanel;
 use App\Livewire\Settings\Appearance;
 use App\Livewire\Settings\Attributes;
@@ -8,7 +7,6 @@ use App\Livewire\Settings\Password;
 use App\Livewire\Settings\Profile;
 use App\Livewire\Settings\Tags;
 use App\Livewire\Settings\Users;
-use App\Livewire\Statistics\StatisticsPage;
 use App\Models\Project;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Gate;
@@ -59,8 +57,6 @@ Route::middleware(['auth'])->group(function () {
     Route::get('settings/users', Users::class)->can('admin')->name('settings.users');
     Route::get('settings/tags', Tags::class)->can('admin')->name('settings.tags');
     Route::get('settings/attributes', Attributes::class)->can('admin')->name('settings.attributes');
-    Route::get('statistics', StatisticsPage::class)->middleware('verified')->name('statistics');
-    Route::get('statistics/{question}/export', StudyExportController::class)->middleware('verified')->whereNumber('question')->can('view', 'question')->name('statistics.export');
 
     Route::get('debug/jobs', JobDebugPanel::class)->name('debug.jobs');
 });

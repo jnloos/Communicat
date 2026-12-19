@@ -130,7 +130,7 @@
 
                         <flux:menu>
                             @if ($sortable)
-                                <x-statistics.move-items :action="'moveGroup('.$group->id.', %d)'" :first="$loop->first" :last="$loop->last" />
+                                <x-move-items :action="'moveGroup('.$group->id.', %d)'" :first="$loop->first" :last="$loop->last" />
 
                                 <flux:menu.separator />
                             @endif
