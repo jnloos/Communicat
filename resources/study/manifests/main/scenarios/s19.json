@@ -1,13 +1,13 @@
 {
   "id": 19,
-  "topic": "Should the city's garden associations split vacant plots into half-plots to shorten their waiting lists?",
+  "topic": "Should the three galleries paint the walls of their joint touring exhibition deep green rather than deep blue?",
   "titles": {
-    "high": "Association Chair",
-    "low": "Plot Holder"
+    "high": "Gallery Director",
+    "low": "Gallery Visitor"
   },
   "descriptions": {
-    "A": "You know from an offer on the notice board what fences and meters for split plots cost. You do not know how plot holders feel.",
-    "B": "You know from chats at the gate that plot holders fear smaller plots and more traffic. You do not know what other associations did.",
-    "C": "You know from the regional federation's newsletter that two associations split vacant plots to shorten their waiting lists. You do not know the cost."
+    "A": "You know from the decorator's quote that deep green and deep blue paint cost almost the same. You do not know how visitors feel.",
+    "B": "You know from talks in the galleries that many find deep blue calming, others find it cold. You do not know what other galleries did.",
+    "C": "You know from an arts magazine that two well-known galleries recently repainted their exhibition rooms deep green. You do not know the cost."
   }
 }

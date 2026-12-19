@@ -1,13 +1,13 @@
 {
   "id": 23,
-  "topic": "Should the town's clubs cancel this year's joint summer festival, their main fundraiser, because too few helpers have signed up?",
+  "topic": "Should the three cinemas' joint film series poster use an illustration rather than a photograph?",
   "titles": {
-    "high": "Board Chair",
-    "low": "Helper"
+    "high": "Head of Design",
+    "low": "Design Trainee"
   },
   "descriptions": {
-    "A": "You know from the festival committee's report how much last year's joint festival earned and cost. You do not know how members feel.",
-    "B": "You know from the helper list and from talks that members feel tired of organising the festival. You do not know what other clubs did.",
-    "C": "You know from the local paper that clubs in neighbouring towns scaled down or cancelled their summer festivals. You do not know the costs."
+    "A": "You know from the design agency's quote what a photo shoot and a commissioned illustration would each cost. You do not know how cinemagoers feel.",
+    "B": "You know from talks at the box office that many like illustrated posters, others find them childish. You do not know what other cinemas did.",
+    "C": "You know from a cinema trade newsletter that several arthouse cinemas recently switched from photographs to illustrated posters. You do not know the cost."
   }
 }

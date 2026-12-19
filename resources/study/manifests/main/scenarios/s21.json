@@ -1,13 +1,13 @@
 {
   "id": 21,
-  "topic": "Should the district's music clubs raise their membership fees rather than cut their free summer concerts?",
+  "topic": "Should the three film festivals open their joint tour with a restored silent film rather than a recent animated feature?",
   "titles": {
-    "high": "Club President",
-    "low": "Member"
+    "high": "Programme Director",
+    "low": "Audience Member"
   },
   "descriptions": {
-    "A": "You know from the district federation's report how large a deficit the free summer concerts left last year. You do not know how members feel.",
-    "B": "You know from talks at rehearsals that several members already grumble about the current membership fee. You do not know what other associations did.",
-    "C": "You know from the federation's magazine what fees music clubs in other districts charge their members. You do not know what the concerts cost."
+    "A": "You know from the distributor's offer what rights for both films and a live pianist would cost. You do not know how the audience feels.",
+    "B": "You know from foyer talks that many enjoy silent films with live music, others find them slow. You do not know what other festivals did.",
+    "C": "You know from a film trade newsletter that several festivals recently opened with restored silent films and live music. You do not know the cost."
   }
 }

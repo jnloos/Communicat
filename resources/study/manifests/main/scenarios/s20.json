@@ -1,13 +1,13 @@
 {
   "id": 20,
-  "topic": "Should the city's library friends' associations spend this year's funds on longer opening hours rather than new books?",
+  "topic": "Should the three museums choose van Gogh rather than Monet for their joint winter exhibition?",
   "titles": {
-    "high": "Vice Chair",
-    "low": "Supporting Member"
+    "high": "Senior Curator",
+    "low": "Museum Trainee"
   },
   "descriptions": {
-    "A": "You know from the treasurer's report what one extra weekly opening hour costs over a year. You do not know how library visitors feel.",
-    "B": "You know from the visitors' wish box that some visitors want evening hours, others new books. You do not know what other associations did.",
-    "C": "You know from a newsletter that a library friends' association in another town pays for evening opening hours. You do not know the cost."
+    "A": "You know from the loan offers what insurance and transport cost for the Monet and van Gogh works. You do not know how visitors feel.",
+    "B": "You know from comment cards that many visitors ask for van Gogh, while others prefer Monet. You do not know what other museums did.",
+    "C": "You know from the museum association's newsletter which of the two painters recently drew larger crowds elsewhere. You do not know the cost."
   }
 }

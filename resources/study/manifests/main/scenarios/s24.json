@@ -1,13 +1,13 @@
 {
   "id": 24,
-  "topic": "Should the local heritage association replace its printed yearbook with a short quarterly newsletter?",
+  "topic": "Should the art academy hold its graduate show in a former factory hall rather than in its own gallery?",
   "titles": {
-    "high": "Board Member",
-    "low": "Ordinary Member"
+    "high": "Art Professor",
+    "low": "Art Student"
   },
   "descriptions": {
-    "A": "You know from the printer's invoice on the notice board what the printed yearbook costs each year. You do not know how members feel.",
-    "B": "You know from talks at meetings that many members value the printed yearbook as a keepsake. You do not know what other associations did.",
-    "C": "You know from the federation's newsletter that several heritage associations replaced their yearbooks with short newsletters. You do not know the cost."
+    "A": "You know from the faculty's room plan what the factory hall would cost compared with the own gallery. You do not know how others feel.",
+    "B": "You know from studio talks that many find the factory hall inspiring, others find it too rough. You do not know what other academies did.",
+    "C": "You know from the art schools' newsletter that two academies recently held graduate shows in former factory halls. You do not know the cost."
   }
 }
