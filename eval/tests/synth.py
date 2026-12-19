@@ -14,9 +14,9 @@ def profile_str(p, minus=MINUS):
     return "".join(f"{k}{'+' if v > 0 else minus}" for k, v in zip("SGE", p))
 
 
-def make_export(k=24, reps=2, seed=0, effects=None, noise=5.0, minus=MINUS):
+def make_export(k=24, seed=0, effects=None, noise=5.0, minus=MINUS):
     """effects: {(pipeline, 'focus'|'duo', 'S'|'G'|'E'): pp difference (+ minus -)}.
-    Per cell (scenario, pipeline): 8 focus profiles x reps runs, duo profile cycling so every attribute level is balanced."""
+    Per cell (scenario, pipeline): the full design, 8 focus x 8 duo profiles, one run each (as the planner writes it)."""
     effects = effects or {}
     rng = np.random.default_rng(seed)
     runs, parts = [], []
@@ -24,9 +24,8 @@ def make_export(k=24, reps=2, seed=0, effects=None, noise=5.0, minus=MINUS):
     for sc in range(1, k + 1):
         base = rng.normal(0, 2)
         for pipe in PIPES:
-            for fi, f in enumerate(PROFILES):
-                for rep in range(reps):
-                    d = PROFILES[(fi + rep) % 8]  # balanced duo
+            for f in PROFILES:
+                for d in PROFILES:
                     share = 33.3 + base + rng.normal(0, noise)
                     for who, prof in (("focus", f), ("duo", d)):
                         for a, v in zip("SGE", prof):

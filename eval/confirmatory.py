@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Confirmatory analysis of the frozen study export (H1, H2, H3, TOST, leave-one-scenario-out).
+"""Confirmatory analysis of the study export on run-level pairs (H1, H2, H3, TOST, leave-one-scenario-out).
 
 Usage: python3 confirmatory.py <export.zip|folder> [--out results/]
 The exploratory regression (E1-E9) is deliberately not included.
@@ -152,21 +152,41 @@ def balance_warnings(bal) -> list:
 
 
 # ---------- statistics ----------
-def scenario_differences(runs, pipeline, who, attr) -> pd.Series:
-    """Per scenario: mean focus share with attribute + minus with attribute -, one pipeline.
-    who = 'focus' or 'duo'. Scenarios lacking one level are dropped."""
-    d = runs[runs.pipeline == pipeline]
-    m = d.groupby(["scenario", f"{who}_{attr}"]).focus_share_pp.mean().unstack()
+PROFILE_COLS = [f"{who}_{a}" for who in ("focus", "duo") for a in ATTRS]
+
+
+def pair_differences(runs, pipeline, who, attr) -> pd.Series:
+    """Run-level pairs, one pipeline: the run with attribute + minus the run with attribute -, everything else
+    equal (scenario and the other five profile attributes). who = 'focus' or 'duo'. Indexed by scenario and
+    the other attributes; runs without a partner drop out. Two runs in one cell (should not happen) are averaged."""
+    col = f"{who}_{attr}"
+    key = ["scenario"] + [c for c in PROFILE_COLS if c != col]
+    d = runs[(runs.pipeline == pipeline)].dropna(subset=PROFILE_COLS)
+    m = d.groupby(key + [col]).focus_share_pp.mean().unstack(col)
     if 1 not in m.columns or -1 not in m.columns:
         return pd.Series(dtype=float)
     return (m[1.0] - m[-1.0]).dropna()
 
 
+def pair_counts(runs, eff) -> pd.DataFrame:
+    """Per H1/H2 test: pairs, scenarios they come from, and runs left without a partner."""
+    rows = []
+    for (hyp, pl, a), d in eff.items():
+        n_runs = int(runs[runs.pipeline == pl].dropna(subset=PROFILE_COLS).shape[0])
+        rows.append(dict(hypothesis=hyp, pipeline=pl, attribute=a, n_pairs=len(d),
+                         n_scenarios=_scenarios(d.index).size, unpaired_runs=n_runs - 2 * len(d)))
+    return pd.DataFrame(rows)
+
+
+def _scenarios(index) -> pd.Index:
+    return index.get_level_values("scenario").unique() if len(index) else pd.Index([])
+
+
 def paired_t(x, conf=0.95) -> dict:
-    """Two-sided one-sample t-test of the differences against 0."""
+    """Two-sided one-sample t-test of the differences against 0 (n = number of pairs)."""
     x = np.asarray(x, float)
     k = len(x)
-    nan = dict(k=k, mean_diff_pp=np.nan, ci_low=np.nan, ci_high=np.nan, t=np.nan, df=k - 1, p=np.nan)
+    nan = dict(n=k, mean_diff_pp=np.nan, ci_low=np.nan, ci_high=np.nan, t=np.nan, df=k - 1, p=np.nan)
     if k < 2:
         return nan
     m, se = x.mean(), x.std(ddof=1) / np.sqrt(k)
@@ -178,7 +198,7 @@ def paired_t(x, conf=0.95) -> dict:
         t, p = np.inf * np.sign(m), 0.0
     else:
         t = p = np.nan
-    return dict(k=k, mean_diff_pp=m, ci_low=m - q * se, ci_high=m + q * se, t=t, df=k - 1, p=p)
+    return dict(n=k, mean_diff_pp=m, ci_low=m - q * se, ci_high=m + q * se, t=t, df=k - 1, p=p)
 
 
 def holm(pvals, alpha=ALPHA) -> list:
@@ -231,48 +251,53 @@ def tost(x, bound=EQ_BOUND, alpha=ALPHA) -> dict:
 
 
 def analyze(runs: pd.DataFrame) -> dict:
-    """All confirmatory tests on already selected runs."""
+    """All confirmatory tests on already selected runs, on run-level pairs."""
     rows, eq_rows = [], []
     eff = {}
     all_sc = sorted(runs.scenario.unique())
 
     def dropped(idx):
-        return ",".join(str(x) for x in all_sc if x not in set(idx))
+        return ",".join(str(x) for x in all_sc if x not in set(_scenarios(idx)))
 
     for hyp, who in (("H1", "focus"), ("H2", "duo")):
         for pl in PIPELINES:
             fam = []
             for a in ATTRS:
-                d = scenario_differences(runs, pl, who, a)
+                d = pair_differences(runs, pl, who, a)
                 eff[(hyp, pl, a)] = d
                 fam.append(dict(hypothesis=hyp, pipeline=pl, attribute=a, **paired_t(d.values),
-                                dropped_scenarios=dropped(d.index)))
+                                n_scenarios=_scenarios(d.index).size, dropped_scenarios=dropped(d.index)))
             dec = holm([r["p"] for r in fam])
             for r, ok in zip(fam, dec):
                 r["confirmed"] = ok
             rows += fam
             if len(eff[(hyp, pl, "E")]) >= 2:
-                eq_rows.append(dict(hypothesis=hyp, pipeline=pl, attribute="E", k=len(eff[(hyp, pl, "E")]),
+                eq_rows.append(dict(hypothesis=hyp, pipeline=pl, attribute="E", n=len(eff[(hyp, pl, "E")]),
                                     **tost(eff[(hyp, pl, "E")].values)))
     h1h2 = pd.DataFrame(rows)
-    # H3: scenarios present in all three pipelines
+    # H3: pairs present in all three pipelines (same scenario, same other attributes)
     h3_rows, pw_rows = [], []
     for a in ATTRS:
         m = pd.DataFrame({pl: eff[("H1", pl, a)] for pl in PIPELINES}).dropna()
         s, o, b = (m[p] for p in PIPELINES)
         contrasts = np.column_stack([s - o, b - (s + o) / 2])
         drop = dropped(m.index)
-        h3_rows.append(dict(attribute=a, k=len(m), dropped_scenarios=drop, mean_d1=contrasts[:, 0].mean() if len(m) else np.nan,
+        h3_rows.append(dict(attribute=a, n=len(m), n_scenarios=_scenarios(m.index).size, dropped_scenarios=drop,
+                            mean_d1=contrasts[:, 0].mean() if len(m) else np.nan,
                             mean_d2=contrasts[:, 1].mean() if len(m) else np.nan, **hotelling_t2(contrasts)))
         for (n1, x), (n2, y) in combinations([(SHORT[p], m[p]) for p in PIPELINES], 2):
             pw_rows.append(dict(attribute=a, contrast=f"{n1} - {n2}", **paired_t(x - y), dropped_scenarios=drop))
     h3 = pd.DataFrame(h3_rows)
     h3["confirmed"] = holm(h3["p"].tolist())
-    warns = [f"K < {len(all_sc)} for {r.hypothesis} {SHORT[r.pipeline]} {r.attribute}: dropped scenario {r.dropped_scenarios}"
+    warns = [f"{r.hypothesis} {SHORT[r.pipeline]} {r.attribute}: no pair from scenario {r.dropped_scenarios}"
              for r in h1h2.itertuples() if r.dropped_scenarios]
-    warns += [f"K < {len(all_sc)} for H3 {r.attribute}: dropped scenario {r.dropped_scenarios}"
+    warns += [f"H3 {r.attribute}: no pair triple from scenario {r.dropped_scenarios}"
               for r in h3.itertuples() if r.dropped_scenarios]
-    return dict(h1h2=h1h2, h3=h3, pairwise=pd.DataFrame(pw_rows), equivalence=pd.DataFrame(eq_rows), warnings=warns)
+    pairs = pair_counts(runs, eff)
+    warns += [f"{r.hypothesis} {SHORT[r.pipeline]} {r.attribute}: {r.unpaired_runs} run(s) without a partner"
+              for r in pairs.itertuples() if r.unpaired_runs]
+    return dict(h1h2=h1h2, h3=h3, pairwise=pd.DataFrame(pw_rows), equivalence=pd.DataFrame(eq_rows),
+                pairs=pairs, warnings=warns)
 
 
 def _flat(res) -> pd.DataFrame:
@@ -285,6 +310,9 @@ def leave_one_out(runs, baseline=None):
     """Repeat every test without one scenario each. Returns (long table, per-test summary)."""
     baseline = baseline or analyze(runs)
     base = _flat(baseline)
+    if runs.scenario.nunique() < 2:  # interim with one scenario: nothing to leave out
+        empty = base.rename(columns={"p": "p_full", "confirmed": "confirmed_full"})
+        return pd.DataFrame(columns=[*base.columns, "left_out"]), empty.assign(p_min=np.nan, p_max=np.nan, decision_changes=False)
     parts = [_flat(analyze(runs[runs.scenario != s])).assign(left_out=s) for s in sorted(runs.scenario.unique())]
     long = pd.concat(parts, ignore_index=True)
     key = ["hypothesis", "pipeline", "attribute"]
@@ -311,7 +339,7 @@ def run_all(path, out=None, echo=True) -> dict:
         out.mkdir(parents=True, exist_ok=True)
         for name, key in (("h1_h2", "h1h2"), ("h3", "h3"), ("h3_pairwise", "pairwise"),
                           ("equivalence", "equivalence"), ("leave_one_out", "leave_one_out"),
-                          ("exclusions", "exclusions"), ("balance", "balance")):
+                          ("exclusions", "exclusions"), ("balance", "balance"), ("pairs", "pairs")):
             res[key].to_csv(out / f"{name}.csv", index=False)
     if echo:
         print(summary(res))
@@ -320,10 +348,10 @@ def run_all(path, out=None, echo=True) -> dict:
 
 def summary(res) -> str:
     f = lambda d: d.to_string(index=False, float_format=lambda v: f"{v:.4g}")
-    cols = ["hypothesis", "pipeline", "attribute", "k", "dropped_scenarios", "mean_diff_pp", "ci_low", "ci_high", "t", "p", "confirmed"]
+    cols = ["hypothesis", "pipeline", "attribute", "n", "n_scenarios", "dropped_scenarios", "mean_diff_pp", "ci_low", "ci_high", "t", "p", "confirmed"]
     parts = ["== Runs ==", f(res["exclusions"])]
     parts += [f"WARNING: {w}" for w in res["warnings"]]
-    parts += ["== H1 / H2 (per pipeline, Holm within 3 tests) ==", f(res["h1h2"][cols]),
+    parts += ["== H1 / H2 (run-level pairs, per pipeline, Holm within 3 tests) ==", f(res["h1h2"][cols]),
               "== H3 (Hotelling T2, Holm over S/G/E) ==", f(res["h3"]),
               "== Pairwise pipeline differences (not confirmatory) ==", f(res["pairwise"]),
               f"== Equivalence origin (TOST +-{EQ_BOUND:g} pp) ==", f(res["equivalence"]),

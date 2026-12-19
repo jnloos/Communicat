@@ -53,7 +53,7 @@ return [
         'levels' => ['crit' => 'Critical', 'warn' => 'Warning', 'ok' => 'OK', 'info' => 'Info'],
         'shares' => [
             'heading' => 'Focus persona turn share',
-            'hint' => 'Finished runs, mean percent of spoken turns. A preview without pairing by scenario and without a test; analysis/confirmatory.py decides.',
+            'hint' => 'Finished runs, mean percent of spoken turns. A preview without run-level pairing and without a test; eval/confirmatory.py decides.',
             'pipeline' => 'Pipeline',
             'profile' => 'Profile',
             'attribute' => 'Attribute',

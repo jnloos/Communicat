@@ -139,7 +139,7 @@ def test_balanced_has_no_warning(runs):
 
 
 def test_missing_cell_warns(tmp_path):
-    r, p = make_export(k=3, seed=6, reps=1)
+    r, p = make_export(k=3, seed=6)
     ids = r[(r.scenario == "s02") & (r.pipeline == SCORE)].run_uuid
     r = r[~r.run_uuid.isin(ids)]
     kept, excl, warns = c.select_runs(c.load_export(write_export(r, p[p.run_uuid.isin(r.run_uuid)], tmp_path / "e")))
@@ -147,7 +147,7 @@ def test_missing_cell_warns(tmp_path):
 
 
 def test_superseded_replaced_by_retry(tmp_path):
-    r, p = make_export(k=2, seed=6, reps=1)
+    r, p = make_export(k=2, seed=6)
     dup = r.iloc[[0]].copy()
     dup["run_uuid"] = "retry"
     r.loc[0, "superseded"] = "true"
@@ -159,18 +159,46 @@ def test_superseded_replaced_by_retry(tmp_path):
 
 
 def test_no_superseded_column_means_none_superseded(tmp_path):
-    r, p = make_export(k=2, seed=6, reps=1)
+    r, p = make_export(k=2, seed=6)
     runs = c.load_export(write_export(r.drop(columns="superseded"), p, tmp_path / "e"))
     assert not runs.is_superseded.any()
 
 
 # ---- analysis ----
-def test_scenario_differences(runs):
-    d = c.scenario_differences(runs, SCORE, "focus", "S")
-    assert len(d) == 24 and d.mean() == pytest.approx(10, abs=2.5)
-    manual = runs[(runs.pipeline == SCORE) & (runs.scenario == 1)]
-    m = manual.groupby("focus_S").focus_share_pp.mean()
-    assert d.loc[1] == pytest.approx(m[1] - m[-1])
+def test_pair_differences(runs):
+    d = c.pair_differences(runs, SCORE, "focus", "S")
+    assert len(d) == 24 * 32 and d.mean() == pytest.approx(10, abs=1)
+    # one pair by hand: scenario 1, everything but focus S at +
+    sel = runs[(runs.pipeline == SCORE) & (runs.scenario == 1) & (runs.focus_G == 1) & (runs.focus_E == 1)
+               & (runs.duo_S == 1) & (runs.duo_G == 1) & (runs.duo_E == 1)].set_index("focus_S").focus_share_pp
+    assert len(sel) == 2
+    assert d.loc[(1, 1.0, 1.0, 1.0, 1.0, 1.0)] == pytest.approx(sel[1] - sel[-1])
+
+
+def test_full_design_pair_mean_equals_scenario_mean(runs):
+    d = c.pair_differences(runs, ORCH, "duo", "G")
+    by_sc = runs[runs.pipeline == ORCH].groupby(["scenario", "duo_G"]).focus_share_pp.mean().unstack()
+    assert d.mean() == pytest.approx((by_sc[1.0] - by_sc[-1.0]).mean())
+
+
+def test_pair_counts_and_unpaired(tmp_path):
+    r, p = make_export(k=2, seed=3)
+    r = r.drop(r.index[0])  # one run gone: its S/G/E partners (focus and duo) lose their pair
+    kept, _, _ = c.select_runs(c.load_export(write_export(r, p[p.run_uuid.isin(r.run_uuid)], tmp_path / "e")))
+    res = c.analyze(kept)
+    pc = res["pairs"].set_index(["hypothesis", "pipeline", "attribute"])
+    assert pc.loc[("H1", SCORE, "S"), "n_pairs"] == 2 * 32 - 1
+    assert pc.loc[("H1", SCORE, "S"), "unpaired_runs"] == 1
+    assert pc.loc[("H1", ORCH, "S"), "unpaired_runs"] == 0
+    assert any("without a partner" in w for w in res["warnings"])
+
+
+def test_one_scenario_interim(tmp_path, capsys):
+    r, p = make_export(k=1, seed=2, effects=EFFECT)
+    res = c.run_all(write_export(r, p, tmp_path / "e"), tmp_path / "out")
+    t = res["h1h2"].set_index(["hypothesis", "pipeline", "attribute"])
+    assert t.loc[("H1", SCORE, "S"), "n"] == 32 and t.loc[("H1", SCORE, "S"), "confirmed"]
+    assert not res["leave_one_out"].decision_changes.any()
 
 
 def test_known_effect_detected_and_nulls_not(runs):
@@ -208,7 +236,7 @@ def test_leave_one_out(runs):
 def test_run_all_writes_csvs(export_dir, tmp_path, capsys):
     out = tmp_path / "res"
     c.run_all(export_dir, out)
-    for f in ["h1_h2", "h3", "h3_pairwise", "equivalence", "leave_one_out", "exclusions"]:
+    for f in ["h1_h2", "h3", "h3_pairwise", "equivalence", "leave_one_out", "exclusions", "pairs"]:
         assert (out / f"{f}.csv").exists()
     assert "H1" in capsys.readouterr().out
 
@@ -220,7 +248,7 @@ def _write_tmp(r, p):
 
 
 def test_dropped_scenario_reported_and_warned():
-    r, p = make_export(k=4, seed=9, reps=1)
+    r, p = make_export(k=4, seed=9)
     # scenario 2: Score has no focus_S == -1 runs left
     bad = r[(r.scenario == "s02") & (r.pipeline == SCORE) & r["focus profile"].str.startswith("S" + "−")].run_uuid
     r = r[~r.run_uuid.isin(bad)]
@@ -228,16 +256,16 @@ def test_dropped_scenario_reported_and_warned():
     kept, _, warns = c.select_runs(runs)
     res = c.analyze(kept)
     t = res["h1h2"].set_index(["hypothesis", "pipeline", "attribute"])
-    assert t.loc[("H1", SCORE, "S"), "k"] == 3
+    assert t.loc[("H1", SCORE, "S"), "n_scenarios"] == 3 and t.loc[("H1", SCORE, "S"), "n"] == 3 * 32
     assert t.loc[("H1", SCORE, "S"), "dropped_scenarios"] == "2"
-    assert t.loc[("H1", SCORE, "G"), "k"] == 4 and t.loc[("H1", SCORE, "G"), "dropped_scenarios"] == ""
+    assert t.loc[("H1", SCORE, "G"), "n_scenarios"] == 4 and t.loc[("H1", SCORE, "G"), "dropped_scenarios"] == ""
     h3 = res["h3"].set_index("attribute")
-    assert h3.loc["S", "k"] == 3 and h3.loc["S", "dropped_scenarios"] == "2"
-    assert any("K <" in w and "scenario 2" in w for w in res["warnings"])
+    assert h3.loc["S", "n_scenarios"] == 3 and h3.loc["S", "dropped_scenarios"] == "2"
+    assert any("no pair from scenario 2" in w for w in res["warnings"])
 
 
 def test_balance_table_and_warning():
-    r, p = make_export(k=3, seed=9, reps=1)
+    r, p = make_export(k=3, seed=9)
     runs = c.load_export(_write_tmp(r, p))
     kept, _, _ = c.select_runs(runs)
     bal = c.balance_table(kept)
@@ -250,7 +278,7 @@ def test_balance_table_and_warning():
 
 @pytest.mark.parametrize("col,val", [("superseded", "yes"), ("superseded", "1"), ("focus persona", "maybe")])
 def test_bad_boolean_raises(col, val):
-    r, p = make_export(k=2, seed=1, reps=1)
+    r, p = make_export(k=2, seed=1)
     if col == "superseded":
         r.loc[0, col] = val
     else:
@@ -260,7 +288,7 @@ def test_bad_boolean_raises(col, val):
 
 
 def test_booleans_case_insensitive():
-    r, p = make_export(k=2, seed=1, reps=1)
+    r, p = make_export(k=2, seed=1)
     r["superseded"] = "False"
     r.loc[0, "superseded"] = "TRUE"
     runs = c.load_export(_write_tmp(r, p))
@@ -273,7 +301,7 @@ def test_all_minus_variants(ch):
 
 
 def test_unparsable_profiles_counted_and_warned():
-    r, p = make_export(k=2, seed=1, reps=1)
+    r, p = make_export(k=2, seed=1)
     r.loc[0, "focus profile"] = "???"
     r.loc[1, "duo profile"] = "S+G+"
     kept, excl, warns = c.select_runs(c.load_export(_write_tmp(r, p)))
@@ -283,7 +311,7 @@ def test_unparsable_profiles_counted_and_warned():
 
 
 def test_two_focus_personas_give_nan():
-    r, p = make_export(k=2, seed=1, reps=1)
+    r, p = make_export(k=2, seed=1)
     uid = r.run_uuid[0]
     p.loc[(p.run_uuid == uid) & (p["focus persona"] == "false"), "focus persona"] = "true"
     runs = c.load_export(_write_tmp(r, p)).set_index("run_uuid")

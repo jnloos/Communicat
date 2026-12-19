@@ -129,8 +129,8 @@ class StudyProgress
     /** @return array<string, TagCategory|null> config key => category, matched by name like everywhere else */
     /**
      * The focus persona's turn share (percent) per pipeline, profile (focus, duo) and attribute (S, G, E) at + and −,
-     * over the finished runs: a live view of what analysis/confirmatory.py tests, but averaged over runs, without
-     * pairing by scenario and without a test.
+     * over the finished runs: a live view of what eval/confirmatory.py tests, but averaged over runs, without
+     * run-level pairing and without a test.
      *
      * @param  Collection<int, Project>  $done
      * @param  Collection<int, array<string, mixed>>  $runs

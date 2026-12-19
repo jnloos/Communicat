@@ -282,8 +282,9 @@ php artisan study:queue --by-scenario
 php artisan queue:work study --queue=study --stop-when-empty
 php artisan study:verify
 php artisan study:export-turns storage/app/smoke.zip             # runs.csv lists every run: the matrix to check
-python3 analysis/confirmatory.py storage/app/smoke.zip --out storage/app/smoke-results
-rm -rf database/smoke.sqlite storage/app/smoke.zip storage/app/smoke-results storage/app/study/feed.json
+python3 eval/confirmatory.py storage/app/smoke.zip --out storage/app/smoke-results
+python3 eval/report.py storage/app/smoke.zip --out storage/app/smoke-report.pdf   # overview PDF, one page per hypothesis
+rm -rf database/smoke.sqlite storage/app/smoke.zip storage/app/smoke-results storage/app/smoke-report.pdf storage/app/study/feed.json
 ```
 
 ## Backup

@@ -53,7 +53,7 @@ return [
         'levels' => ['crit' => 'Kritisch', 'warn' => 'Warnung', 'ok' => 'OK', 'info' => 'Info'],
         'shares' => [
             'heading' => 'Redeanteil der Fokus-Persona',
-            'hint' => 'Fertige Läufe, Mittel in Prozent der gesprochenen Turns. Vorschau ohne Paarung nach Szenario und ohne Test; maßgeblich ist analysis/confirmatory.py.',
+            'hint' => 'Fertige Läufe, Mittel in Prozent der gesprochenen Turns. Vorschau ohne Laufpaarung und ohne Test; maßgeblich ist eval/confirmatory.py.',
             'pipeline' => 'Pipeline',
             'profile' => 'Profil',
             'attribute' => 'Attribut',
