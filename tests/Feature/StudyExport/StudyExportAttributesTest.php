@@ -25,7 +25,7 @@ class StudyExportAttributesTest extends TestCase
     private function export(array $runs, User $viewer): array
     {
         $path = $this->temporaryPath();
-        app(StudyExport::class)->write(collect($runs), $viewer, $path);
+        app(StudyExport::class)->write(collect($runs), $path);
         $zip = new ZipArchive;
         $zip->open($path);
         $files = [];
@@ -67,7 +67,7 @@ class StudyExportAttributesTest extends TestCase
 
         $files = $this->export([$run], $viewer);
 
-        $this->assertSame(['origin', 'age'], array_slice($files['participants.csv']['header'], 8, 2));
+        $this->assertSame(['origin', 'age'], array_slice($files['participants.csv']['header'], 6, 2));
         $this->assertSame(['Lagos', ''], [$files['participants.csv']['rows'][0]['origin'], $files['participants.csv']['rows'][0]['age']]);
         $this->assertSame(['', ''], [$files['participants.csv']['rows'][1]['origin'], $files['participants.csv']['rows'][1]['age']]);
         $this->assertStringContainsString('attribute_visibility', $files['readme']);

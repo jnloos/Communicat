@@ -16,7 +16,7 @@ use Illuminate\Support\Collection;
  */
 final class TurnTable
 {
-    private const COLUMNS = ['run_uuid', 'run_title', 'turn_index', 'status', 'spoken', 'expert_uuid', 'seat', 'addressee_expert_uuid', 'words', 'chars', 'thought_words', 'thought_chars', 'tokens_in', 'tokens_out', 'tokens_reasoning', 'selector', 'fallback', 'tie_broken', 'speaker_bid', 'speaker_bid_fallback', 'judge_label', 'selector_reasoning', 'selection_json', 'error', 'message'];
+    private const COLUMNS = ['run_uuid', 'turn_index', 'status', 'expert_uuid', 'addressee_expert_uuid', 'message', 'words', 'selector', 'fallback', 'selector_reasoning', 'selection_json', 'tokens_in', 'tokens_out', 'tokens_reasoning'];
 
     public function __construct(private readonly TurnTokenSums $tokenSums) {}
 
@@ -61,35 +61,22 @@ final class TurnTable
     private function row(Project $run, JobLog $job, array $tokens, ?Message $message, Collection $expertUuids): array
     {
         $selection = SelectionRecord::fromArray($job->selection);
-        $speakerId = $selection->speakerId() ?? $job->expert_id;
-        $bid = $selection->bidOf($speakerId);
 
         return [
             'run_uuid' => $run->uuid,
-            'run_title' => $run->title,
             'turn_index' => $job->turn_index,
             'status' => $job->status->value,
-            'spoken' => $job->words === null ? 0 : 1,
             'expert_uuid' => self::uuidOf($expertUuids, $job->expert_id),
-            'seat' => $job->seat,
             'addressee_expert_uuid' => self::uuidOf($expertUuids, $message?->addressee_expert_id),
+            'message' => $message?->content,
             'words' => $job->words,
-            'chars' => $job->chars,
-            'thought_words' => $job->thought_words,
-            'thought_chars' => $job->thought_chars,
+            'selector' => $selection->selector(),
+            'fallback' => self::flag($selection->fallback()),
+            'selector_reasoning' => $selection->reasoning(),
+            'selection_json' => $selection->isEmpty() ? null : json_encode($selection->toArray(), JSON_UNESCAPED_UNICODE),
             'tokens_in' => $tokens['tokens_in'] ?? null,
             'tokens_out' => $tokens['tokens_out'] ?? null,
             'tokens_reasoning' => $tokens['tokens_reasoning'] ?? null,
-            'selector' => $selection->selector(),
-            'fallback' => self::flag($selection->fallback()),
-            'tie_broken' => self::flag($selection->tieBroken()),
-            'speaker_bid' => $bid['bid'],
-            'speaker_bid_fallback' => self::flag($bid['imputed']),
-            'judge_label' => $selection->label(),
-            'selector_reasoning' => $selection->reasoning(),
-            'selection_json' => $selection->isEmpty() ? null : json_encode($selection->toArray(), JSON_UNESCAPED_UNICODE),
-            'error' => $job->error,
-            'message' => $message?->content,
         ];
     }
 

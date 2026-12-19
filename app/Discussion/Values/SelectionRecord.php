@@ -16,7 +16,7 @@ namespace App\Discussion\Values;
  * The signals name experts by their prompt token, the seat ("S2"), which means
  * something only within its run; tokens (token => expert id, every contributing
  * expert) keeps the mapping with the record. Runs before seat tokens have no
- * tokens key and name experts as "E" plus their id, which the readers fall back to.
+ * tokens key and name experts as "E" plus their id.
  *
  * It wraps the stored array rather than mapping it onto fields, because old
  * runs may carry keys or malformed values no current selector writes, and
@@ -24,9 +24,6 @@ namespace App\Discussion\Values;
  */
 final readonly class SelectionRecord
 {
-    /** How runs before seat tokens named an expert: "E" and its id. */
-    private const LEGACY_PREFIX = 'E';
-
     private function __construct(private array $data) {}
 
     public static function fromArray(?array $selection): self
@@ -89,29 +86,9 @@ final readonly class SelectionRecord
         return self::string($this->data['selector'] ?? null);
     }
 
-    public function speakerId(): ?int
-    {
-        $speaker = $this->data['speaker_id'] ?? null;
-
-        return $speaker === null ? null : (int) $speaker;
-    }
-
     public function reasoning(): ?string
     {
         return self::string($this->data['reasoning'] ?? null);
-    }
-
-    public function tieBroken(): ?bool
-    {
-        $tieBroken = $this->data['tie_broken'] ?? null;
-
-        return $tieBroken === null ? null : (bool) $tieBroken;
-    }
-
-    /** The blind judge's letter. */
-    public function label(): ?string
-    {
-        return self::string($this->signals()['label'] ?? null);
     }
 
     /**
@@ -131,39 +108,6 @@ final readonly class SelectionRecord
         return array_key_exists('fallbacks', $signals) ? $signals['fallbacks'] !== [] : null;
     }
 
-    /**
-     * An expert's bid in a Score turn. An unreadable bid is stored as the
-     * lowest priority with its token listed in fallbacks: that 1 was never
-     * said, so the bid is null and flagged as imputed. Not a Score turn, or
-     * no expert: both null.
-     *
-     * @return array{bid: int|null, imputed: bool|null}
-     */
-    public function bidOf(?int $expertId): array
-    {
-        $signals = $this->signals();
-
-        if (! is_array($signals['bids'] ?? null) || $expertId === null) {
-            return ['bid' => null, 'imputed' => null];
-        }
-
-        $token = $this->tokenOf($expertId);
-
-        if (in_array($token, $signals['fallbacks'] ?? [], true)) {
-            return ['bid' => null, 'imputed' => true];
-        }
-
-        return ['bid' => $signals['bids'][$token] ?? null, 'imputed' => false];
-    }
-
-    /** The token the record names an expert by: from tokens, else the legacy E-token of an older run. */
-    private function tokenOf(int $expertId): string
-    {
-        $tokens = $this->data['tokens'] ?? null;
-
-        return (is_array($tokens) ? self::keyOf($expertId, $tokens) : null) ?? self::LEGACY_PREFIX.$expertId;
-    }
-
     private function signals(): array
     {
         $signals = $this->data['signals'] ?? null;
@@ -175,17 +119,5 @@ final readonly class SelectionRecord
     private static function string(mixed $value): ?string
     {
         return is_string($value) ? $value : null;
-    }
-
-    /** The key an expert id stands under: a letter in the order signal, a token in tokens. */
-    private static function keyOf(int $expertId, array $order): ?string
-    {
-        foreach ($order as $letter => $id) {
-            if ((is_int($id) || (is_string($id) && ctype_digit($id))) && (int) $id === $expertId) {
-                return (string) $letter;
-            }
-        }
-
-        return null;
     }
 }

@@ -79,10 +79,10 @@ is named by its **seat** (`S1`–`S3`, `Project::promptIdOf()`), no longer by it
 database id (`E{id}`), which told the order in which personas were created and was
 not neutral across runs; since the seat is drawn, so is the token. A seat token is
 unique only within its run: `job_logs.selection.tokens` keeps token → expert id
-with every turn, and `participants.csv` has `expert_id` next to `expert_token`.
+with every turn, and `participants.csv` has `expert_token` next to `expert_uuid`.
 Runs before 03.12.2026 (the probe `probegptsix` included) name experts as `E{id}`
-and have no `tokens`; `SelectionRecord` falls back to that form, so they stay
-readable. **For the methods section:** a deviation from Nonomura & Mori (2025),
+and have no `tokens`; their `selection_json` in the export names experts by that
+internal id, which the archive does not carry. **For the methods section:** a deviation from Nonomura & Mori (2025),
 whose agents name each other by full name only (no ids) and whose addressee is read
 from the text (`detectDesignation()`); here the addressee is a structured field
 holding a seat token, and the name stays in the visible contribution.
@@ -251,7 +251,14 @@ Run it before an export and after anything unusual. It neither pauses nor alerts
 tables row by row, so memory stays at about one run, but it reads each run on its own (about 35,000 queries for
 4,608 runs), far beyond what a web request survives under the PHP and nginx timeouts.
 The archive holds every discussion text: `turns.csv` has `message` (what the speaker said; with `turn_index` it
-rebuilds the chat), `participants.csv` has `persona_description`.
+rebuilds the chat), `participants.csv` has `persona_description`, `runs.csv` has the topic as `description`.
+Each table keeps only what an analysis or a reader needs (columns of 19.12.2026): `runs.csv` run_uuid, title,
+description, pipeline, model, seed, turn_budget, the tag columns, attribute_visibility, turns_spoken,
+turns_failed_without_speaking, turns_interrupted, code_commit; `participants.csv` run_uuid, expert_uuid,
+expert_token, name, persona_description, seat, the tag and attribute columns, turns, turn_share, words,
+word_share; `turns.csv` run_uuid, turn_index, status, expert_uuid, addressee_expert_uuid, message, words,
+selector, fallback, selector_reasoning, selection_json (every bid and pick), tokens_in, tokens_out,
+tokens_reasoning.
 For the study, `study:backup` is the copy to keep.
 
 **Duplicate turns, hard guard.** `job_logs` has a unique index `(project_id, turn_index)` (migration

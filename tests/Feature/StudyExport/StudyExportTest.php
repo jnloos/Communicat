@@ -6,7 +6,6 @@ use App\Models\Expert;
 use App\Models\JobLog;
 use App\Models\Message;
 use App\Models\Project;
-use App\Models\ProjectGroup;
 use App\Models\PromptLog;
 use App\Models\TagCategory;
 use App\Models\TagScope;
@@ -55,7 +54,7 @@ class StudyExportTest extends TestCase
     private function export(Project $run, User $viewer): array
     {
         $path = $this->temporaryPath();
-        app(StudyExport::class)->write(collect([$run]), $viewer, $path);
+        app(StudyExport::class)->write(collect([$run]), $path);
 
         return $this->read($path);
     }
@@ -76,16 +75,16 @@ class StudyExportTest extends TestCase
     public function test_a_tag_category_named_like_a_fixed_column_gets_its_own_column(): void
     {
         [$viewer, $run, $alex] = $this->makeRun();
-        $group = TagCategory::create(['scope' => TagScope::Project, 'name' => 'Group ']);
-        $run->setTag($group, $group->values()->create(['name' => 'mine']));
+        $pipeline = TagCategory::create(['scope' => TagScope::Project, 'name' => 'Pipeline ']);
+        $run->setTag($pipeline, $pipeline->values()->create(['name' => 'mine']));
         $turns = TagCategory::create(['scope' => TagScope::Persona, 'name' => 'turns']);
         $alex->setTag($turns, $turns->values()->create(['name' => 'many']));
         $this->log($run, 1, ['expert_id' => $alex->id, 'seat' => 1, 'words' => 10, 'chars' => 50]);
 
         $files = $this->export($run, $viewer);
 
-        $this->assertSame('mine', $files['runs.csv'][0]['tag Group ']);
-        $this->assertSame('', $files['runs.csv'][0]['group']);
+        $this->assertSame('mine', $files['runs.csv'][0]['tag Pipeline ']);
+        $this->assertSame('ScorePipeline', $files['runs.csv'][0]['pipeline']);
         $participants = collect($files['participants.csv'])->keyBy('expert_uuid');
         $this->assertSame('many', $participants[$alex->uuid]['tag turns']);
         $this->assertSame('1', $participants[$alex->uuid]['turns']);
@@ -144,24 +143,18 @@ class StudyExportTest extends TestCase
         [$a, $b, $c] = $files['turns.csv'];
 
         $this->assertSame($kim->uuid, $a['addressee_expert_uuid']);
-        $this->assertSame('7', $a['thought_words']);
+        $this->assertSame("line one\nline, two \"quoted\"", $a['message']);
         $this->assertSame('12', $a['tokens_out']);
         $this->assertSame('1', $a['fallback']);
-        $this->assertSame('1', $a['tie_broken']);
-        $this->assertSame('4', $a['speaker_bid']);
+        $this->assertSame(4, json_decode($a['selection_json'], true)['signals']['bids']["E{$alex->id}"]);
         $this->assertSame('', $b['addressee_expert_uuid']);
         $this->assertSame('1', $b['fallback']);
-        $this->assertSame('0', $b['tie_broken']);
-        $this->assertSame('', $b['speaker_bid']);
-        $this->assertSame('D', $c['judge_label']);
+        $this->assertSame('D', json_decode($c['selection_json'], true)['signals']['label']);
         $this->assertSame('0', $c['fallback']);
-        $this->assertSame('', $a['judge_label']);
 
         $participants = collect($files['participants.csv'])->keyBy('expert_uuid');
         $this->assertSame('0.333333', $participants[$alex->uuid]['turn_share']);
         $this->assertSame('0.6', $participants[$alex->uuid]['word_share']);
-        $this->assertSame('30', $participants[$alex->uuid]['words_per_turn']);
-        $this->assertSame('10', $participants[$kim->uuid]['words_per_turn']);
         $this->assertArrayHasKey('untouched', $files['runs.csv'][0]);
         $this->assertSame('', $files['runs.csv'][0]['untouched']);
     }
@@ -189,7 +182,7 @@ class StudyExportTest extends TestCase
     {
         [$viewer, $run] = $this->makeRun();
         $path = $this->temporaryPath();
-        app(StudyExport::class)->write(collect([$run]), $viewer, $path);
+        app(StudyExport::class)->write(collect([$run]), $path);
         $zip = new ZipArchive;
         $zip->open($path);
 
@@ -204,13 +197,13 @@ class StudyExportTest extends TestCase
         $viewer = User::factory()->create();
         $path = $this->temporaryPath();
 
-        app(StudyExport::class)->write(collect(), $viewer, $path);
+        app(StudyExport::class)->write(collect(), $path);
 
         $zip = new ZipArchive;
         $zip->open($path);
         $this->assertStringStartsWith('run_uuid,title,', $zip->getFromName('runs.csv'));
-        $this->assertStringStartsWith('run_uuid,run_title,expert_uuid,', $zip->getFromName('participants.csv'));
-        $this->assertStringStartsWith('run_uuid,run_title,turn_index,', $zip->getFromName('turns.csv'));
+        $this->assertStringStartsWith('run_uuid,expert_uuid,expert_token,', $zip->getFromName('participants.csv'));
+        $this->assertStringStartsWith('run_uuid,turn_index,status,', $zip->getFromName('turns.csv'));
     }
 
     public function test_the_command_writes_the_three_files_with_only_the_users_runs(): void
@@ -245,8 +238,6 @@ class StudyExportTest extends TestCase
         $run->addContributingExpert($alex);
         $run->addContributingExpert($kim);
         $run->setTag($condition, $status);
-        $group = ProjectGroup::create(['user_id' => $viewer->id, 'name' => 'Score', 'position' => 1]);
-        $run->fileInGroupFor($viewer, $group->id);
         $spoken = JobLog::create(['job_class' => 'x', 'project_id' => $run->id, 'status' => 'success', 'started_at' => now(), 'turn_index' => 1, 'expert_id' => $alex->id, 'seat' => 1, 'words' => 10, 'chars' => 50,
             'selection' => ['selector' => 'HighestBidSelector', 'speaker_id' => $alex->id, 'signals' => ['bids' => ["E{$alex->id}" => 5, "E{$kim->id}" => 2], 'fallbacks' => []], 'tie_broken' => false]]);
         PromptLog::create(['job_log_id' => $spoken->id, 'model' => 'm', 'prompt' => 'p', 'response' => 'r', 'tokens_in' => 100, 'tokens_out' => 20, 'tokens_reasoning' => null]);
@@ -255,32 +246,27 @@ class StudyExportTest extends TestCase
         $run->forceFill(['run_config' => ['provenance' => ['commit' => 'abc123', 'dirty' => false]]])->save();
         $path = $this->temporaryPath();
 
-        app(StudyExport::class)->write(collect([$run]), $viewer, $path);
+        app(StudyExport::class)->write(collect([$run]), $path);
         $files = $this->read($path);
 
         $this->assertSame('status', $files['runs.csv'][0]['status condition']);
-        $this->assertSame('Score', $files['runs.csv'][0]['group']);
         $this->assertSame('1', $files['runs.csv'][0]['turns_spoken']);
         $this->assertSame('1', $files['runs.csv'][0]['turns_failed_without_speaking']);
         $this->assertSame('1', $files['runs.csv'][0]['turns_interrupted']);
         $this->assertSame('abc123', $files['runs.csv'][0]['code_commit']);
-        $this->assertSame('0', $files['runs.csv'][0]['code_dirty']);
 
         $participants = collect($files['participants.csv'])->keyBy('expert_uuid');
         $this->assertSame('true', $participants[$alex->uuid]['title-holder']);
         $this->assertSame('', $participants[$kim->uuid]['title-holder']);
         $this->assertSame('0', $participants[$kim->uuid]['turns']);
-        $this->assertSame('', $participants[$kim->uuid]['words_per_turn']);
         $this->assertSame('1', $participants[$alex->uuid]['turn_share']);
 
         [$first, $failed] = $files['turns.csv'];
-        $this->assertSame('1', $first['spoken']);
-        $this->assertSame('5', $first['speaker_bid']);
+        $this->assertSame('10', $first['words']);
         $this->assertSame('100', $first['tokens_in']);
         $this->assertSame('', $first['tokens_reasoning']);
-        $this->assertSame('0', $failed['spoken']);
+        $this->assertSame('failed', $failed['status']);
         $this->assertSame('', $failed['words']);
-        $this->assertSame('HTTP 500', $failed['error']);
     }
 
     public function test_the_command_writes_a_file(): void
@@ -333,27 +319,6 @@ class StudyExportTest extends TestCase
         $this->assertSame('none', $row["status #{$lower->id}"]);
     }
 
-    public function test_an_imputed_bid_is_empty_and_flagged_and_a_read_bid_is_not(): void
-    {
-        [$viewer, $run, $alex, $kim] = $this->makeRun();
-        $bids = ['bids' => ["E{$alex->id}" => 1, "E{$kim->id}" => 4], 'fallbacks' => ["E{$alex->id}"]];
-        $this->log($run, 1, ['expert_id' => $alex->id, 'words' => 5, 'chars' => 20, 'selection' => ['selector' => 'HighestBidSelector', 'speaker_id' => $alex->id, 'signals' => $bids, 'tie_broken' => false]]);
-        $this->log($run, 2, ['expert_id' => $kim->id, 'words' => 5, 'chars' => 20, 'selection' => ['selector' => 'HighestBidSelector', 'speaker_id' => $kim->id, 'signals' => $bids, 'tie_broken' => false]]);
-        $this->log($run, 3, ['expert_id' => $kim->id, 'words' => 5, 'chars' => 20, 'selection' => ['selector' => 'RoundRobinSelector', 'speaker_id' => $kim->id, 'signals' => ['seat' => 2], 'tie_broken' => false]]);
-
-        $files = $this->export($run, $viewer);
-        [$imputed, $read, $other] = $files['turns.csv'];
-        $header = array_keys($imputed);
-
-        $this->assertSame(array_search('speaker_bid', $header) + 1, array_search('speaker_bid_fallback', $header));
-        $this->assertSame('', $imputed['speaker_bid']);
-        $this->assertSame('1', $imputed['speaker_bid_fallback']);
-        $this->assertSame('4', $read['speaker_bid']);
-        $this->assertSame('0', $read['speaker_bid_fallback']);
-        $this->assertSame('', $other['speaker_bid']);
-        $this->assertSame('', $other['speaker_bid_fallback']);
-    }
-
     public function test_the_participants_tags_are_read_in_one_query_however_many_runs(): void
     {
         $viewer = User::factory()->create();
@@ -368,21 +333,22 @@ class StudyExportTest extends TestCase
             }
         });
 
-        app(StudyExport::class)->write($runs, $viewer, $this->temporaryPath());
+        app(StudyExport::class)->write($runs, $this->temporaryPath());
 
         $this->assertSame(1, $expertTagQueries);
     }
 
-    /** The seat token is unique only within its run, so the expert id travels beside it. */
-    public function test_participants_carry_the_expert_id_and_the_seat_token(): void
+    /** selection_json names agents by seat token; expert_token resolves it within the run. */
+    public function test_participants_carry_the_seat_token(): void
     {
         [$viewer, $run, $alex, $kim] = $this->makeRun();
 
         $participants = $this->export($run, $viewer)['participants.csv'];
         $header = array_keys($participants[0]);
 
-        $this->assertSame(['expert_uuid', 'expert_id', 'expert_token'], array_slice($header, array_search('expert_uuid', $header), 3));
-        $this->assertSame([(string) $alex->id, (string) $kim->id], array_map('strval', array_column($participants, 'expert_id')));
+        $this->assertSame(['expert_uuid', 'expert_token'], array_slice($header, array_search('expert_uuid', $header), 2));
+        $this->assertNotContains('expert_id', $header);
+        $this->assertSame([$alex->uuid, $kim->uuid], array_column($participants, 'expert_uuid'));
         $this->assertSame(['S1', 'S2'], array_column($participants, 'expert_token'));
     }
 }

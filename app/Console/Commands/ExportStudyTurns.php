@@ -44,7 +44,7 @@ class ExportStudyTurns extends Command
             return self::FAILURE;
         }
 
-        $export->write($selected, $user, (string) $this->argument('path'));
+        $export->write($selected, (string) $this->argument('path'));
         $this->info("{$selected->count()} runs written to {$this->argument('path')}.");
 
         return self::SUCCESS;

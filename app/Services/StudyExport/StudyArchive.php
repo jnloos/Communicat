@@ -23,8 +23,8 @@ final class StudyArchive
         participants.csv  one row per agent of a run, joined to runs by run_uuid
         turns.csv         one row per turn, joined by run_uuid and expert_uuid
 
-        run_title repeats the run's readable title from runs.csv in the other two
-        files; join by run_uuid, the title is for reading only.
+        runs.csv, title is the run's readable title and description the discussion
+        topic every prompt of the run carried.
 
         The texts of the discussions: turns.csv, message is what the speaker said in
         that turn (empty when nobody spoke); with turn_index it rebuilds the chat.
@@ -39,21 +39,23 @@ final class StudyArchive
         when the run started; empty when no attribute is defined).
         turns_interrupted counts turns lost to an infrastructure error (connection,
         overload, timeout); they are no failure of the model and are not in
-        turns_failed_without_speaking. code_commit and code_dirty are the commit
-        the run started on and whether the checkout had local changes (empty for
-        runs started before 15.11.2026 or without git).
+        turns_failed_without_speaking. code_commit is the commit the run started on
+        (empty for runs started before 15.11.2026 or without git).
 
-        participants.csv, expert_id and expert_token: the prompts name an agent by
-        its seat ("S2"), which is unique only within its run; expert_id (this
-        database) and expert_uuid identify the persona across runs. selection_json
-        in turns.csv names agents by that seat token and carries "tokens" (token =>
-        expert_id). Runs before 03.12.2026 named them as "E" plus expert_id and have
-        no "tokens". The tag column "description" is the letter (A, B, C) of the
-        scenario description the persona read, so seat and text can be separated.
+        participants.csv, expert_token: the prompts name an agent by its seat ("S2"),
+        which is unique only within its run; expert_uuid identifies the persona
+        across runs. selection_json in turns.csv names agents by that seat token:
+        join it to expert_token within the run. Its "tokens" and "order" map to
+        internal ids that the archive does not carry. The tag column "description"
+        is the letter (A, B, C) of the scenario description the persona read, so
+        seat and text can be separated.
 
         turns.csv, selector columns: fallback is 1 when the selector could not read
         its decision and drew the speaker instead (Orchestrator and the judges: the
-        pick; Score: any agent's bid), empty for round robin.
+        pick; Score: any agent's bid), empty for round robin. selection_json is the
+        whole decision: every agent's bid (Score, "bids"; an unreadable bid is
+        stored as 1 and listed in "fallbacks"), the judge's pick ("token", or the
+        blind judge's "label") and tie_broken. A turn was spoken when words is set.
 
         Read the files with R (readr::read_csv) or Python (pandas.read_csv): UTF-8,
         comma separated, quoted where needed. An empty cell means "not recorded",

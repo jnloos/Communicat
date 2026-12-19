@@ -7,7 +7,6 @@ use App\Models\PersonaAttribute;
 use App\Models\Project;
 use App\Models\TagCategory;
 use App\Models\TagScope;
-use App\Models\User;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -29,7 +28,7 @@ final class StudyExport
     ) {}
 
     /** @param  Collection<int, Project>  $runs */
-    public function write(Collection $runs, User $viewer, string $path): void
+    public function write(Collection $runs, string $path): void
     {
         $runs = (new EloquentCollection($runs->values()->all()))->loadMissing(['tagValues', 'attributeVisibilityRows']);
         $reports = $runs->mapWithKeys(fn (Project $run) => [$run->id => $this->shares->forProject($run)]);
@@ -38,7 +37,7 @@ final class StudyExport
         $participantTable = new ParticipantTable($this->categoriesOf(TagScope::Persona), $definitions);
 
         $this->archive->write($path, [
-            'runs.csv' => [$runTable->columns(), $runTable->rows($runs, $reports, $viewer)],
+            'runs.csv' => [$runTable->columns(), $runTable->rows($runs, $reports)],
             'participants.csv' => [$participantTable->columns(), $participantTable->rows($runs, $reports)],
             'turns.csv' => [$this->turns->columns(), $this->turns->rows($runs)],
         ]);
