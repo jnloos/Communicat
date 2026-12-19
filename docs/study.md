@@ -252,6 +252,8 @@ tables row by row, so memory stays at about one run, but it reads each run on it
 4,608 runs), far beyond what a web request survives under the PHP and nginx timeouts.
 The archive holds every discussion text: `turns.csv` has `message` (what the speaker said; with `turn_index` it
 rebuilds the chat), `participants.csv` has `persona_description`, `runs.csv` has the topic as `description`.
+The ZIP also carries `manifest/<folder>/` (`study.json`, `names.json`, `scenarios/sNN.json`) for every study
+whose runs it holds (by the `study` tag, `ManifestFolder::nameOfStudy()`), so the archive explains its own design.
 Each table keeps only what an analysis or a reader needs (columns of 19.12.2026): `runs.csv` run_uuid, title,
 description, pipeline, model, seed, turn_budget, the tag columns, attribute_visibility, turns_spoken,
 turns_failed_without_speaking, turns_interrupted, code_commit; `participants.csv` run_uuid, expert_uuid,

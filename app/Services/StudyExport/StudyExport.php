@@ -7,6 +7,9 @@ use App\Models\PersonaAttribute;
 use App\Models\Project;
 use App\Models\TagCategory;
 use App\Models\TagScope;
+use App\Models\TagValue;
+use App\Services\Study\Planning\ManifestFolder;
+use App\Services\Tags\TagNames;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -30,7 +33,7 @@ final class StudyExport
     /** @param  Collection<int, Project>  $runs */
     public function write(Collection $runs, string $path): void
     {
-        $runs = (new EloquentCollection($runs->values()->all()))->loadMissing(['tagValues', 'attributeVisibilityRows']);
+        $runs = (new EloquentCollection($runs->values()->all()))->loadMissing(['tagValues.category', 'attributeVisibilityRows']);
         $reports = $runs->mapWithKeys(fn (Project $run) => [$run->id => $this->shares->forProject($run)]);
         $definitions = PersonaAttribute::ordered()->get();
         $runTable = new RunTable($this->categoriesOf(TagScope::Project), $definitions);
@@ -40,7 +43,33 @@ final class StudyExport
             'runs.csv' => [$runTable->columns(), $runTable->rows($runs, $reports)],
             'participants.csv' => [$participantTable->columns(), $participantTable->rows($runs, $reports)],
             'turns.csv' => [$this->turns->columns(), $this->turns->rows($runs)],
-        ]);
+        ], $this->manifestsOf($runs));
+    }
+
+    /**
+     * The manifest folder of every study the runs carry as their study tag, so
+     * the archive explains its own design; a study without a folder is skipped.
+     *
+     * @param  Collection<int, Project>  $runs  with tagValues.category loaded
+     * @return array<string, string> name in the archive => file on disk
+     */
+    private function manifestsOf(Collection $runs): array
+    {
+        $studies = $runs->flatMap(fn (Project $run) => $run->tagValues)
+            ->filter(fn (TagValue $value) => TagNames::same($value->category->name, config('study.tags.study')))
+            ->pluck('name')
+            ->unique();
+        $files = [];
+
+        foreach ($studies as $study) {
+            $name = ManifestFolder::nameOfStudy($study);
+
+            foreach ($name === null ? [] : ManifestFolder::parts(ManifestFolder::path($name)) as $part => $file) {
+                $files["manifest/{$name}/{$part}"] = $file;
+            }
+        }
+
+        return $files;
     }
 
     public function filename(string $label): string

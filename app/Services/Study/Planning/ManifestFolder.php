@@ -28,15 +28,41 @@ final class ManifestFolder
     /** The manifest of the folder whose study.json names $study; folders that do not assemble are skipped. */
     public static function ofStudy(string $study): ?Manifest
     {
+        $name = self::nameOfStudy($study);
+
+        return $name === null ? null : Manifest::fromJson(self::assemble(self::path($name)));
+    }
+
+    /** The folder whose study.json names $study, by name; folders that do not assemble are skipped. */
+    public static function nameOfStudy(string $study): ?string
+    {
         foreach (self::names() as $name) {
             $manifest = rescue(fn () => Manifest::fromJson(self::assemble(self::path($name))), null, report: false);
 
             if ($manifest?->study() === $study) {
-                return $manifest;
+                return $name;
             }
         }
 
         return null;
+    }
+
+    /**
+     * The parts of a folder as they lie on disk, for an archive.
+     *
+     * @return array<string, string> path relative to the folder => absolute path
+     */
+    public static function parts(string $folder): array
+    {
+        $scenarios = glob("{$folder}/scenarios/*.json") ?: [];
+        natsort($scenarios);
+        $parts = ['study.json' => "{$folder}/study.json", 'names.json' => "{$folder}/names.json"];
+
+        foreach ($scenarios as $file) {
+            $parts['scenarios/'.basename($file)] = $file;
+        }
+
+        return $parts;
     }
 
     public static function path(string $name): string

@@ -15,12 +15,14 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\TemporaryFiles;
+use Tests\Feature\Study\Planning\ManifestTest;
+use Tests\Feature\Study\WritesManifestFolder;
 use Tests\TestCase;
 use ZipArchive;
 
 class StudyExportTest extends TestCase
 {
-    use RefreshDatabase, TemporaryFiles;
+    use RefreshDatabase, TemporaryFiles, WritesManifestFolder;
 
     /** @return array<string, list<array<string, string>>> file => rows keyed by header */
     private function read(string $path): array
@@ -176,6 +178,37 @@ class StudyExportTest extends TestCase
         $this->assertArrayNotHasKey('thought', $one);
         $participants = collect($files['participants.csv'])->keyBy('expert_uuid');
         $this->assertSame('A retired teacher.', $participants[$alex->uuid]['persona_description']);
+    }
+
+    public function test_the_archive_carries_the_manifest_of_the_exported_study(): void
+    {
+        $this->manifestFolder(ManifestTest::fixture('tiny-manifest.json'));
+        [, $run] = $this->makeRun();
+        $study = TagCategory::create(['scope' => TagScope::Project, 'name' => config('study.tags.study')]);
+        $run->setTag($study, $study->values()->create(['name' => 'tiny']));
+        $path = $this->temporaryPath();
+
+        app(StudyExport::class)->write(collect([$run]), $path);
+        $zip = new ZipArchive;
+        $zip->open($path);
+
+        $this->assertJsonStringEqualsJsonFile(config('study.manifest_root').'/tiny/study.json', $zip->getFromName('manifest/tiny/study.json'));
+        $this->assertNotFalse($zip->getFromName('manifest/tiny/names.json'));
+        $this->assertNotFalse($zip->getFromName('manifest/tiny/scenarios/s01.json'));
+        $this->assertStringContainsString('manifest/', $zip->getFromName('README.txt'));
+    }
+
+    public function test_runs_without_a_study_tag_ship_no_manifest(): void
+    {
+        $this->manifestFolder(ManifestTest::fixture('tiny-manifest.json'));
+        [, $run] = $this->makeRun();
+        $path = $this->temporaryPath();
+
+        app(StudyExport::class)->write(collect([$run]), $path);
+        $zip = new ZipArchive;
+        $zip->open($path);
+
+        $this->assertSame(['README.txt', 'participants.csv', 'runs.csv', 'turns.csv'], collect(range(0, $zip->numFiles - 1))->map(fn (int $i) => $zip->getNameIndex($i))->sort()->values()->all());
     }
 
     public function test_the_archive_explains_how_to_read_it(): void

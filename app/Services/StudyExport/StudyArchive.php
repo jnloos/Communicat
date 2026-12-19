@@ -22,6 +22,11 @@ final class StudyArchive
         runs.csv          one row per run
         participants.csv  one row per agent of a run, joined to runs by run_uuid
         turns.csv         one row per turn, joined by run_uuid and expert_uuid
+        manifest/<name>/  the study design the runs were planned from, as kept in
+                          the repository: study.json (head), names.json (name
+                          pools) and scenarios/sNN.json (topic, descriptions and
+                          personas of each scenario); one folder per study whose
+                          runs are in the export
 
         runs.csv, title is the run's readable title and description the discussion
         topic every prompt of the run carried.
@@ -69,8 +74,9 @@ final class StudyArchive
 
     /**
      * @param  array<string, array{list<string>, iterable<array<string, scalar|null>>}>  $tables  file name => [columns, rows]
+     * @param  array<string, string>  $files  name in the archive => file on disk, copied as they are
      */
-    public function write(string $path, array $tables): void
+    public function write(string $path, array $tables, array $files = []): void
     {
         $zip = new ZipArchive;
 
@@ -79,11 +85,15 @@ final class StudyArchive
         }
 
         // Each table goes to a file of its own first: ZipArchive reads the files only at close(), and a string would hold the whole table in memory.
-        $files = [];
+        $temporary = [];
 
         try {
             foreach ($tables as $name => [$columns, $rows]) {
-                $files[] = $file = $this->csv($columns, $rows);
+                $temporary[] = $file = $this->csv($columns, $rows);
+                $zip->addFile($file, $name);
+            }
+
+            foreach ($files as $name => $file) {
                 $zip->addFile($file, $name);
             }
 
@@ -93,7 +103,7 @@ final class StudyArchive
                 throw new RuntimeException("Could not finish the archive {$path}.");
             }
         } finally {
-            array_map(fn (string $file) => @unlink($file), $files);
+            array_map(fn (string $file) => @unlink($file), $temporary);
         }
     }
 
