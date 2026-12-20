@@ -27,25 +27,8 @@ return [
         // The batch of a run. The name `scenario` is kept so data planned before batches existed keeps working.
         'batch' => 'scenario',
         'pipeline' => 'pipeline',
-        // Main-study categories, read only by StudyProgress until the main dashboard takes them over (MainRun::tagCategories()).
-        'focus' => 'focus profile',
-        'duo' => 'duo profile',
-        'block' => 'block',
-        'focus_seat' => 'focus seat',
         // Set by GiveUp on a run given up for good; study:queue skips it.
         'superseded' => 'superseded',
-    ],
-
-    // Read only by StudyProgress until the main dashboard takes it over (MainPersona::tagCategories() declares the categories).
-    // The persona tag categories the planner sets on every study persona.
-    'persona_tags' => [
-        'study' => 'study',
-        'first_name' => 'first name',
-        'subgroup' => 'subgroup',
-        // "true" on the persona in the focus place of its runs, "false" on the duo: the thesis templates read it.
-        'focus' => 'focus persona',
-        // Which of the scenario's descriptions (A, B, C) the persona reads, so seat and text separate in the analysis.
-        'description' => 'description',
     ],
 
     // No finished turn for this long while runs are open: the page warns that the workers stand still.

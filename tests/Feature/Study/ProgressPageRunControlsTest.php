@@ -3,6 +3,7 @@
 namespace Tests\Feature\Study;
 
 use App\Jobs\RunStudyProject;
+use App\Livewire\Study\MainStudyDashboard;
 use App\Livewire\Study\ProgressPage;
 use App\Models\Project;
 use App\Models\StudyEvent;
@@ -40,7 +41,7 @@ class ProgressPageRunControlsTest extends TestCase
     {
         $first = [$this->makeRun('S01'), $this->makeRun('S01')];
         $this->makeRun('S02');
-        $page = Livewire::test(ProgressPage::class)->call('askToStart');
+        $page = Livewire::test(MainStudyDashboard::class)->call('askToStart');
 
         $page->assertSet('pendingMethod', 'startFeed')->assertSet('pendingParams', []);
         $page->assertDispatched('open-confirm', fn ($name, $params) => $params['variant'] === 'primary');
@@ -59,7 +60,7 @@ class ProgressPageRunControlsTest extends TestCase
         $this->assertSame(1, StudyEvent::where('message', 'like', 'Feed on study main started by%')->count());
     }
 
-    public function test_the_start_dropdown_lists_the_registered_studies_and_defaults_to_the_newest_planned(): void
+    public function test_the_study_dropdown_lists_the_registered_studies_and_defaults_to_the_newest_planned(): void
     {
         $this->makeRun('S01', 'mini');
         $this->makeRun('S01', 'main');
@@ -70,6 +71,7 @@ class ProgressPageRunControlsTest extends TestCase
         $this->makeRun('S01', 'mini');
 
         Livewire::test(ProgressPage::class)->assertSet('study', 'mini');
+        Livewire::test(MainStudyDashboard::class)->assertSet('study', 'mini');
     }
 
     public function test_the_chosen_study_is_the_one_that_starts(): void
@@ -77,7 +79,8 @@ class ProgressPageRunControlsTest extends TestCase
         $main = $this->makeRun('S01', 'main');
         $mini = $this->makeRun('S01', 'mini');
 
-        $page = Livewire::test(ProgressPage::class)->set('study', 'mini')->call('askToStart');
+        $shell = Livewire::test(ProgressPage::class)->set('study', 'mini')->assertSet('study', 'mini');
+        $page = Livewire::test(MainStudyDashboard::class, ['study' => $shell->get('study')])->call('askToStart');
 
         $this->assertStringContainsString('study mini', $page->get('confirmMessage'));
         $page->call('executeConfirmed');
@@ -93,7 +96,7 @@ class ProgressPageRunControlsTest extends TestCase
         $this->makeRun('S01');
         $this->jobRow($a->id);
 
-        $page = Livewire::test(ProgressPage::class)->call('askToStart')->call('executeConfirmed');
+        $page = Livewire::test(MainStudyDashboard::class)->call('askToStart')->call('executeConfirmed');
 
         $this->assertStringContainsString('1 runs queued, 1 were already in the queue', $page->get('notice'));
         $this->assertCount(1, $this->pushedIds());
@@ -104,7 +107,7 @@ class ProgressPageRunControlsTest extends TestCase
         $this->makeRun('S01');
         app(BatchFeed::class)->start('main', 'S01', null);
 
-        $page = Livewire::test(ProgressPage::class)->call('askToStart')->call('executeConfirmed');
+        $page = Livewire::test(MainStudyDashboard::class)->call('askToStart')->call('executeConfirmed');
 
         $page->assertSet('noticeVariant', 'warning');
         $this->assertStringContainsString('already active', $page->get('notice'));
@@ -117,7 +120,7 @@ class ProgressPageRunControlsTest extends TestCase
         $this->spokenTurn($run, 1);
         $this->spokenTurn($run, 2);
 
-        $page = Livewire::test(ProgressPage::class)->call('startFeed');
+        $page = Livewire::test(MainStudyDashboard::class)->call('startFeed');
 
         $page->assertSet('noticeVariant', 'warning');
         $this->assertStringContainsString('no open runs', $page->get('notice'));
@@ -130,14 +133,14 @@ class ProgressPageRunControlsTest extends TestCase
         $run = $this->givenUp(spoken: 1);
         app(PauseFlag::class)->pause();
 
-        $page = Livewire::test(ProgressPage::class)->call('continueRun', $run->id);
+        $page = Livewire::test(MainStudyDashboard::class)->call('continueRun', $run->id);
 
         $this->assertStringContainsString('paused', $page->get('notice'));
     }
 
     public function test_a_study_without_open_runs_is_not_offered_and_not_confirmable(): void
     {
-        Livewire::test(ProgressPage::class)->assertSee(__('study.control.no_startable'))
+        Livewire::test(MainStudyDashboard::class)->assertSee(__('study.control.no_startable'))
             ->call('askToStart')->assertSet('pendingMethod', null)
             ->assertSee(__('study.control.notice.not_startable'));
     }
@@ -147,7 +150,7 @@ class ProgressPageRunControlsTest extends TestCase
         $started = $this->makeRun('S01');
         $this->spokenTurn($started, 1);
 
-        Livewire::test(ProgressPage::class)->assertSee('data-start-feed', false);
+        Livewire::test(MainStudyDashboard::class)->assertSee('data-start-feed', false);
     }
 
     public function test_starting_while_paused_says_so(): void
@@ -155,7 +158,7 @@ class ProgressPageRunControlsTest extends TestCase
         $this->makeRun('S01');
         app(PauseFlag::class)->pause();
 
-        $page = Livewire::test(ProgressPage::class)->call('askToStart')->call('executeConfirmed');
+        $page = Livewire::test(MainStudyDashboard::class)->call('askToStart')->call('executeConfirmed');
 
         $this->assertStringContainsString('paused', $page->get('notice'));
     }
@@ -163,7 +166,7 @@ class ProgressPageRunControlsTest extends TestCase
     public function test_a_non_admin_cannot_start_the_study_even_through_the_confirmation(): void
     {
         $this->makeRun('S01');
-        $page = Livewire::test(ProgressPage::class)->call('askToStart');
+        $page = Livewire::test(MainStudyDashboard::class)->call('askToStart');
         $this->actingAs(User::factory()->create());
 
         $page->call('executeConfirmed')->assertForbidden();
@@ -176,17 +179,17 @@ class ProgressPageRunControlsTest extends TestCase
 
     public function test_the_page_shows_the_feed_status(): void
     {
-        Livewire::test(ProgressPage::class)->assertSee(__('study.control.feed_none'))->assertDontSee('data-stop-feed', false);
+        Livewire::test(MainStudyDashboard::class)->assertSee(__('study.control.feed_none'))->assertDontSee('data-stop-feed', false);
 
         app(BatchFeed::class)->start('main', 'S02', 'seed7');
 
-        Livewire::test(ProgressPage::class)->assertSee('data-stop-feed', false)->assertSee('batch S02')->assertSee('seed7');
+        Livewire::test(MainStudyDashboard::class)->assertSee('data-stop-feed', false)->assertSee('batch S02')->assertSee('seed7');
     }
 
     public function test_stop_feed_asks_first_and_then_ends_it(): void
     {
         app(BatchFeed::class)->start('main', 'S01', null);
-        $page = Livewire::test(ProgressPage::class)->call('askToStopFeed');
+        $page = Livewire::test(MainStudyDashboard::class)->call('askToStopFeed');
 
         $page->assertSet('pendingMethod', 'stopFeed')->assertDispatched('open-confirm');
         $this->assertNotNull(app(BatchFeed::class)->state());
@@ -200,7 +203,7 @@ class ProgressPageRunControlsTest extends TestCase
 
     public function test_stop_feed_without_a_feed_says_so(): void
     {
-        $page = Livewire::test(ProgressPage::class)->call('askToStopFeed')->call('executeConfirmed');
+        $page = Livewire::test(MainStudyDashboard::class)->call('askToStopFeed')->call('executeConfirmed');
 
         $page->assertSet('noticeVariant', 'warning');
         $this->assertSame(__('study.control.notice.no_feed'), $page->get('notice'));
@@ -210,7 +213,7 @@ class ProgressPageRunControlsTest extends TestCase
     public function test_a_non_admin_cannot_stop_the_feed(): void
     {
         app(BatchFeed::class)->start('main', 'S01', null);
-        $page = Livewire::test(ProgressPage::class)->call('askToStopFeed');
+        $page = Livewire::test(MainStudyDashboard::class)->call('askToStopFeed');
         $this->actingAs(User::factory()->create());
 
         $page->call('executeConfirmed')->assertForbidden();
@@ -223,7 +226,7 @@ class ProgressPageRunControlsTest extends TestCase
     public function test_continue_asks_first_and_then_unmarks_and_queues_the_run(): void
     {
         $run = $this->givenUp();
-        $page = Livewire::test(ProgressPage::class)->assertSee("data-given-up-run=\"{$run->id}\"", false)->call('askToContinue', $run->id);
+        $page = Livewire::test(MainStudyDashboard::class)->assertSee("data-given-up-run=\"{$run->id}\"", false)->call('askToContinue', $run->id);
 
         $page->assertSet('pendingMethod', 'continueRun')->assertSet('pendingParams', [$run->id]);
         $this->assertTrue(app(GiveUp::class)->isMarked($run));
@@ -239,7 +242,7 @@ class ProgressPageRunControlsTest extends TestCase
     public function test_a_second_continue_of_the_same_run_finds_it_not_given_up_any_more(): void
     {
         $run = $this->givenUp();
-        $page = Livewire::test(ProgressPage::class)->call('askToContinue', $run->id)->call('executeConfirmed');
+        $page = Livewire::test(MainStudyDashboard::class)->call('askToContinue', $run->id)->call('executeConfirmed');
         $page->call('askToContinue', $run->id)->call('executeConfirmed');
 
         $page->assertSet('noticeVariant', 'warning');
@@ -253,7 +256,7 @@ class ProgressPageRunControlsTest extends TestCase
         $a = $this->givenUp();
         $b = $this->givenUp();
         $finished = $this->givenUp(spoken: 2);
-        $page = Livewire::test(ProgressPage::class)->call('askToContinueAll');
+        $page = Livewire::test(MainStudyDashboard::class)->call('askToContinueAll');
 
         $page->assertSet('pendingMethod', 'continueAll');
         $this->assertStringContainsString('all 2 given-up runs', $page->get('confirmMessage'));
@@ -267,7 +270,7 @@ class ProgressPageRunControlsTest extends TestCase
 
     public function test_continue_all_with_nothing_given_up_says_so(): void
     {
-        $page = Livewire::test(ProgressPage::class)->call('askToContinueAll')->call('executeConfirmed');
+        $page = Livewire::test(MainStudyDashboard::class)->call('askToContinueAll')->call('executeConfirmed');
 
         $this->assertSame(__('study.control.notice.nothing_given_up'), $page->get('notice'));
         Queue::assertNothingPushed();
@@ -276,7 +279,7 @@ class ProgressPageRunControlsTest extends TestCase
     public function test_a_non_admin_cannot_continue_a_run(): void
     {
         $run = $this->givenUp();
-        $page = Livewire::test(ProgressPage::class)->call('askToContinue', $run->id);
+        $page = Livewire::test(MainStudyDashboard::class)->call('askToContinue', $run->id);
         $this->actingAs(User::factory()->create());
 
         $page->call('executeConfirmed')->assertForbidden();
@@ -291,7 +294,7 @@ class ProgressPageRunControlsTest extends TestCase
         [$original, $plan] = $this->plannedRun();
         app(GiveUp::class)->mark($original);
         $projects = Project::count();
-        $page = Livewire::test(ProgressPage::class)->call('askToReplace', $original->id);
+        $page = Livewire::test(MainStudyDashboard::class)->call('askToReplace', $original->id);
 
         $page->assertSet('pendingMethod', 'replaceRun')->assertSet('pendingParams', [$original->id]);
         $this->assertSame($projects, Project::count());
@@ -310,7 +313,7 @@ class ProgressPageRunControlsTest extends TestCase
         [$original] = $this->plannedRun();
         $projects = Project::count();
 
-        $page = Livewire::test(ProgressPage::class)->call('askToReplace', $original->id)->call('executeConfirmed');
+        $page = Livewire::test(MainStudyDashboard::class)->call('askToReplace', $original->id)->call('executeConfirmed');
 
         $page->assertSet('noticeVariant', 'warning');
         $this->assertStringContainsString("Run {$original->id} is not given up", $page->get('notice'));
@@ -322,7 +325,7 @@ class ProgressPageRunControlsTest extends TestCase
     {
         [$original] = $this->plannedRun();
         app(GiveUp::class)->mark($original);
-        $page = Livewire::test(ProgressPage::class)->call('askToReplace', $original->id)->call('executeConfirmed');
+        $page = Livewire::test(MainStudyDashboard::class)->call('askToReplace', $original->id)->call('executeConfirmed');
         $projects = Project::count();
 
         $page->call('askToReplace', $original->id)->call('executeConfirmed');
@@ -336,7 +339,7 @@ class ProgressPageRunControlsTest extends TestCase
         [$original] = $this->plannedRun();
         app(GiveUp::class)->mark($original);
         $projects = Project::count();
-        $page = Livewire::test(ProgressPage::class)->call('askToReplace', $original->id);
+        $page = Livewire::test(MainStudyDashboard::class)->call('askToReplace', $original->id);
         $this->actingAs(User::factory()->create());
 
         $page->call('executeConfirmed')->assertForbidden();
@@ -348,7 +351,7 @@ class ProgressPageRunControlsTest extends TestCase
     {
         $run = $this->givenUp();
 
-        Livewire::test(ProgressPage::class)->assertSee("Run #{$run->id}: 0/2 turns")->assertDontSee('data-share', false);
+        Livewire::test(MainStudyDashboard::class)->assertSee("Run #{$run->id}: 0/2 turns")->assertDontSee('data-share', false);
     }
 
     /** A planned run of a real study (PlanWriterTest::tiny), for replace. @return array{0: Project, 1: \App\Services\Study\Studies\Main\MainRun} */

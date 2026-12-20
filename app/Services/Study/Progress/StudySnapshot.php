@@ -29,22 +29,18 @@ final readonly class StudySnapshot
         public ?int $freeBytes = null,
     ) {}
 
-    public static function read(): self
+    /** @param  string|null  $study  null: every study, as the watcher sees them */
+    public static function read(?string $study = null): self
     {
         $seen = Cache::get(WorkerHeartbeat::CACHE_KEY);
 
         return new self(
-            app(StudyProgress::class)->read(),
+            app(StudyProgress::class)->read($study),
             app(PauseFlag::class)->active(),
             $seen === null ? null : CarbonImmutable::createFromTimestamp($seen),
             StudyEvent::orderByDesc('id')->limit(self::EVENTS_SHOWN)->get(),
             app(HostSize::class)->freeBytes(),
         );
-    }
-
-    public function hasCells(): bool
-    {
-        return $this->progress['missing'] === [];
     }
 
     public function remaining(): int

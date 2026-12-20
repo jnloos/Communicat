@@ -5,28 +5,22 @@ namespace App\Services\Study\Progress;
 use App\Discussion\Metrics\SpokenTurns;
 use App\Discussion\Values\JobStatus;
 use App\Jobs\RunStudyProject;
-use App\Models\Expert;
 use App\Models\JobLog;
 use App\Models\Project;
-use App\Models\TagCategory;
-use App\Models\TagScope;
-use App\Models\TagValue;
+use App\Models\StudyEvent;
 use App\Services\Study\Control\GiveUp;
 use App\Services\Study\Control\QueuedRuns;
 use App\Services\Study\StudyRuns;
-use App\Services\Tags\TagNames;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Thesis study, see docs/study.md.
  *
- * Where a study batch stands, for the progress page: how many runs are done,
- * how fast turns come in, whether the workers still move, what went wrong in the
- * last hour.
- *
- * A study cell is a project tagged with the `focus profile` category; its grid
- * position comes from that tag and `duo profile`.
+ * Where a study stands, for the dashboards: how many runs are done, per batch and in all, how fast turns come in,
+ * whether the workers still move, what went wrong in the last hour. Generic: a run is a project with the study's
+ * `study` tag, a batch its batch tag. What a study's design adds (a grid, shares) is its own dashboard's business.
  */
 class StudyProgress
 {
@@ -34,42 +28,32 @@ class StudyProgress
 
     public function __construct(private readonly SpokenTurns $spokenTurns, private readonly GiveUp $giveUp) {}
 
-    public function read(): array
+    /**
+     * @param  string|null  $study  null: the runs of every study
+     * @return array<string, mixed> see the keys below
+     */
+    public function read(?string $study = null): array
     {
-        $categories = $this->categories();
-
-        $missing = array_keys(array_filter(['focus' => $categories['focus'], 'duo' => $categories['duo']], fn ($category) => $category === null));
-
-        if ($missing !== []) {
-            return ['missing' => array_map(fn (string $key) => config('study.tags')[$key], $missing)];
-        }
-
-        $tags = $this->tagsOfCells($categories);
-
-        $projects = Project::whereKey($tags->keys()->all())->get(['id', 'pipeline', 'turn_budget']);
+        $projects = ($study === null ? $this->studyRuns() : StudyRuns::of($study))->get(['id', 'pipeline', 'turn_budget']);
         $spoken = $this->spokenTurns->counts($projects);
+        $batches = $this->batchOf($projects->modelKeys());
         // The superseded tag, not failed_jobs: a job failed while being reserved leaves a row there for a run that goes on.
         $givenUp = array_fill_keys($this->giveUp->marked($projects->modelKeys()), true);
 
         $runs = $projects->map(fn (Project $project) => [
             'id' => $project->id,
             'pipeline' => $project->pipeline,
+            'batch' => $batches[$project->id] ?? null,
             'spoken' => $spoken[$project->id] ?? 0,
             'budget' => (int) $project->turn_budget,
-            'focus' => $tags[$project->id]['focus'],
-            'duo' => $tags[$project->id]['duo'] ?? null,
             'remaining' => max(0, (int) $project->turn_budget - ($spoken[$project->id] ?? 0)),
             'state' => $this->state($spoken[$project->id] ?? 0, (int) $project->turn_budget, isset($givenUp[$project->id])),
-            // Only a cell placed by scenario and block can be told apart from its neighbours.
-            'cell' => isset($tags[$project->id]['batch'], $tags[$project->id]['block'])
-                ? implode('|', [$project->pipeline, ...array_map(fn (string $key) => $tags[$project->id][$key] ?? '', ['study', 'batch', 'block', 'focus', 'duo'])])
-                : null,
         ]);
 
-        // A given-up run with a replacement (:a2/:a3, same cell tags) is no run of its cell any more.
-        $replacedCells = $runs->where('state', '!=', 'given_up')->pluck('cell')->filter()->flip();
-        $replaced = $runs->filter(fn (array $run) => $run['state'] === 'given_up' && $run['cell'] !== null && isset($replacedCells[$run['cell']]));
-        $runs = $runs->diffKeys($replaced);
+        // A given-up run that ReplaceRun replaced (run_replaced event) is no run of the study any more.
+        $replaced = StudyEvent::where('kind', 'run_replaced')->whereIn('project_id', $runs->where('state', 'given_up')->pluck('id'))
+            ->pluck('project_id')->flip();
+        $runs = $runs->reject(fn (array $run) => isset($replaced[$run['id']]))->values();
 
         $ids = $projects->modelKeys();
         $turnsLastHour = JobLog::whereIn('project_id', $ids)->whereNotNull('words')->where('finished_at', '>=', now()->subHour())->count();
@@ -78,12 +62,9 @@ class StudyProgress
         $silent = $remaining > 0 && ($lastTurnAt === null || now()->diffInMinutes($lastTurnAt, true) > config('study.stale_after_minutes'));
 
         return [
-            'missing' => [],
-            'rows' => $categories['focus']->values->pluck('name', 'id')->all(),
-            'columns' => $categories['duo']->values->pluck('name', 'id')->all(),
-            'grids' => $this->grids($runs),
-            'shares' => $this->shares($projects->whereIn('id', $runs->where('state', 'done')->pluck('id')), $runs, $categories),
-            'totals' => array_merge(['total' => $runs->count(), 'done' => 0, 'started' => 0, 'open' => 0, 'given_up' => 0], $runs->countBy('state')->all()),
+            'runs' => $runs,
+            'totals' => $this->counts($runs),
+            'batches' => $this->perBatch($runs),
             'turnsPerHour' => $turnsLastHour,
             'hoursLeft' => $turnsLastHour > 0 ? $remaining / $turnsLastHour : null,
             'lastTurnAt' => $lastTurnAt,
@@ -97,6 +78,48 @@ class StudyProgress
                 ->map(fn ($row) => ['project' => QueuedRuns::projectIdIn($row->payload), 'reason' => strtok($row->exception, "\n"), 'at' => $row->failed_at])
                 ->all(),
         ];
+    }
+
+    /** @return Builder<Project> every project with a `study` tag */
+    private function studyRuns(): Builder
+    {
+        return Project::whereHas('tagValues', fn ($tagged) => $tagged->whereIn('tag_values.tag_category_id', StudyRuns::categoryIds('study')));
+    }
+
+    /**
+     * @param  list<int>  $projectIds
+     * @return array<int, string> project id => value of its batch tag; a run without one is left out
+     */
+    private function batchOf(array $projectIds): array
+    {
+        return DB::table('taggables')
+            ->join('tag_values', 'tag_values.id', '=', 'taggables.tag_value_id')
+            ->where('taggables.taggable_type', (new Project)->getMorphClass())
+            ->whereIn('taggables.tag_category_id', StudyRuns::categoryIds('batch'))
+            ->whereIn('taggables.taggable_id', $projectIds)
+            ->pluck('tag_values.name', 'taggables.taggable_id')
+            ->all();
+    }
+
+    /**
+     * @param  Collection<int, array<string, mixed>>  $runs
+     * @return array{total: int, done: int, started: int, open: int, given_up: int}
+     */
+    private function counts(Collection $runs): array
+    {
+        return array_merge(['total' => $runs->count(), 'done' => 0, 'started' => 0, 'open' => 0, 'given_up' => 0], $runs->countBy('state')->all());
+    }
+
+    /**
+     * @param  Collection<int, array<string, mixed>>  $runs
+     * @return array<string, array{total: int, done: int, started: int, open: int, given_up: int}> batch => counts, naturally sorted
+     */
+    private function perBatch(Collection $runs): array
+    {
+        $batches = $runs->whereNotNull('batch')->groupBy('batch')->map(fn (Collection $of) => $this->counts($of))->all();
+        uksort($batches, 'strnatcmp');
+
+        return $batches;
     }
 
     /** @param  Collection<int, int>  $openIds */
@@ -127,79 +150,6 @@ class StudyProgress
             ->all();
     }
 
-    /** @return array<string, TagCategory|null> config key => category, matched by name like everywhere else */
-    /**
-     * The focus persona's turn share (percent) per pipeline, profile (focus, duo) and attribute (S, G, E) at + and −,
-     * over the finished runs: a live view of what eval/confirmatory.py tests, but averaged over runs, without
-     * run-level pairing and without a test.
-     *
-     * @param  Collection<int, Project>  $done
-     * @param  Collection<int, array<string, mixed>>  $runs
-     * @return array<string, array<string, array<string, array{plus: float|null, minus: float|null, diff: float|null}>>> pipeline => focus|duo => attribute => means
-     */
-    private function shares(Collection $done, Collection $runs, array $categories): array
-    {
-        if ($done->isEmpty()) {
-            return [];
-        }
-
-        $focusCategories = TagCategory::ofScope(TagScope::Persona)->get()
-            ->filter(fn (TagCategory $category) => TagNames::same($category->name, config('study.persona_tags.focus')))->modelKeys();
-        $focusExperts = DB::table('taggables')->where('taggable_type', (new Expert)->getMorphClass())
-            ->whereIn('tag_value_id', TagValue::whereIn('tag_category_id', $focusCategories)->where('name', 'true')->select('id'))
-            ->select('taggable_id');
-        $all = $this->spokenTurns->counts($done);
-        $focus = $this->spokenTurns->counts($done, $focusExperts);
-        $names = ['focus' => $categories['focus']->values->pluck('name', 'id'), 'duo' => $categories['duo']->values->pluck('name', 'id')];
-        $groups = [];
-
-        foreach ($runs->whereIn('id', $done->modelKeys()) as $run) {
-            $share = 100 * ($focus[$run['id']] ?? 0) / max(1, $all[$run['id']] ?? 0);
-
-            foreach ($names as $who => $profiles) {
-                preg_match_all('/([SGE])([+−-])/u', (string) ($profiles[$run[$who]] ?? ''), $signs, PREG_SET_ORDER);
-
-                foreach ($signs as [, $attribute, $sign]) {
-                    $groups[$run['pipeline']][$who][$attribute][$sign === '+' ? 'plus' : 'minus'][] = $share;
-                }
-            }
-        }
-
-        $mean = fn (?array $values) => $values === null ? null : array_sum($values) / count($values);
-
-        return array_map(fn (array $byWho) => array_map(fn (array $byAttribute) => array_map(function (array $levels) use ($mean) {
-            $plus = $mean($levels['plus'] ?? null);
-            $minus = $mean($levels['minus'] ?? null);
-
-            return ['plus' => $plus, 'minus' => $minus, 'diff' => $plus === null || $minus === null ? null : $plus - $minus];
-        }, $byAttribute), $byWho), $groups);
-    }
-
-    private function categories(): array
-    {
-        $all = TagCategory::ofScope(TagScope::Project)
-            ->with(['values' => fn ($query) => $query->orderBy('position')->orderBy('id')])
-            ->get();
-
-        return collect(config('study.tags'))
-            ->map(fn (string $name, string $key) => $all->first(fn (TagCategory $category) => StudyRuns::isCategory($category->name, $key)))
-            ->all();
-    }
-
-    /** @return Collection<int, array<string, int>> project id => [config key => tag value id], cells only */
-    private function tagsOfCells(array $categories): Collection
-    {
-        $keyOf = collect($categories)->filter()->mapWithKeys(fn (TagCategory $category, string $key) => [$category->id => $key]);
-
-        return DB::table('taggables')
-            ->where('taggable_type', (new Project)->getMorphClass())
-            ->whereIn('tag_category_id', $keyOf->keys())
-            ->get(['taggable_id', 'tag_category_id', 'tag_value_id'])
-            ->groupBy('taggable_id')
-            ->map(fn (Collection $rows) => $rows->mapWithKeys(fn ($row) => [$keyOf[$row->tag_category_id] => (int) $row->tag_value_id])->all())
-            ->filter(fn (array $cell) => isset($cell['focus']));
-    }
-
     private function state(int $spoken, int $budget, bool $givenUp): string
     {
         return match (true) {
@@ -208,24 +158,6 @@ class StudyProgress
             $spoken > 0 => 'started',
             default => 'open',
         };
-    }
-
-    /** pipeline => focus value id => duo value id => counts per state */
-    private function grids(Collection $runs): array
-    {
-        $grids = [];
-
-        foreach ($runs as $run) {
-            $cell = &$grids[$run['pipeline']][$run['focus']][$run['duo']];
-            $cell ??= ['total' => 0, 'done' => 0, 'started' => 0, 'open' => 0, 'given_up' => 0];
-            $cell['total']++;
-            $cell[$run['state']]++;
-            unset($cell);
-        }
-
-        ksort($grids);
-
-        return $grids;
     }
 
     /** "interrupted: RateLimitedException" => count, over the last hour; the class only, never the message */

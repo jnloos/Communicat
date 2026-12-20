@@ -27,6 +27,12 @@ return [
         'subheading' => 'Stand der Studienläufe, aktualisiert alle 30 Sekunden.',
         'missing_heading' => 'Noch keine Studienzellen',
         'missing' => 'Es fehlen die Projekt-Tag-Kategorien: :categories. Der Zellen-Generator legt sie an.',
+        'no_studies' => 'Es ist keine Studie registriert.',
+        'batches' => [
+            'heading' => 'Batches',
+            'batch' => 'Batch',
+            'caption' => 'Fertig von allen Läufen je Batch',
+        ],
         'stale_heading' => 'Die Worker stehen',
         'stale' => 'Seit mehr als :minutes Minuten ist kein Turn fertig geworden, obwohl Läufe offen sind.',
         'done' => 'Fertige Läufe',

@@ -22,11 +22,10 @@ final class StudyArchive
         runs.csv          one row per run
         participants.csv  one row per agent of a run, joined to runs by run_uuid
         turns.csv         one row per turn, joined by run_uuid and expert_uuid
-        study/<name>/     the design the runs were planned from: study.json (seed,
-                          model, pipelines, name blocks, attribute templates),
-                          names.json (name pools) and scenarios/sNN.json (topic,
-                          titles and descriptions of each scenario); one folder
-                          per study whose runs are in the export
+        study/<name>/     the design the runs were planned from, as the study ships
+                          it (the main study: study.json, names.json and the topics
+                          and texts of its discussions); one folder per study
+                          whose runs are in the export
 
         runs.csv, title is the run's readable title and description the discussion
         topic every prompt of the run carried.
@@ -52,8 +51,8 @@ final class StudyArchive
         across runs. selection_json in turns.csv names agents by that seat token:
         join it to expert_token within the run. Its "tokens" and "order" map to
         internal ids that the archive does not carry. The tag column "description"
-        is the letter (A, B, C) of the scenario description the persona read, so
-        seat and text can be separated.
+        is, in the main study, the letter (A, B, C) of the description the persona
+        read, so seat and text can be separated.
 
         turns.csv, selector columns: fallback is 1 when the selector could not read
         its decision and drew the speaker instead (Orchestrator and the judges: the

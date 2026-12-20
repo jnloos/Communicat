@@ -13,7 +13,7 @@ use Random\Randomizer;
  * Thesis study, see docs/study.md.
  *
  * Queues the unfinished runs among the given projects: what `study:queue` does, shared with the
- * dashboard and the scenario feed. Finished, superseded and unbudgeted runs are skipped, and a run
+ * dashboard and the batch feed. Finished, superseded and unbudgeted runs are skipped, and a run
  * already queued is not queued again.
  */
 final class QueueRuns

@@ -68,7 +68,7 @@ final class PlanWriter
     }
 
     /**
-     * The runs of one unit of a batch (main: scenario × block) and their personas.
+     * The runs of one unit of a batch (Run::unit()) and their personas.
      * Each run goes into the owner's sidebar group (Run::group()). Public for the
      * preview, which writes one instance and rolls it back.
      *
@@ -127,7 +127,7 @@ final class PlanWriter
      * Planned full names that another persona already carries (a pilot or probe
      * persona): two people of one name in the data could not be told apart.
      * A name may come back from earlier planned batches of this study under another uuid
-     * (another scenario's title and text), so this study's own personas are read
+     * (another batch's topic and text), so this study's own personas are read
      * from every batch up to the last one planned, not from these plans alone.
      *
      * @param  list<Run>  $plans

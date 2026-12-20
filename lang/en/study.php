@@ -27,6 +27,12 @@ return [
         'subheading' => 'State of the study runs, refreshed every 30 seconds.',
         'missing_heading' => 'No study cells yet',
         'missing' => 'Missing project tag categories: :categories. The cell generator creates them.',
+        'no_studies' => 'No study is registered.',
+        'batches' => [
+            'heading' => 'Batches',
+            'batch' => 'Batch',
+            'caption' => 'Finished of all runs per batch',
+        ],
         'stale_heading' => 'The workers stand still',
         'stale' => 'No turn has finished for more than :minutes minutes while runs are open.',
         'done' => 'Finished runs',

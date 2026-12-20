@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Study;
 
-use App\Livewire\Study\ProgressPage;
+use App\Livewire\Study\MainStudyDashboard;
 use App\Models\StudyEvent;
 use App\Models\User;
 use App\Services\Study\Control\PauseFlag;
@@ -32,7 +32,7 @@ class ProgressPageControlsTest extends TestCase
         $this->cell(spoken: 1);
         app(PauseFlag::class)->pause();
 
-        Livewire::test(ProgressPage::class)
+        Livewire::test(MainStudyDashboard::class)
             ->assertSee('data-pause-callout', false)
             ->assertSee('data-resume', false)
             ->assertDontSee('data-pause"', false);
@@ -42,7 +42,7 @@ class ProgressPageControlsTest extends TestCase
     {
         $this->cell(spoken: 1);
 
-        Livewire::test(ProgressPage::class)
+        Livewire::test(MainStudyDashboard::class)
             ->assertSee('data-running', false)
             ->assertSee('data-pause', false)
             ->assertDontSee('data-pause-callout', false);
@@ -50,20 +50,20 @@ class ProgressPageControlsTest extends TestCase
 
     public function test_the_running_mark_shows_even_without_open_turns_and_never_while_paused(): void
     {
-        Livewire::test(ProgressPage::class)
+        Livewire::test(MainStudyDashboard::class)
             ->assertSee('data-running', false)
             ->assertSee(__('study.progress.running_idle'));
 
         app(PauseFlag::class)->pause();
 
-        Livewire::test(ProgressPage::class)->assertDontSee('data-running', false);
+        Livewire::test(MainStudyDashboard::class)->assertDontSee('data-running', false);
     }
 
     public function test_the_pause_button_parks_the_action_and_only_confirming_pauses(): void
     {
         $this->cell(spoken: 2);
         $this->cell();
-        $page = Livewire::test(ProgressPage::class)->call('askToPause');
+        $page = Livewire::test(MainStudyDashboard::class)->call('askToPause');
 
         $page->assertSet('pendingMethod', 'pauseStudy');
         $page->assertDispatched('open-confirm', fn ($name, $params) => $params['label'] === 'Pause' && $params['variant'] === 'danger');
@@ -80,7 +80,7 @@ class ProgressPageControlsTest extends TestCase
     {
         app(PauseFlag::class)->pause();
 
-        Livewire::test(ProgressPage::class)->call('askToResume')->assertSet('pendingMethod', 'resumeStudy')
+        Livewire::test(MainStudyDashboard::class)->call('askToResume')->assertSet('pendingMethod', 'resumeStudy')
             ->assertDispatched('open-confirm', fn ($name, $params) => $params['label'] === 'Resume' && $params['variant'] === 'primary')->call('executeConfirmed');
 
         $this->assertFalse(app(PauseFlag::class)->active());
@@ -89,7 +89,7 @@ class ProgressPageControlsTest extends TestCase
 
     public function test_a_non_admin_cannot_pause_even_through_the_confirmation(): void
     {
-        $page = Livewire::test(ProgressPage::class)->call('askToPause');
+        $page = Livewire::test(MainStudyDashboard::class)->call('askToPause');
         $this->actingAs(User::factory()->create());
 
         $page->call('executeConfirmed')->assertForbidden();
@@ -103,7 +103,7 @@ class ProgressPageControlsTest extends TestCase
             StudyEvent::create(['kind' => 'manual', 'level' => 'info', 'message' => "event number {$i}"]);
         }
 
-        Livewire::test(ProgressPage::class)
+        Livewire::test(MainStudyDashboard::class)
             ->assertSee('event number 12')
             ->assertSee('event number 3')
             ->assertDontSee('event number 2<', false)
@@ -116,10 +116,10 @@ class ProgressPageControlsTest extends TestCase
         $this->cell(spoken: 1);
         Cache::put('study.worker.seen', now()->subMinutes(2)->timestamp);
 
-        Livewire::test(ProgressPage::class)->assertSee('data-worker-signal', false)->assertDontSee('data-worker-stale', false);
+        Livewire::test(MainStudyDashboard::class)->assertSee('data-worker-signal', false)->assertDontSee('data-worker-stale', false);
 
         Cache::put('study.worker.seen', now()->subMinutes(21)->timestamp);
 
-        Livewire::test(ProgressPage::class)->assertSee('data-worker-stale', false);
+        Livewire::test(MainStudyDashboard::class)->assertSee('data-worker-stale', false);
     }
 }

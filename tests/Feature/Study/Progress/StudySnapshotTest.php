@@ -20,11 +20,10 @@ class StudySnapshotTest extends TestCase
     use RefreshDatabase;
     use UsesTemporaryPauseFile;
 
-    public function test_without_cells_it_has_none_and_is_neither_finished_nor_stalled(): void
+    public function test_without_runs_it_is_neither_finished_nor_stalled(): void
     {
         $snapshot = StudySnapshot::read();
 
-        $this->assertFalse($snapshot->hasCells());
         $this->assertFalse($snapshot->finished());
         $this->assertFalse($snapshot->standstill());
         $this->assertSame(0, $snapshot->remaining());
@@ -38,7 +37,6 @@ class StudySnapshotTest extends TestCase
 
         $snapshot = StudySnapshot::read();
 
-        $this->assertTrue($snapshot->hasCells());
         $this->assertSame(3, $snapshot->remaining());
         $this->assertSame($snapshot->progress['stale'], $snapshot->standstill());
         $this->assertFalse($snapshot->finished());

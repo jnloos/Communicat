@@ -10,7 +10,7 @@ its pages off.
 | What Laravel does not find by itself: queue connection `study`, worker hooks, and while on: pages, alert listener | `app/Providers/StudyServiceProvider.php` |
 | Switch, tag names, queue connection `study` | `config/study.php` (`STUDY_MODE`, default off) |
 | Study mode: while `STUDY_MODE` is on, the browser creates, changes and deletes no project or persona, starts no discussion; a badge in the sidebar says so | `config/study.php` (`lock_ui`), `ProjectPolicy`, `ExpertPolicy`, `ControlChat`, `Transfer` |
-| Progress page `/study` (admins, polls 30 s; controls: pause/resume, start study, stop feed, continue, replace, see "Dashboard controls") | `app/Livewire/Study/ProgressPage.php`, `app/Services/Study/Progress/StudyProgress.php`, `resources/views/study/` |
+| Page `/study` (admins): a shell with a study dropdown that renders the selected study's dashboard, `Study::dashboard()` (see "Studies"). The standard dashboard polls 30 s and has the controls: pause/resume, start study, stop feed, continue, replace (see "Dashboard controls") | `app/Livewire/Study/{ProgressPage,StandardDashboard,MainStudyDashboard}.php`, `app/Services/Study/Progress/StudyProgress.php`, `app/Services/Study/Studies/Main/MainProgress.php`, `resources/views/study/` (`page`, `dashboard`, `partials/`, `main/panels`) |
 | Route `/study` (named `study.progress`, admins) | `routes/study.php` |
 | Texts | `lang/{de,en}/study.php` (`study.plan.…`, `study.progress.…`, `study.watch.…`) |
 | One queue job per turn, re-queues its run (spec `2026-11-15-studie-steuerung-design.md`) | `app/Jobs/RunStudyProject.php` |
@@ -33,18 +33,21 @@ its pages off.
 | Worker unit | `deploy/systemd/communicat-study@.service` |
 | Tests | `tests/Feature/Study/` |
 
-The progress page reads the project tag categories named in `config/study.php`
-(`focus profile`, `duo profile`, `scenario`), which the planner sets. A study's runs are the
-projects with its `study` tag (`StudyRuns::of()`); "the newest study" is the study tag of the
-highest project id that has one (`StudyRuns::newest()`).
+A study's runs are the projects with its `study` tag (`StudyRuns::of()`); their batch is the value of the
+`scenario` tag (`config('study.tags.batch')`; the category keeps its old name so data planned before batches
+existed keeps working). "The newest study" is the study tag of the highest project id that has one
+(`StudyRuns::newest()`). The progress numbers (`StudyProgress`) are generic: totals, per batch, pace, current runs,
+disruptions. A given-up run that `study:replace` or the dashboard replaced (a `run_replaced` event names it) no longer
+counts; a given-up run without that event does, even if a sibling attempt exists.
 
-**Share table.** `/study` also shows, per pipeline, the mean speaking share of the
-focus persona (persona tag `focus` = `true`, counted with `SpokenTurns`) over finished
+**Focus x duo grid and share table (main dashboard).** `MainStudyDashboard` adds to the standard one, per pipeline, the
+grid of finished runs per focus and duo profile (project tags `focus profile`, `duo profile`) and the mean speaking
+share of the focus persona (persona tag `focus persona` = `true`, counted with `SpokenTurns`) over finished
 runs, split by the + and − level of S, G and E in the focus and the duo profile, and
-the difference plus minus minus. It is descriptive only; the tests run on the export.
+the difference plus minus minus (`Studies/Main/MainProgress`). It is descriptive only; the tests run on the export.
 
 **Planning.** A registered study (`Study`, see "Studies") holds model, pipelines, attribute
-templates, name pools and all scenarios. `Planner::plan()` is a
+templates, name pools and all scenarios. `Planner::plan()` (one scenario) is a
 pure function (no DB, no global RNG; pinned by `PlannerGoldenTest`): run key
 `{study}:s03:b07:hl:ScorePipeline` → seed, seats, three personas. Projects and
 experts get uuid5s from run key and persona content, so `PlanWriter` finds them
@@ -153,10 +156,10 @@ never queued by `study:queue`. Two commands bring it back, both only for given-u
   An earlier attempt must be given up first. **The paper treats a
   replacement as a noted deviation; state each one.**
 
-**Dashboard controls.** `/study` has a "Control" card so the study can be run without the console
-(admins only: `Gate::authorize('admin')` in `boot()` and in every action, like pause and resume):
+**Dashboard controls.** `/study` is a shell (`ProgressPage`): a dropdown built from the registered studies (kept in the URL as `?study=`, default the newest planned study) picks which study's dashboard shows and which study the start button starts. The dashboard has a "Control" card so the study can be run without the console
+(admins only: `Gate::authorize('admin')` in `boot()` of the shell and of the dashboard, like pause and resume). The controls live in `StandardDashboard`, so every study has them; everything on the page has a CLI counterpart (pause and resume: `queue:pause|continue study:study`; start: `study:queue {study}`; stop: `study:feed --stop`; continue: `study:continue`; replace: `study:replace`; export: `study:export-turns`):
 
-- **Start study:** shown while no feed runs and the newest study has open runs, so a stopped or
+- **Start study:** shown while no feed runs and the selected study has open runs, so a stopped or
   half-done study can be started again. Same as `study:queue {study}` (`Control\StartFeed`).
   Both refuse while another feed is active: stop it first (`study:feed --stop`), then start again.
 - **Feed status / Stop feed:** the state `study:feed --status` prints, and `study:feed --stop`.
@@ -182,7 +185,7 @@ reset when it trips). It never lifts itself. Workers and web app must share the 
 to write `storage/app/study`.
 
 **Studies.** The registered studies are listed in `config/study.php` (`studies`), resolved through the container by
-`Studies`; `study:plan`, `study:replace` and the dashboard's start dropdown use them by name. `MainStudy` defines
+`Studies`; `study:plan`, `study:queue`, `study:replace` and the dashboard's study dropdown use them by name. `MainStudy` defines
 the design in the class (seed, model, turn budget, pipelines, attribute templates, block seating and name reuse)
 and reads names and scenarios from `resources/study/main/`: `names.json` (subgroups, first_names, last_names,
 excluded_full_names) and `scenarios/sNN.json` (id, topic, titles high and low, descriptions A, B and C, numbered
@@ -194,11 +197,29 @@ Once runs are planned, only append scenarios: changing the design, the names or 
 but it changes the study, and `study:replace` recomputes a run from the class and files as they are now, so a
 replacement would no longer match its original. Keep the role template `You are :value.` as it is.
 
-To add a study, implement `App\Services\Study\Studies\Study` (a subclass of `MainStudy` is the short way) and
-list the class in `config('study.studies')`. A study is a strategy: `batches()` names the portions it is planned in,
-`plan($batch)` returns its `Run`s (an interface; a run carries its `Persona`s and declares its tag categories with
-`TagSpec`), `dashboard()` names its Livewire class. Planning, writer, queue, feed and export only see `Run`s and
-`Persona`s. A study may add `DescribesPlan` to extend the plan preview with its own numbers (`MainStudy` does).
+To add a study, implement `App\Services\Study\Studies\Study` and list the class in `config('study.studies')`; no other
+code has to change (a subclass of `MainStudy` is the short way for a variant of the main design). A study is a strategy:
+
+- `name()`: its `study` tag and the name `study:plan {study}` takes.
+- `attributes()`, `exportFiles()`: persona attribute templates (prompt order) and the design files the export ships.
+- `batches()`: the portions it is planned, queued, verified and replaced in, in order, as labels (main: `S01` ...). A label
+  is the value of the batch tag on every run of the batch. Only append.
+- `plan($batch)`: a pure function returning the batch's `Run`s. A `Run` (interface) has `key()`, `uuid()` (uuid5 of the
+  key), `batch()`, `unit()` (runs of one unit are written in one transaction), `group()` (sidebar group), `title()`,
+  `projectAttributes()`, `tags()`, `seating()` (its `Persona`s in seat order), `withAttempt()` (for `study:replace`) and
+  `toArray()`. It declares its tag categories in `tagCategories()` as `TagSpec`s (name and, when known, every value in
+  order): the catalog creates exactly those, so nothing outside the study knows focus, duo or any other design word.
+  `config('study.tags')` keeps only the generic ones: `study`, the batch tag, `pipeline`, `superseded`.
+- `dashboard()`: the Livewire component class `/study` renders for it: `StandardDashboard` (progress per batch, totals,
+  controls, issues, events) or a subclass. A subclass adds cards with `panels()` (a Blade view), numbers with `report()`
+  and may swap the layout with `view()`; the Blade files in `resources/views/study/partials/` are the pieces to build from.
+  `MainStudy` returns `MainStudyDashboard`.
+
+Optional: `DescribesPlan` extends the plan preview with a study's own tables and chooses the prompt samples (`MainStudy`
+does; without it the preview shows the run and persona counts and the first prompt of each batch). The main-only
+`namePools()` is not part of the interface. `tests/Feature/Study/Dummy/` holds a study of another design (five agents,
+batches `A` and `B`, no focus, duo or scenario) that plans, queues, shows, verifies, replaces and exports with nothing but
+its own test classes knowing it.
 
 **Workers.** Six units (`systemctl enable --now communicat-study@{1..6}`),
 `KillMode=mixed`, `TimeoutStopSec=400` above the turn timeout of 360 s, `MemoryMax=550M` per unit
@@ -211,7 +232,7 @@ ends the chain that finds it taken, and each turn claims its index in the unique
 Never `cache:clear`, it drops the `study-run:{id}` locks of running turns. On SQLite the connection uses
 `transaction_mode` IMMEDIATE (PHP >= 8.4), so a worker that finds the database locked
 while reserving a job waits instead of failing it; should one still fail that way,
-`RunStudyProject::failed()` releases the lock and queues the run again. The progress page
+`RunStudyProject::failed()` releases the lock and queues the run again. The dashboard
 counts a run as given up by its `superseded` tag, not by a `failed_jobs` row. Study
 workers write no Pail file (`StudyServiceProvider::silencePail()`): concurrent workers raced
 on unlinking a stale one and failed turns.

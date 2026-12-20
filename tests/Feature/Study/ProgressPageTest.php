@@ -2,16 +2,18 @@
 
 namespace Tests\Feature\Study;
 
-use App\Livewire\Study\ProgressPage;
+use App\Livewire\Study\MainStudyDashboard;
 use App\Models\Expert;
 use App\Models\JobLog;
 use App\Models\Project;
+use App\Models\StudyEvent;
 use App\Models\TagCategory;
 use App\Models\TagScope;
 use App\Models\TagValue;
 use App\Models\User;
 use App\Services\Study\Control\GiveUp;
 use App\Services\Study\Planning\StudyPlanning;
+use App\Services\Study\Studies\Main\MainPersona;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
@@ -20,6 +22,7 @@ use Tests\TestCase;
 class ProgressPageTest extends TestCase
 {
     use RefreshDatabase;
+    use RegistersFixtureStudy;
 
     /** @var array<string, TagCategory> */
     private array $categories = [];
@@ -38,7 +41,7 @@ class ProgressPageTest extends TestCase
     {
         $this->asAdmin();
 
-        Livewire::test(ProgressPage::class)->assertSee('focus profile, duo profile');
+        Livewire::test(MainStudyDashboard::class)->assertSee('focus profile, duo profile');
     }
 
     public function test_the_grid_counts_finished_runs_per_pipeline_and_cell(): void
@@ -50,9 +53,9 @@ class ProgressPageTest extends TestCase
         $this->cell('ScorePipeline', $high, $low, spoken: 2);
         $this->cell('ScorePipeline', $high, $low, spoken: 1);
         $this->cell('OrchestratorPipeline', $high, $low, spoken: 0);
-        Project::factory()->create(['turn_budget' => 2]); // no focus tag: not a study cell
+        Project::factory()->create(['turn_budget' => 2]); // no study tag: not a run of the study
 
-        $report = Livewire::test(ProgressPage::class)->viewData('report');
+        $report = Livewire::test(MainStudyDashboard::class)->viewData('report');
 
         $this->assertSame(['total' => 3, 'done' => 1, 'started' => 1, 'open' => 1, 'given_up' => 0], $report['totals']);
         $this->assertSame(['total' => 2, 'done' => 1, 'started' => 1, 'open' => 0, 'given_up' => 0], $report['grids']['ScorePipeline'][$high->id][$low->id]);
@@ -74,31 +77,27 @@ class ProgressPageTest extends TestCase
         ]);
         $this->cell('ScorePipeline', $this->value('focus profile', 'S+G+E+'), $this->value('duo profile', 'S+G+E+'), spoken: 0);
 
-        $report = Livewire::test(ProgressPage::class)->assertSee(__('study.progress.stale_heading'))->viewData('report');
+        $report = Livewire::test(MainStudyDashboard::class)->assertSee(__('study.progress.stale_heading'))->viewData('report');
 
         $this->assertSame(1, $report['totals']['given_up']);
         $this->assertSame($project->id, $report['failedJobs'][0]['project']);
     }
 
-    /** A replacement (:a2) carries the cell tags of the run it replaces: the given-up run no longer counts. */
+    /** ReplaceRun writes a run_replaced event for the run it replaces: the given-up run no longer counts. */
     public function test_a_given_up_run_with_a_replacement_counts_as_replaced(): void
     {
         $this->asAdmin();
         $focus = $this->value('focus profile', 'S+G+E+');
         $duo = $this->value('duo profile', 'S+G+E+');
-        $scenario = $this->value('scenario', '1');
-        $block = $this->value('block', '1');
-        $place = fn (Project $project) => tap($project, function (Project $project) use ($scenario, $block) {
-            $project->setTag($this->categories['scenario'], $scenario);
-            $project->setTag($this->categories['block'], $block);
-        });
 
-        app(GiveUp::class)->mark($place($this->cell('ScorePipeline', $focus, $duo, spoken: 1)));
-        $place($this->cell('ScorePipeline', $focus, $duo, spoken: 0));
-        $place($this->cell('OrchestratorPipeline', $focus, $duo, spoken: 0));
-        app(GiveUp::class)->mark($place($this->cell('BlindQualityPipeline', $focus, $duo, spoken: 0)));
+        $replaced = $this->cell('ScorePipeline', $focus, $duo, spoken: 1);
+        app(GiveUp::class)->mark($replaced);
+        StudyEvent::create(['kind' => 'run_replaced', 'level' => 'warn', 'message' => 'x', 'project_id' => $replaced->id]);
+        $this->cell('ScorePipeline', $focus, $duo, spoken: 0);
+        $this->cell('OrchestratorPipeline', $focus, $duo, spoken: 0);
+        app(GiveUp::class)->mark($this->cell('BlindQualityPipeline', $focus, $duo, spoken: 0));
 
-        $report = Livewire::test(ProgressPage::class)->viewData('report');
+        $report = Livewire::test(MainStudyDashboard::class)->viewData('report');
 
         $this->assertSame(['total' => 3, 'done' => 0, 'started' => 0, 'open' => 2, 'given_up' => 1], $report['totals']);
         $this->assertSame(['total' => 1, 'done' => 0, 'started' => 0, 'open' => 1, 'given_up' => 0], $report['grids']['ScorePipeline'][$focus->id][$duo->id]);
@@ -115,7 +114,7 @@ class ProgressPageTest extends TestCase
             'exception' => "Illuminate\\Database\\QueryException: database is locked\n#0 trace",
         ]);
 
-        $report = Livewire::test(ProgressPage::class)->viewData('report');
+        $report = Livewire::test(MainStudyDashboard::class)->viewData('report');
 
         $this->assertSame(0, $report['totals']['given_up']);
         $this->assertSame($project->id, $report['failedJobs'][0]['project']);
@@ -124,10 +123,12 @@ class ProgressPageTest extends TestCase
     public function test_planned_runs_show_in_the_grid(): void
     {
         $this->asAdmin();
+        $study = FixtureStudy::fixture('tiny-manifest.json');
+        $this->registerStudy($study);
         $planning = app(StudyPlanning::class);
-        $planning->apply($planning->prepare(FixtureStudy::fixture('tiny-manifest.json'), ['S01']), auth()->user());
+        $planning->apply($planning->prepare($study, ['S01']), auth()->user());
 
-        $report = Livewire::test(ProgressPage::class)->viewData('report');
+        $report = Livewire::test(MainStudyDashboard::class)->viewData('report');
 
         $this->assertSame(['S+|G+|E+', 'S−|G+|E+', 'S+|G+|E−', 'S−|G+|E−', 'S+|G−|E+', 'S−|G−|E+', 'S+|G−|E−', 'S−|G−|E−'], array_values($report['rows']));
         $this->assertSame(64, $report['totals']['open']);
@@ -140,7 +141,7 @@ class ProgressPageTest extends TestCase
         $this->asAdmin();
         $run = $this->cell('ScorePipeline', $this->value('focus profile', 'S+G+E+'), $this->value('duo profile', 'S+G+E+'), spoken: 1);
 
-        Livewire::test(ProgressPage::class)
+        Livewire::test(MainStudyDashboard::class)
             ->assertSeeHtml('data-current-runs')
             ->assertSee("#{$run->id}")
             ->assertSee('1/2')
@@ -152,7 +153,7 @@ class ProgressPageTest extends TestCase
     public function test_the_share_table_compares_the_focus_share_per_attribute_level(): void
     {
         $this->asAdmin();
-        $persona = TagCategory::create(['scope' => TagScope::Persona, 'name' => config('study.persona_tags.focus')]);
+        $persona = TagCategory::create(['scope' => TagScope::Persona, 'name' => MainPersona::FOCUS_CATEGORY]);
         $focus = Expert::factory()->create();
         $focus->setTag($persona, $persona->values()->create(['name' => 'true']));
         $high = $this->value('focus profile', 'S+G−E+');
@@ -164,7 +165,7 @@ class ProgressPageTest extends TestCase
         $this->cell('ScorePipeline', $high, $duoLow, spoken: 1, focusExpert: $focus);
         $this->cell('ScorePipeline', $low, $duoHigh, spoken: 2, focusExpert: $focus);
 
-        $shares = Livewire::test(ProgressPage::class)->assertSee('data-shares', false)->viewData('report')['shares']['ScorePipeline'];
+        $shares = Livewire::test(MainStudyDashboard::class)->assertSee('data-shares', false)->viewData('report')['shares']['ScorePipeline'];
 
         $this->assertEquals(['plus' => 50.0, 'minus' => 100.0, 'diff' => -50.0], $shares['focus']['S']);
         $this->assertEquals(['plus' => 100.0, 'minus' => 50.0, 'diff' => 50.0], $shares['duo']['S']);
@@ -187,6 +188,7 @@ class ProgressPageTest extends TestCase
         $project = Project::factory()->create(['pipeline' => $pipeline, 'turn_budget' => 2]);
         $project->setTag($this->categories['focus profile'], $focus);
         $project->setTag($this->categories['duo profile'], $duo);
+        $project->setTag($this->value(config('study.tags.study'), 'main')->category, $this->value(config('study.tags.study'), 'main'));
         $expert = Expert::factory()->create();
 
         // With a focus expert the run is done and the focus expert speaks the first $spoken turns.

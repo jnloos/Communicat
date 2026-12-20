@@ -16,9 +16,7 @@ use Illuminate\Support\Facades\DB;
  * Thesis study, see docs/study.md.
  *
  * What study:plan would write, before it does (spec 4): runs and personas new or
- * present, whatever the study adds (DescribesPlan: for the main study how the focus seat and the
- * focus subgroup fall and how often each first name is used), and the real prompt of one persona per
- * batch. No costs.
+ * present, whatever the study adds (DescribesPlan), and the real prompt of one persona per batch. No costs.
  */
 final class PlanPreview
 {
@@ -144,9 +142,9 @@ final class PlanPreview
     }
 
     /** The persona, participants and project partials with the variables ThinkAsSpeaker passes. */
-    private function render(Project $project, string $focusUuid): string
+    private function render(Project $project, string $personaUuid): string
     {
-        $expert = $project->contributingExperts()->firstWhere('uuid', $focusUuid);
+        $expert = $project->contributingExperts()->firstWhere('uuid', $personaUuid);
 
         return implode("\n\n", [
             $this->prompts->render('prompts.partials.persona', ['expert' => $expert, 'project' => $project]),

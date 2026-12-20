@@ -2,7 +2,7 @@
 
 namespace App\Services\Study\Studies;
 
-use App\Livewire\Study\ProgressPage;
+use App\Livewire\Study\MainStudyDashboard;
 use App\Services\Study\Studies\Main\MainPlanReport;
 use App\Services\Study\Studies\Main\Planner;
 use App\Services\Study\Studies\Main\Pot;
@@ -101,10 +101,9 @@ class MainStudy implements DescribesPlan, Study
         return (new Planner)->plan($this, $position + 1);
     }
 
-    /** Placeholder until the standard dashboard replaces the page; nothing renders it yet. */
     public function dashboard(): string
     {
-        return ProgressPage::class;
+        return MainStudyDashboard::class;
     }
 
     public function describe(array $runs): array

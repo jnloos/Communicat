@@ -8,8 +8,9 @@ use App\Models\Project;
 use App\Models\TagCategory;
 use App\Models\TagScope;
 use App\Models\TagValue;
+use App\Services\Study\Studies\Main\MainRun;
 
-/** Study cells (tagged projects with a budget of 2 turns) for tests of the progress read model. */
+/** Main-study cells (projects tagged study, focus and duo profile, with a budget of 2 turns) for tests of the progress read model. */
 trait BuildsStudyCells
 {
     /** @var array<string, TagCategory> */
@@ -25,10 +26,11 @@ trait BuildsStudyCells
     private function cell(int $spoken = 0, string $pipeline = 'ScorePipeline'): Project
     {
         $project = Project::factory()->create(['pipeline' => $pipeline, 'turn_budget' => 2]);
-        $focus = $this->value('focus profile', 'S+G+E+');
-        $duo = $this->value('duo profile', 'S+G+E+');
-        $project->setTag($this->categories['focus profile'], $focus);
-        $project->setTag($this->categories['duo profile'], $duo);
+
+        foreach ([config('study.tags.study') => 'main', MainRun::FOCUS_CATEGORY => 'S+G+E+', MainRun::DUO_CATEGORY => 'S+G+E+'] as $category => $name) {
+            $value = $this->value($category, $name);
+            $project->setTag($this->categories[$category], $value);
+        }
 
         for ($turn = 1; $turn <= $spoken; $turn++) {
             $this->spokenTurn($project, $turn);
