@@ -321,11 +321,11 @@ class Project extends Model
             'pipeline' => [$this->getOriginal('pipeline'), $this->pipeline],
             'model' => [$this->getOriginal('model'), $this->model],
             'summarize_threshold' => [
-                (int) ($this->getOriginal('summarize_threshold') ?? config('discussion.summarize_threshold')),
+                self::effective($this->getOriginal('summarize_threshold'), 'summarize_threshold'),
                 $this->summarizeThreshold(),
             ],
             'summarize_oldest' => [
-                (int) ($this->getOriginal('summarize_oldest') ?? config('discussion.summarize_oldest')),
+                self::effective($this->getOriginal('summarize_oldest'), 'summarize_oldest'),
                 $this->summarizeOldest(),
             ],
         ];
@@ -380,13 +380,19 @@ class Project extends Model
      */
     public function summarizeThreshold(): int
     {
-        return (int) ($this->summarize_threshold ?? config('discussion.summarize_threshold'));
+        return self::effective($this->summarize_threshold, 'summarize_threshold');
     }
 
     /** How many of the oldest unsummarized messages a fold compresses (y, < x). */
     public function summarizeOldest(): int
     {
-        return (int) ($this->summarize_oldest ?? config('discussion.summarize_oldest'));
+        return self::effective($this->summarize_oldest, 'summarize_oldest');
+    }
+
+    /** A summarize setting, or the discussion config default when the project has none. */
+    private static function effective(mixed $value, string $key): int
+    {
+        return (int) ($value ?? config("discussion.{$key}"));
     }
 
     /** The projects this user may read — ProjectPolicy::view() (owner or contributor) as a query. */

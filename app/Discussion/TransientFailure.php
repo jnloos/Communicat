@@ -13,9 +13,10 @@ use Throwable;
 /**
  * The one rule for an error of the infrastructure rather than of the model: the
  * provider or gateway unreachable, rate limited or overloaded, a 5xx, a broadcast
- * that found no Reverb, a locked database (SQLite lock, MySQL deadlock or lock wait timeout). Such a turn says nothing about the
- * mechanism under study, so it is recorded as interrupted, not failed, and the
- * study runner waits and retries instead of carrying on.
+ * that found no Reverb, a locked database (SQLite lock, MySQL deadlock or lock
+ * wait timeout). Such a turn says nothing about the mechanism under study, so it
+ * is recorded as interrupted, not failed, and the study runner waits and retries
+ * instead of carrying on.
  *
  * A failed ParallelPrompts task arrives as PromptTaskFailed, classified by
  * this same rule where the real exception still existed (ChildFailure::of()).
