@@ -18,7 +18,7 @@ class Notifier
     {
         $this->attempt(fn () => StudyEvent::create(['kind' => $alert->kind, 'level' => $alert->level->value, 'message' => $alert->text(), 'project_id' => $alert->projectId]));
 
-        if ($url = config('study.discord.webhook_url')) {
+        if ($url = config('services.discord.webhook_url')) {
             $this->attempt(fn () => Notification::route('discord', $url)->notify(new StudyAlert($alert)));
         }
     }

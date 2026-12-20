@@ -242,16 +242,10 @@
         </div>
     @endif
 
-    <div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2" data-host>
+    <div class="mt-6 grid grid-cols-1 gap-3" data-host>
         <flux:card size="sm" data-disk>
             <flux:text size="sm">{{ __('study.progress.disk_free') }}</flux:text>
-            <flux:heading size="lg" class="tabular-nums {{ $snapshot->diskLow() ? 'text-red-600 dark:text-red-400' : '' }}">{{ $snapshot->freeBytes === null ? '–' : \App\Services\Study\Progress\HostSize::human($snapshot->freeBytes) }}</flux:heading>
-        </flux:card>
-        <flux:card size="sm" data-backup>
-            <flux:text size="sm">{{ __('study.progress.backup') }}</flux:text>
-            <flux:heading size="lg">
-                {{ $snapshot->backup === null ? '–' : __('study.progress.backup_value', ['ago' => \Illuminate\Support\Carbon::createFromTimestamp($snapshot->backup['at'])->diffForHumans(), 'size' => \App\Services\Study\Progress\HostSize::human($snapshot->backup['bytes'])]) }}
-            </flux:heading>
+            <flux:heading size="lg" class="tabular-nums {{ $snapshot->diskLow() ? 'text-red-600 dark:text-red-400' : '' }}">{{ $snapshot->freeBytes === null ? '–' : \App\Support\FileSize::human($snapshot->freeBytes) }}</flux:heading>
         </flux:card>
     </div>
 

@@ -17,6 +17,7 @@ return [
         'users' => 'Nutzer',
         'tags' => 'Tags',
         'attributes' => 'Attribute',
+        'backups' => 'Backups',
     ],
 
     'profile' => [

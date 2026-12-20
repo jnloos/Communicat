@@ -29,7 +29,7 @@ class StudyWatcherTest extends TestCase
 
         Http::preventStrayRequests();
         Http::fake(['discord.com/*' => Http::response([], 200)]);
-        config(['study.discord.webhook_url' => 'https://discord.com/api/webhooks/1/secret', 'study.watch.min_free_gb' => 0]);
+        config(['services.discord.webhook_url' => 'https://discord.com/api/webhooks/1/secret', 'study.watch.min_free_gb' => 0]);
         $this->travelTo('2026-11-16 10:00:00');
     }
 

@@ -20,6 +20,7 @@
         ['route' => 'settings.users', 'label' => 'settings.nav.users', 'admin' => true],
         ['route' => 'settings.tags', 'label' => 'settings.nav.tags', 'admin' => true],
         ['route' => 'settings.attributes', 'label' => 'settings.nav.attributes', 'admin' => true],
+        ['route' => 'settings.backups', 'label' => 'settings.nav.backups', 'admin' => true],
     ])->filter(fn (array $item): bool => $isAdmin || ! $item['admin']);
 @endphp
 

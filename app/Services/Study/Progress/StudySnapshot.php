@@ -3,7 +3,6 @@
 namespace App\Services\Study\Progress;
 
 use App\Models\StudyEvent;
-use App\Services\Study\Backup\StudyBackup;
 use App\Services\Study\Control\PauseFlag;
 use App\Services\Study\Watch\WorkerHeartbeat;
 use Carbon\CarbonImmutable;
@@ -28,8 +27,6 @@ final readonly class StudySnapshot
         public ?CarbonImmutable $workerSeenAt,
         public Collection $recentEvents,
         public ?int $freeBytes = null,
-        /** @var array{at: int, path: string, bytes: int}|null StudyBackup's last successful copy */
-        public ?array $backup = null,
     ) {}
 
     public static function read(): self
@@ -42,7 +39,6 @@ final readonly class StudySnapshot
             $seen === null ? null : CarbonImmutable::createFromTimestamp($seen),
             StudyEvent::orderByDesc('id')->limit(self::EVENTS_SHOWN)->get(),
             app(HostSize::class)->freeBytes(),
-            Cache::get('study.backup.last') ?? StudyBackup::newestOnDisk(),
         );
     }
 

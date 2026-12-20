@@ -228,7 +228,6 @@ no reminders. The messages:
 | `paused` | crit | At once when the breaker trips (with its reason), otherwise by the watcher within a minute (also a manual pause). All clear on resume. |
 | `standstill` | crit | No turn finished for `study.stale_after_minutes` (20) with open runs. Not while paused nor for 20 min after a pause; runs that all rest (job row more than 960 s ahead) make none. All clear when turns finish again. |
 | `disk_low` | crit | Free space on the storage disk below `STUDY_MIN_FREE_GB` (2). All clear when space returns. |
-| `backup_failed` | crit | Every failed hourly `study:backup`. |
 | `run_given_up` | crit | Once per run, after 30 failed or abandoned turns in a row. |
 | `scenario_done` | info | The feed moves to the next scenario. |
 | `all_done` | info | Once, when every run is done or given up; again after new runs were added and done. |
@@ -237,7 +236,7 @@ The ping to `STUDY_HEALTHCHECK_URL` comes last and only when the checks did not 
 period 1 min, grace 10 min). The worker signal (`study.worker.seen`, cache) is written from the queue
 loop for the `study` queue, at most every 15 s per process, **one shared signal**: it shows that some
 worker lives, not how many. `/study` also shows the current turn (the up to 10 started runs with the
-latest `job_logs` row, spoken/budget), the free disk space and the last backup (`study.backup.last`).
+latest `job_logs` row, spoken/budget), the free disk space.
 
 **Discord.** A channel webhook (channel settings, Integrations, Webhooks): put its URL in
 `DISCORD_WEBHOOK_URL` in the server's `.env`. The URL is a secret, never commit it. Discord controls
@@ -274,7 +273,7 @@ expert_token, name, persona_description, seat, the tag and attribute columns, tu
 word_share; `turns.csv` run_uuid, turn_index, status, expert_uuid, addressee_expert_uuid, message, words,
 selector, fallback, selector_reasoning, selection_json (every bid and pick), tokens_in, tokens_out,
 tokens_reasoning.
-For the study, `study:backup` is the copy to keep.
+For the study, the scheduled database backup is the copy to keep (see [backup.md](backup.md)).
 
 **Duplicate turns, hard guard.** `job_logs` has a unique index `(project_id, turn_index)` (migration
 `2026_12_09_000003`, replacing the plain `job_logs_project_turn_index`; NULL turn indexes stay allowed). The migration
@@ -312,34 +311,7 @@ rm -rf database/smoke.sqlite storage/app/smoke.zip storage/app/smoke-results sto
 
 ## Backup
 
-`study:backup` runs hourly on the scheduler (while `STUDY_MODE` is on). The default connection decides
-what it does; other drivers are refused. Files go to `STUDY_BACKUP_PATH` (default
-`storage/app/study/backups`); only the newest `STUDY_BACKUP_KEEP` (48) `study-*.sqlite` and
-`study-*.sql.gz` files stay (no other file is touched). A failing backup is deleted and raises a
-`backup_failed` alert (dashboard, Discord); a good one is silent. The last success is in the cache
-key `study.backup.last`.
-
-**sqlite:** `VACUUM INTO` (one consistent snapshot while workers write) to
-`study-<date>-<time>.sqlite`.
-
-**mysql / mariadb:** `mysqldump --single-transaction --quick --routines --no-tablespaces --hex-blob`
-(binary: `STUDY_BACKUP_MYSQLDUMP`, default `mysqldump`), streamed into `study-<date>-<time>.sql.gz`. The
-password goes to mysqldump in `MYSQL_PWD`, never on the command line. A non-zero exit fails the backup.
-The copy is **not** opened or restored automatically: test a restore by hand now and then, on another
-machine:
-
-```
-gunzip -c study-<date>-<time>.sql.gz | mysql -u <user> -p <scratch_db>
-```
-
-**Restore (sqlite):** stop all workers and the web app, copy the chosen file over `database/study.sqlite`
-(remove a leftover `study.sqlite-wal`/`-shm` next to it), start again.
-
-**Restore (mysql):** stop all workers and the web app, then
-`gunzip -c <file> | mysql -u <user> -p <db>` (the dump drops and recreates each table), start again.
-
-**Off-host copy:** the backups sit on the same VM and do not survive losing it. Ship the folder
-elsewhere too, for example a cron job running `rclone copy storage/app/study/backups remote:study-backups`.
+The scheduled database backup is independent of study mode; see [backup.md](backup.md).
 
 ## Switch off
 

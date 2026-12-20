@@ -24,7 +24,7 @@ class NotifierTest extends TestCase
         parent::setUp();
 
         Http::preventStrayRequests();
-        config(['study.discord.webhook_url' => self::WEBHOOK]);
+        config(['services.discord.webhook_url' => self::WEBHOOK]);
     }
 
     public function test_it_writes_the_event_and_posts_to_the_webhook(): void
@@ -65,7 +65,7 @@ class NotifierTest extends TestCase
 
     public function test_without_a_webhook_only_the_event_is_written(): void
     {
-        config(['study.discord.webhook_url' => null]);
+        config(['services.discord.webhook_url' => null]);
 
         $this->notify();
 
@@ -77,7 +77,7 @@ class NotifierTest extends TestCase
     {
         Http::fake(['discord.com/*' => Http::response([], 204)]);
 
-        app(Notifier::class)->send(new Alert('backup_failed', AlertLevel::Crit, 'Backup', str_repeat('x', 3000)));
+        app(Notifier::class)->send(new Alert('disk_low', AlertLevel::Crit, 'Disk', str_repeat('x', 3000)));
 
         Http::assertSent(fn (Request $request) => mb_strlen($request['content']) === 2000);
     }

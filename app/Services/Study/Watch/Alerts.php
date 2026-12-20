@@ -3,8 +3,8 @@
 namespace App\Services\Study\Watch;
 
 use App\Models\Project;
-use App\Services\Study\Progress\HostSize;
 use App\Services\Study\Progress\StudySnapshot;
+use App\Support\FileSize;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 
@@ -41,14 +41,9 @@ class Alerts
             __('study.watch.all_done.body', ['total' => $snapshot->progress['totals']['total']]));
     }
 
-    public function backupFailed(string $reason): Alert
-    {
-        return new Alert('backup_failed', AlertLevel::Crit, __('study.watch.backup_failed.title'), __('study.watch.backup_failed.body', ['reason' => $reason]));
-    }
-
     public function diskLow(StudySnapshot $snapshot): Alert
     {
-        return new Alert('disk_low', AlertLevel::Crit, __('study.watch.disk_low.title', ['free' => HostSize::human((int) $snapshot->freeBytes)]),
+        return new Alert('disk_low', AlertLevel::Crit, __('study.watch.disk_low.title', ['free' => FileSize::human((int) $snapshot->freeBytes)]),
             __('study.watch.disk_low.body', ['min' => config('study.watch.min_free_gb')]));
     }
 

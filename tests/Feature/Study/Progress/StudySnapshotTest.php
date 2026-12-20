@@ -102,14 +102,11 @@ class StudySnapshotTest extends TestCase
         $this->assertSame($started->only(range(3, 11))->pluck('id')->reverse()->values()->all(), array_column(array_slice($current, 1), 'id'), 'the two least recently active runs fall off');
     }
 
-    public function test_the_snapshot_carries_disk_and_the_last_backup(): void
+    public function test_the_snapshot_carries_the_free_disk(): void
     {
-        Cache::forever('study.backup.last', ['at' => 1_700_000_000, 'path' => '/x/study.sqlite', 'bytes' => 2048]);
-
         $snapshot = StudySnapshot::read();
 
         $this->assertGreaterThan(0, $snapshot->freeBytes);
-        $this->assertSame(['at' => 1_700_000_000, 'path' => '/x/study.sqlite', 'bytes' => 2048], $snapshot->backup);
     }
 
     public function test_the_standstill_threshold_is_twenty_minutes_above_the_longest_backoff(): void

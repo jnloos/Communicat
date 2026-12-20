@@ -71,8 +71,6 @@ return [
         'current_runs' => 'Aktueller Turn',
         'current_run' => 'Run #:id (:pipeline): :spoken/:budget Turns',
         'disk_free' => 'Freier Speicherplatz',
-        'backup' => 'Letztes Backup',
-        'backup_value' => ':ago, :size',
     ],
 
     'watch' => [
@@ -83,7 +81,6 @@ return [
             'paused' => 'Pause',
             'scenario_done' => 'Szenario fertig',
             'all_done' => 'Alle Läufe fertig',
-            'backup_failed' => 'Backup',
             'disk_low' => 'Speicherplatz',
             'run_given_up' => 'Run aufgegeben',
             'manual' => 'Admin',
@@ -105,10 +102,6 @@ return [
         'all_done' => [
             'title' => 'Alle Läufe fertig',
             'body' => ':total Läufe sind fertig.',
-        ],
-        'backup_failed' => [
-            'title' => 'Backup fehlgeschlagen',
-            'body' => ':reason',
         ],
         'disk_low' => [
             'title' => 'Speicherplatz knapp: :free frei',

@@ -54,19 +54,6 @@ return [
         'min_free_gb' => (float) env('STUDY_MIN_FREE_GB', 2),
     ],
 
-    // study:backup (hourly): where the copies (sqlite file or mysql .sql.gz) go and how many of the newest stay.
-    'backup' => [
-        'path' => env('STUDY_BACKUP_PATH', storage_path('app/study/backups')),
-        'keep' => (int) env('STUDY_BACKUP_KEEP', 48),
-        // mysql only: the mysqldump binary (a full path if it is not on the PATH).
-        'mysqldump' => env('STUDY_BACKUP_MYSQLDUMP', 'mysqldump'),
-    ],
-
-    'discord' => [
-        // The channel webhook the alerts go to; unset = dashboard only. A secret: .env only.
-        'webhook_url' => env('DISCORD_WEBHOOK_URL'),
-    ],
-
     // Dead man's switch: pinged at the end of every successful study:watch.
     'healthcheck_url' => env('STUDY_HEALTHCHECK_URL'),
 

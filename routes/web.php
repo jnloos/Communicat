@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Controllers\BackupDownloadController;
 use App\Livewire\Debug\JobDebugPanel;
 use App\Livewire\Settings\Appearance;
 use App\Livewire\Settings\Attributes;
+use App\Livewire\Settings\Backups;
 use App\Livewire\Settings\Password;
 use App\Livewire\Settings\Profile;
 use App\Livewire\Settings\Tags;
@@ -57,6 +59,8 @@ Route::middleware(['auth'])->group(function () {
     Route::get('settings/users', Users::class)->can('admin')->name('settings.users');
     Route::get('settings/tags', Tags::class)->can('admin')->name('settings.tags');
     Route::get('settings/attributes', Attributes::class)->can('admin')->name('settings.attributes');
+    Route::get('settings/backups', Backups::class)->can('admin')->name('settings.backups');
+    Route::get('settings/backups/{file}', BackupDownloadController::class)->can('admin')->where('file', '[A-Za-z0-9._-]+')->name('settings.backups.download');
 
     Route::get('debug/jobs', JobDebugPanel::class)->name('debug.jobs');
 });

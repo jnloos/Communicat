@@ -1,20 +1,22 @@
 <?php
 
-namespace App\Services\Study\Backup;
+namespace App\Services\Backup;
 
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Process;
 use Throwable;
 
 /**
- * Hourly copy of the study database. VACUUM INTO is one consistent snapshot while the workers keep writing
+ * Scheduled copy of the database (hourly by default). VACUUM INTO is one consistent snapshot while workers keep writing
  * (a plain file copy could catch a half-written page). MySQL/MariaDB: a consistent mysqldump
  * (--single-transaction), streamed into a .sql.gz. Other drivers are refused.
  */
-class StudyBackup
+class DatabaseBackup
 {
+    /** The only names find() serves: no separator, no dots but the extension. */
+    public const PATTERN = '/^backup-\d{4}-\d{2}-\d{2}-\d{6}\.(?:sqlite|sql\.gz)$/';
+
     /**
      * @return array{path: string, bytes: int}
      *
@@ -29,32 +31,75 @@ class StudyBackup
             throw new BackupFailed("Only sqlite and mysql are supported, the default connection is {$driver}.");
         }
 
-        $dir = config('study.backup.path');
-        $path = $dir.'/study-'.now()->format('Y-m-d-His').($mysql ? '.sql.gz' : '.sqlite');
+        $dir = (string) config('backup.path');
+        $path = $dir.'/backup-'.now()->format('Y-m-d-His').($mysql ? '.sql.gz' : '.sqlite');
+        // Written under this name and renamed on success: a listing never shows a half-written copy.
+        $part = $path.'.part';
 
         // Before the try: its cleanup would delete the good copy a run in the same second made.
-        if (file_exists($path)) {
-            throw new BackupFailed("{$path} exists already (two backups in one second)");
+        foreach ([$path, $part] as $existing) {
+            if (file_exists($existing)) {
+                throw new BackupFailed("{$existing} exists already (two backups in one second)");
+            }
         }
 
+        // Everything below surfaces as BackupFailed: the command reports only that.
         try {
+            $this->removeStaleParts($dir);
             is_dir($dir) || mkdir($dir, 0755, true) || throw new BackupFailed("cannot create {$dir}");
 
             $mysql
-                ? $this->dump($connection, $path)
-                : $connection->statement('VACUUM INTO '.$connection->getPdo()->quote($path));
+                ? $this->dump($connection, $part)
+                : $connection->statement('VACUUM INTO '.$connection->getPdo()->quote($part));
+
+            rename($part, $path) || throw new BackupFailed("cannot move {$part} to {$path}");
+
+            $this->rotate($dir);
+
+            return ['path' => $path, 'bytes' => filesize($path) ?: throw new BackupFailed("cannot read {$path}")];
         } catch (Throwable $e) {
-            @unlink($path);
+            @unlink($part);
 
             throw $e instanceof BackupFailed ? $e : new BackupFailed($e->getMessage(), 0, $e);
         }
+    }
 
-        $this->rotate($dir);
+    /**
+     * The finished backups, newest first. The mtime stands in for the time of the backup.
+     *
+     * @return list<array{name: string, path: string, at: int, bytes: int}>
+     */
+    public static function list(): array
+    {
+        $list = [];
+        foreach (array_reverse(self::files((string) config('backup.path'))) as $path) {
+            // A file can vanish between glob and stat (rotation of a running backup): skip it.
+            $at = @filemtime($path);
+            $bytes = @filesize($path);
+            if ($at !== false && $bytes !== false) {
+                $list[] = ['name' => basename($path), 'path' => $path, 'at' => $at, 'bytes' => $bytes];
+            }
+        }
 
-        $result = ['path' => $path, 'bytes' => filesize($path)];
-        Cache::forever('study.backup.last', ['at' => now()->timestamp, 'path' => $path, 'bytes' => $result['bytes']]);
+        return $list;
+    }
 
-        return $result;
+    /** The path of a backup by its name, or null: the strict name keeps every other file in reach of no one. */
+    public static function find(string $name): ?string
+    {
+        $path = config('backup.path').'/'.$name;
+
+        return preg_match(self::PATTERN, $name) === 1 && is_file($path) ? $path : null;
+    }
+
+    /** A killed run leaves its .part behind; older than the dump timeout (1 h) plus a margin, no run can still own it. */
+    private function removeStaleParts(string $dir): void
+    {
+        foreach (glob($dir.'/backup-*.part') ?: [] as $part) {
+            if (filemtime($part) < now()->subHours(2)->timestamp) {
+                @unlink($part);
+            }
+        }
     }
 
     /** Seam for tests: the driver decides the backup kind. */
@@ -69,7 +114,7 @@ class StudyBackup
         $password = (string) $connection->getConfig('password');
         $socket = $connection->getConfig('unix_socket');
         $command = [
-            config('study.backup.mysqldump') ?: 'mysqldump',
+            config('backup.mysqldump') ?: 'mysqldump',
             '--single-transaction', '--quick', '--routines', '--no-tablespaces', '--hex-blob',
             ...($socket ? ['--socket='.$socket] : ['--host='.$connection->getConfig('host'), '--port='.$connection->getConfig('port')]),
             '--user='.$connection->getConfig('username'),
@@ -100,27 +145,14 @@ class StudyBackup
         $written || throw new BackupFailed("cannot write {$path}");
     }
 
-    /**
-     * The newest backup file in the backup folder, for when the cache entry is gone (cache:clear,
-     * a fresh deploy): its mtime stands in for the time of the last successful backup.
-     *
-     * @return array{at: int, path: string, bytes: int}|null
-     */
-    public static function newestOnDisk(): ?array
-    {
-        $files = self::files((string) config('study.backup.path'));
-        $newest = end($files);
-
-        return $newest === false ? null : ['at' => filemtime($newest), 'path' => $newest, 'bytes' => filesize($newest)];
-    }
-
-    /** @return list<string> the study backups in $dir, oldest first (the names sort by time) */
+    /** @return list<string> the finished backups in $dir, oldest first (the names sort by time) */
     private static function files(string $dir): array
     {
-        $files = [...(glob($dir.'/study-*.sqlite') ?: []), ...(glob($dir.'/study-*.sql.gz') ?: [])];
+        // The same PATTERN as find(): what is listed, downloadable and rotated is one set.
+        $files = array_filter(glob($dir.'/backup-*') ?: [], fn (string $file) => preg_match(self::PATTERN, basename($file)) === 1);
         sort($files);
 
-        return $files;
+        return array_values($files);
     }
 
     /** The timestamp in the name sorts like time; only our own files are ever deleted. */
@@ -128,8 +160,8 @@ class StudyBackup
     {
         $files = self::files($dir);
 
-        // At least 1: keep=0 or an empty env value must not delete the copy just made.
-        foreach (array_slice($files, 0, max(0, count($files) - max(1, (int) config('study.backup.keep')))) as $old) {
+        // At least 1: keep=0 must not delete the copy just made.
+        foreach (array_slice($files, 0, max(0, count($files) - max(1, (int) config('backup.keep')))) as $old) {
             @unlink($old);
         }
     }

@@ -13,7 +13,6 @@ use App\Models\User;
 use App\Services\Study\Control\GiveUp;
 use App\Services\Study\Planning\StudyPlanning;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -136,11 +135,10 @@ class ProgressPageTest extends TestCase
         $this->assertSame(64, collect($report['grids']['ScorePipeline'])->flatten(1)->count());
     }
 
-    public function test_the_page_shows_current_runs_disk_and_the_last_backup(): void
+    public function test_the_page_shows_current_runs_and_disk(): void
     {
         $this->asAdmin();
         $run = $this->cell('ScorePipeline', $this->value('focus profile', 'S+G+E+'), $this->value('duo profile', 'S+G+E+'), spoken: 1);
-        Cache::forever('study.backup.last', ['at' => now()->subMinutes(5)->timestamp, 'path' => '/x/study.sqlite', 'bytes' => 3 * 1024 * 1024]);
 
         Livewire::test(ProgressPage::class)
             ->assertSeeHtml('data-current-runs')
@@ -148,8 +146,7 @@ class ProgressPageTest extends TestCase
             ->assertSee('1/2')
             ->assertSeeHtml('data-host')
             ->assertSeeHtml('data-disk')
-            ->assertSeeHtml('data-backup')
-            ->assertSee('3.0 MB');
+            ->assertDontSeeHtml('data-backup');
     }
 
     public function test_the_share_table_compares_the_focus_share_per_attribute_level(): void

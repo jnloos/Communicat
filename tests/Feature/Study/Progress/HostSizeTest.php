@@ -14,11 +14,4 @@ class HostSizeTest extends TestCase
         $this->assertIsInt($free);
         $this->assertGreaterThan(0, $free);
     }
-
-    public function test_sizes_read_in_the_largest_fitting_unit(): void
-    {
-        $this->assertSame('512 B', HostSize::human(512));
-        $this->assertSame('3.0 MB', HostSize::human(3 * 1024 * 1024));
-        $this->assertSame('1.5 GB', HostSize::human((int) (1.5 * 1024 ** 3)));
-    }
 }

@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    // The channel webhook for study alerts and backup failures; unset = no Discord. A secret: .env only.
+    'discord' => [
+        'webhook_url' => env('DISCORD_WEBHOOK_URL'),
+    ],
+
 ];

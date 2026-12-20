@@ -14,4 +14,6 @@ Schedule::command('prompts:prune')->hourly()->withoutOverlapping(60);
 // Study monitoring (docs/study.md): only while STUDY_MODE is on.
 Schedule::command('study:watch')->everyMinute()->withoutOverlapping(5)->when(fn () => config('study.enabled'));
 Schedule::command('study:feed')->everyMinute()->withoutOverlapping(5)->when(fn () => config('study.enabled'));
-Schedule::command('study:backup')->hourly()->withoutOverlapping(30)->when(fn () => config('study.enabled'));
+
+// Database backup (docs/backup.md): independent of study mode.
+Schedule::command('backup:run')->cron(config('backup.schedule'))->withoutOverlapping(60)->when(fn () => config('backup.enabled'));
