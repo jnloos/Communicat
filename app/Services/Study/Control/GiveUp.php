@@ -7,6 +7,7 @@ use App\Models\TagCategory;
 use App\Models\Taggable;
 use App\Models\TagScope;
 use App\Models\TagValue;
+use App\Services\Study\StudyRuns;
 use App\Services\Tags\TagNames;
 
 /**
@@ -71,6 +72,6 @@ class GiveUp
     private function category(): ?TagCategory
     {
         return TagCategory::ofScope(TagScope::Project)->get()
-            ->first(fn (TagCategory $category) => TagNames::same($category->name, config('study.tags.superseded')));
+            ->first(fn (TagCategory $category) => StudyRuns::isCategory($category->name, 'superseded'));
     }
 }

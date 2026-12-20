@@ -10,7 +10,7 @@ use App\Services\Study\Planning\Catalog;
 use App\Services\Study\Planning\PlanWriter;
 use App\Services\Study\Planning\RunPlan;
 use App\Services\Study\Studies\Studies;
-use App\Services\Tags\TagNames;
+use App\Services\Study\StudyRuns;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -92,7 +92,7 @@ final class ReplaceRun
     private function tagsOf(Project $project): array
     {
         $tags = $project->tagValues()->with('category')->get();
-        $named = fn (string $key) => $tags->first(fn ($value) => TagNames::same($value->category->name, config("study.tags.{$key}")))?->name;
+        $named = fn (string $key) => $tags->first(fn ($value) => StudyRuns::isCategory($value->category->name, $key))?->name;
 
         return [$named('study'), $named('scenario')];
     }

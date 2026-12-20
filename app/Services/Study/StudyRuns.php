@@ -47,7 +47,13 @@ final class StudyRuns
     public static function categoryIds(string $key): array
     {
         return TagCategory::ofScope(TagScope::Project)->get()
-            ->filter(fn (TagCategory $category) => TagNames::same($category->name, config("study.tags.{$key}")))
+            ->filter(fn (TagCategory $category) => self::isCategory($category->name, $key))
             ->modelKeys();
+    }
+
+    /** Whether a tag category's name is the one of config('study.tags') key $key, matched like everywhere else (case and space ignored). */
+    public static function isCategory(string $name, string $key): bool
+    {
+        return TagNames::same($name, config("study.tags.{$key}"));
     }
 }

@@ -9,7 +9,7 @@ use App\Models\TagCategory;
 use App\Models\TagScope;
 use App\Models\TagValue;
 use App\Services\Study\Studies\Studies;
-use App\Services\Tags\TagNames;
+use App\Services\Study\StudyRuns;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -56,7 +56,7 @@ final class StudyExport
     private function studyFilesOf(Collection $runs): array
     {
         $studies = $runs->flatMap(fn (Project $run) => $run->tagValues)
-            ->filter(fn (TagValue $value) => TagNames::same($value->category->name, config('study.tags.study')))
+            ->filter(fn (TagValue $value) => StudyRuns::isCategory($value->category->name, 'study'))
             ->pluck('name')
             ->unique();
         $files = [];

@@ -13,6 +13,7 @@ use App\Models\TagScope;
 use App\Models\TagValue;
 use App\Services\Study\Control\GiveUp;
 use App\Services\Study\Control\QueuedRuns;
+use App\Services\Study\StudyRuns;
 use App\Services\Tags\TagNames;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -180,10 +181,9 @@ class StudyProgress
             ->with(['values' => fn ($query) => $query->orderBy('position')->orderBy('id')])
             ->get();
 
-        return array_map(
-            fn (string $name) => $all->first(fn (TagCategory $category) => TagNames::same($category->name, $name)),
-            config('study.tags'),
-        );
+        return collect(config('study.tags'))
+            ->map(fn (string $name, string $key) => $all->first(fn (TagCategory $category) => StudyRuns::isCategory($category->name, $key)))
+            ->all();
     }
 
     /** @return Collection<int, array<string, int>> project id => [config key => tag value id], cells only */
