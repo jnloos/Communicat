@@ -7,9 +7,9 @@ use App\Livewire\Study\ProgressPage;
 use App\Models\Project;
 use App\Models\StudyEvent;
 use App\Models\User;
+use App\Services\Study\Control\BatchFeed;
 use App\Services\Study\Control\GiveUp;
 use App\Services\Study\Control\PauseFlag;
-use App\Services\Study\Control\ScenarioFeed;
 use App\Services\Study\Planning\PlanWriter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -36,7 +36,7 @@ class ProgressPageRunControlsTest extends TestCase
 
     // --- Start study ---
 
-    public function test_start_study_parks_the_action_and_only_confirming_queues_the_first_scenario(): void
+    public function test_start_study_parks_the_action_and_only_confirming_queues_the_first_batch(): void
     {
         $first = [$this->makeRun('S01'), $this->makeRun('S01')];
         $this->makeRun('S02');
@@ -47,12 +47,12 @@ class ProgressPageRunControlsTest extends TestCase
         $this->assertStringContainsString('study main', $page->get('confirmMessage'));
         $this->assertStringContainsString('2 runs', $page->get('confirmMessage'));
         Queue::assertNothingPushed();
-        $this->assertNull(app(ScenarioFeed::class)->state());
+        $this->assertNull(app(BatchFeed::class)->state());
 
         $page->call('executeConfirmed');
 
         $this->assertEqualsCanonicalizing(array_map(fn (Project $p) => $p->id, $first), $this->pushedIds());
-        $this->assertSame('S01', app(ScenarioFeed::class)->state()['scenario']);
+        $this->assertSame('S01', app(BatchFeed::class)->state()['batch']);
         $page->assertSet('noticeVariant', 'success');
         $this->assertStringContainsString('2 runs queued, 0 were already in the queue', $page->get('notice'));
         $this->assertSame(1, StudyEvent::where('kind', 'manual')->count());
@@ -83,7 +83,7 @@ class ProgressPageRunControlsTest extends TestCase
         $page->call('executeConfirmed');
 
         $this->assertSame([$mini->id], $this->pushedIds());
-        $this->assertSame('mini', app(ScenarioFeed::class)->state()['study']);
+        $this->assertSame('mini', app(BatchFeed::class)->state()['study']);
         $this->assertNotContains($main->id, $this->pushedIds());
     }
 
@@ -102,7 +102,7 @@ class ProgressPageRunControlsTest extends TestCase
     public function test_start_study_refuses_while_a_feed_is_active(): void
     {
         $this->makeRun('S01');
-        app(ScenarioFeed::class)->start('main', 'S01', null);
+        app(BatchFeed::class)->start('main', 'S01', null);
 
         $page = Livewire::test(ProgressPage::class)->call('askToStart')->call('executeConfirmed');
 
@@ -122,7 +122,7 @@ class ProgressPageRunControlsTest extends TestCase
         $page->assertSet('noticeVariant', 'warning');
         $this->assertStringContainsString('no open runs', $page->get('notice'));
         Queue::assertNothingPushed();
-        $this->assertNull(app(ScenarioFeed::class)->state());
+        $this->assertNull(app(BatchFeed::class)->state());
     }
 
     public function test_continue_while_paused_says_so(): void
@@ -169,7 +169,7 @@ class ProgressPageRunControlsTest extends TestCase
         $page->call('executeConfirmed')->assertForbidden();
 
         Queue::assertNothingPushed();
-        $this->assertNull(app(ScenarioFeed::class)->state());
+        $this->assertNull(app(BatchFeed::class)->state());
     }
 
     // --- Feed status and stop ---
@@ -178,22 +178,22 @@ class ProgressPageRunControlsTest extends TestCase
     {
         Livewire::test(ProgressPage::class)->assertSee(__('study.control.feed_none'))->assertDontSee('data-stop-feed', false);
 
-        app(ScenarioFeed::class)->start('main', 'S02', 'seed7');
+        app(BatchFeed::class)->start('main', 'S02', 'seed7');
 
-        Livewire::test(ProgressPage::class)->assertSee('data-stop-feed', false)->assertSee('scenario S02')->assertSee('seed7');
+        Livewire::test(ProgressPage::class)->assertSee('data-stop-feed', false)->assertSee('batch S02')->assertSee('seed7');
     }
 
     public function test_stop_feed_asks_first_and_then_ends_it(): void
     {
-        app(ScenarioFeed::class)->start('main', 'S01', null);
+        app(BatchFeed::class)->start('main', 'S01', null);
         $page = Livewire::test(ProgressPage::class)->call('askToStopFeed');
 
         $page->assertSet('pendingMethod', 'stopFeed')->assertDispatched('open-confirm');
-        $this->assertNotNull(app(ScenarioFeed::class)->state());
+        $this->assertNotNull(app(BatchFeed::class)->state());
 
         $page->call('executeConfirmed');
 
-        $this->assertNull(app(ScenarioFeed::class)->state());
+        $this->assertNull(app(BatchFeed::class)->state());
         $this->assertSame(__('study.control.notice.feed_stopped'), $page->get('notice'));
         $this->assertSame(1, StudyEvent::where('kind', 'manual')->count());
     }
@@ -209,13 +209,13 @@ class ProgressPageRunControlsTest extends TestCase
 
     public function test_a_non_admin_cannot_stop_the_feed(): void
     {
-        app(ScenarioFeed::class)->start('main', 'S01', null);
+        app(BatchFeed::class)->start('main', 'S01', null);
         $page = Livewire::test(ProgressPage::class)->call('askToStopFeed');
         $this->actingAs(User::factory()->create());
 
         $page->call('executeConfirmed')->assertForbidden();
 
-        $this->assertNotNull(app(ScenarioFeed::class)->state());
+        $this->assertNotNull(app(BatchFeed::class)->state());
     }
 
     // --- Continue ---
@@ -371,11 +371,11 @@ class ProgressPageRunControlsTest extends TestCase
         return $run;
     }
 
-    private function makeRun(string $scenario, string $study = 'main'): Project
+    private function makeRun(string $batch, string $study = 'main'): Project
     {
         $project = Project::factory()->create(['turn_budget' => 2]);
 
-        foreach (['study' => $study, 'batch' => $scenario] as $category => $name) {
+        foreach (['study' => $study, 'batch' => $batch] as $category => $name) {
             $value = $this->value(config("study.tags.{$category}"), $name);
             $project->setTag($this->categories[config("study.tags.{$category}")], $value);
         }

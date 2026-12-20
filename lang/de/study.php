@@ -79,6 +79,8 @@ return [
         'kind' => [
             'standstill' => 'Stillstand',
             'paused' => 'Pause',
+            'batch_done' => 'Batch fertig',
+            // Zeilen aus der Zeit vor dem Batch-Feed tragen diese Art.
             'scenario_done' => 'Szenario fertig',
             'all_done' => 'Alle Läufe fertig',
             'disk_low' => 'Speicherplatz',
@@ -95,9 +97,9 @@ return [
             'title' => 'Studie pausiert',
             'body' => 'Kein Worker nimmt einen neuen Turn, bis die Studie fortgesetzt wird (Dashboard oder php artisan queue:continue study:study).',
         ],
-        'scenario_done' => [
-            'title' => 'Studie :study: Szenario :scenario fertig',
-            'body' => 'Szenario :next ist eingereiht (:runs Läufe).',
+        'batch_done' => [
+            'title' => 'Studie :study: Batch :batch fertig',
+            'body' => 'Batch :next ist eingereiht (:runs Läufe).',
         ],
         'all_done' => [
             'title' => 'Alle Läufe fertig',
@@ -129,7 +131,7 @@ return [
             'message' => 'Setzt alle Läufe fort (:runs Läufe, :turns Turns offen).',
         ],
         'feed_none' => 'Kein Feed aktiv.',
-        'feed_active' => 'Feed auf Studie :study, Szenario :scenario, Order-Seed :seed, gestartet :started.',
+        'feed_active' => 'Feed auf Studie :study, Batch :batch, Order-Seed :seed, gestartet :started.',
         'no_seed' => 'keiner',
         'no_startable' => 'Nichts zu starten: Ein Feed läuft schon, oder die Studie hat keine offenen Läufe.',
         'given_up_heading' => 'Aufgegebene Läufe',
@@ -140,12 +142,12 @@ return [
             'study' => 'Studie',
             'label' => 'Studie starten',
             'button' => 'Starten',
-            'message' => 'Reiht die offenen Läufe des ersten Szenarios mit offenen Läufen der Studie :study ein (Szenario :scenario, :runs Läufe) und startet den Feed, der das nächste Szenario einreiht, sobald dieses fertig ist.',
+            'message' => 'Reiht die offenen Läufe des ersten Batches mit offenen Läufen der Studie :study ein (Batch :batch, :runs Läufe) und startet den Feed, der den nächsten Batch einreiht, sobald dieses fertig ist.',
         ],
         'stop' => [
             'label' => 'Feed stoppen',
             'button' => 'Feed stoppen',
-            'message' => 'Beendet den Feed; die schon eingereihten Läufe laufen weiter, es wird aber kein weiteres Szenario eingereiht.',
+            'message' => 'Beendet den Feed; die schon eingereihten Läufe laufen weiter, es wird aber kein weiterer Batch eingereiht.',
         ],
         'continue' => [
             'label' => 'Lauf fortsetzen',
@@ -164,7 +166,7 @@ return [
         ],
         'notice' => [
             'not_startable' => 'Nichts zu starten: Die Studie hat keine offenen Läufe.',
-            'started' => 'Feed auf Studie :study, Szenario :scenario gestartet: :queued Läufe eingereiht, :already waren schon in der Warteschlange.',
+            'started' => 'Feed auf Studie :study, Batch :batch gestartet: :queued Läufe eingereiht, :already waren schon in der Warteschlange.',
             'paused' => 'Die Studie ist pausiert: Kein Worker nimmt die Läufe, bevor sie fortgesetzt wird.',
             'no_feed' => 'Kein Feed aktiv; nichts zu stoppen.',
             'feed_stopped' => 'Feed gestoppt; die eingereihten Läufe laufen weiter.',
@@ -181,10 +183,10 @@ return [
             'replaced' => 'Ersatz :a:attempt von Lauf :id angelegt und eingereiht als Projekt :new. Als Abweichung vermerken.',
         ],
         'refused' => [
-            'feed_active' => 'Es ist schon ein Feed aktiv (Szenario :scenario). Zuerst stoppen.',
+            'feed_active' => 'Es ist schon ein Feed aktiv (Batch :batch). Zuerst stoppen.',
             'no_open_runs' => 'Studie :study hat keine offenen Läufe; kein Feed gestartet.',
             'not_given_up' => 'Lauf :id ist nicht (mehr) aufgegeben; es wurde nichts getan.',
-            'no_study' => 'Lauf :id trägt keinen Studien- und Szenario-Tag.',
+            'no_study' => 'Lauf :id trägt keinen Studien- und Batch-Tag.',
             'unknown_study' => 'Keine registrierte Studie heißt :study (config study.studies).',
             'not_in_plan' => 'Lauf :id steht nicht im Plan der Studie :study (geändert?).',
             'attempt_running' => 'Ein Ersatz dieses Laufs läuft noch als Projekt :id; er muss zuerst aufgegeben sein.',

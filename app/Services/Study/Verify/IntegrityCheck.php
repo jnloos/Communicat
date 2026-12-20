@@ -13,8 +13,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * Thesis study, see docs/study.md.
  *
- * The rules of study:verify over the newest study's runs: one provenance per scenario (a later scenario may run
- * on newer code, one scenario may not), no run over its
+ * The rules of study:verify over the newest study's runs: one provenance per batch (a later batch may run
+ * on newer code, one batch may not), no run over its
  * turn budget, no speaker outside the run's cast. A duplicate turn index needs no rule: the unique index on
  * job_logs (project_id, turn_index) prevents it.
  *
@@ -44,10 +44,10 @@ final class IntegrityCheck
         $study ??= StudyRuns::newest();
 
         if ($study !== null) {
-            $scenarios = TagValue::whereIn('tag_category_id', StudyRuns::categoryIds('batch'))->pluck('name')->unique()->sort(SORT_NATURAL);
+            $batches = TagValue::whereIn('tag_category_id', StudyRuns::categoryIds('batch'))->pluck('name')->unique()->sort(SORT_NATURAL);
 
-            foreach ($scenarios as $scenario) {
-                $this->scanScenario($study, $scenario);
+            foreach ($batches as $batch) {
+                $this->scanBatch($study, $batch);
             }
         }
 
@@ -64,13 +64,13 @@ final class IntegrityCheck
         return "{$finding['rule']}: {$finding['message']}".($finding['runs'] === [] ? '' : ' (runs '.implode(', ', $finding['runs']).')');
     }
 
-    /** One scenario: provenance and, per chunk of its runs, the turn rules. */
-    private function scanScenario(string $study, string $scenario): void
+    /** One batch: provenance and, per chunk of its runs, the turn rules. */
+    private function scanBatch(string $study, string $batch): void
     {
         $provenance = ['commit' => [], 'prompt hash' => [], 'model' => []];
         $dirty = [];
 
-        StudyRuns::of($study, $scenario)->select('id', 'pipeline', 'turn_budget', 'run_config')->chunkById(self::CHUNK, function (Collection $runs) use (&$provenance, &$dirty) {
+        StudyRuns::of($study, $batch)->select('id', 'pipeline', 'turn_budget', 'run_config')->chunkById(self::CHUNK, function (Collection $runs) use (&$provenance, &$dirty) {
             foreach ($runs->whereNotNull('run_config') as $run) {
                 $config = $run->run_config;
                 $stamp = $config['provenance'] ?? [];
@@ -91,12 +91,12 @@ final class IntegrityCheck
             if (count($groups) > 1) {
                 // The runs outside the most common value are the odd ones.
                 $groups = collect($groups)->sortByDesc(fn (array $ids) => count($ids))->values();
-                $this->violations[] = $this->finding('provenance', "Scenario {$scenario}: runs differ in {$what} ({$groups->count()} values)", $groups->slice(1)->flatten()->all());
+                $this->violations[] = $this->finding('provenance', "Batch {$batch}: runs differ in {$what} ({$groups->count()} values)", $groups->slice(1)->flatten()->all());
             }
         }
 
         if ($dirty !== []) {
-            $this->violations[] = $this->finding('provenance', "Scenario {$scenario}: ".count($dirty).' run(s) started on a dirty checkout', $dirty);
+            $this->violations[] = $this->finding('provenance', "Batch {$batch}: ".count($dirty).' run(s) started on a dirty checkout', $dirty);
         }
     }
 

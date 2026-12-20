@@ -14,8 +14,8 @@ its pages off.
 | Route `/study` (named `study.progress`, admins) | `routes/study.php` |
 | Texts | `lang/{de,en}/study.php` (`study.plan.…`, `study.progress.…`, `study.watch.…`) |
 | One queue job per turn, re-queues its run (spec `2026-11-15-studie-steuerung-design.md`) | `app/Jobs/RunStudyProject.php` |
-| `php artisan study:queue [ids…] [--group=ID] [--order-seed=N]` (skips `superseded` runs) | `app/Console/Commands/Study/QueueStudyRuns.php` |
-| `study:queue --by-scenario [--study=NAME] [--order-seed=…]`, `php artisan study:feed [--stop\|--status]` (scenario feed, see "Scenario by scenario") | `QueueStudyRuns.php`, `FeedStudy.php`, `app/Services/Study/Control/{ScenarioFeed,OpenScenarios}.php` |
+| `php artisan study:queue --project=ID… [--group=ID] [--order-seed=N]` (named runs; skips `superseded` runs) | `app/Console/Commands/Study/QueueStudyRuns.php` |
+| `study:queue {study} [--batches=all\|S01-S03\|S01,S04] [--order-seed=…]`, `php artisan study:feed [--stop\|--status]` (batch feed, see "Batch by batch") | `QueueStudyRuns.php`, `FeedStudy.php`, `app/Services/Study/Control/{BatchFeed,OpenBatches}.php` |
 | `php artisan study:continue [ids…] [--group=ID]`, `study:replace ID` (given-up runs, see "Failed runs") | `app/Console/Commands/Study/{ContinueStudyRuns,ReplaceStudyRun}.php` |
 | The work behind `study:queue`, `study:continue`, `study:replace` and the dashboard buttons (one code path, so they cannot drift) | `app/Services/Study/Control/{QueueRuns,StartFeed,ContinueRuns,ReplaceRun}.php` (+ `ControlRefused`, report classes) |
 | Pause and resume: Laravel's `php artisan queue:pause study:study`, `php artisan queue:continue study:study` (or the dashboard) | `app/Services/Study/Control/PauseFlag.php` |
@@ -51,7 +51,7 @@ experts get uuid5s from run key and persona content, so `PlanWriter` finds them
 again: writing twice changes nothing, an abort resumes, one transaction per
 instance (batch × unit; main: scenario × block). `study:plan` checks that the batches are the study's and that no name pool runs dry.
 **More runs later:** append scenarios to `resources/study/main/scenarios/` (`s25.json` …) and run
-`study:plan main --batches=S25-S28 --apply`, then `study:queue --by-scenario`; earlier
+`study:plan main --batches=S25-S28 --apply`, then `study:queue main --batches=S25-S28`; earlier
 scenarios plan the same as before (`NameDraw` always draws from scenario 1). Planning batches
 again with a changed study writes nothing for runs that exist (found by uuid) and new
 personas for changed content: there is no record of what a batch was planned from. Tags it sets: project `study`, `scenario`, `block`,
@@ -64,8 +64,8 @@ runs get it by planning them again). Attributes Role, Gender, Origin are shown `
 attribute `none`. A run's title reads like the handout, `S+|G+|E+ · S−|G+|E− · Score · S03 B07`
 (focus · duo · pipeline · scenario and block; a replacement appends ` a2`). Each run goes into the
 owner's sidebar group of its design cell, `S+|G+|E+ · S−|G+|E− ({study})` (64 groups per study), so
-`study:queue --group=<id>` takes one cell; the whole study is queued with `--by-scenario`. Queue only
-after `study:plan --apply` has finished (it prints each written scenario): nothing stops a feed from
+`study:queue --group=<id>` takes one cell; the whole study is queued with `study:queue main`. Queue only
+after `study:plan --apply` has finished (it prints each written batch): nothing stops a feed from
 starting on a half-written range.
 
 **Seats, descriptions and tokens (since 03.12.2026, decision of 26.11.2026).**
@@ -113,21 +113,21 @@ locked database) is queued again.
 the same archive `prompts:prune` writes after `PROMPT_RETENTION_HOURS`), about 80 times smaller.
 Best effort: without ext-zstd or on an error the hourly `prompts:prune` does it later.
 
-**Scenario by scenario.** Every turn re-queues its run at the back of the queue, so all
-queued runs interleave round-robin. To finish one scenario after the other, run 2 workers
+**Batch by batch.** Every turn re-queues its run at the back of the queue, so all
+queued runs interleave round-robin. To finish one batch after the other, run 2 workers
 (`queue:work study --queue=study` twice under supervisor) and start the study with
-`study:queue --by-scenario --order-seed=…` (the newest study, or `--study=NAME`; together with project ids
-or `--group` the command fails). That queues only the open runs (unfinished, not
-superseded) of the lowest scenario of the study that has some and writes the feed state to
-`storage/app/study/feed.json` (`config('study.feed_file')`, a file, so `cache:clear` does not end a feed).
+`study:queue main --order-seed=…` (`--batches=S02-S03` or `S01,S04` feeds only those batches, default all; together with
+`--project` or `--group` the command fails). That queues only the open runs (unfinished, not
+superseded) of the lowest batch of the study that has some and writes the feed state to
+`storage/app/study/feed.json` (`config('study.feed_file')`, a file, so `cache:clear` does not end a feed; keys `study`, `batch`, `batches` (the selection or null), `order_seed`, `started_at`; a file with the old key `scenario` is read as `batch`).
 `study:feed` (scheduled every minute while the module is on) advances it: the current
-scenario is done when none of its runs has a job row that is available now or reserved.
-Before that it queues again any open run of the current or an earlier scenario that has no job row at all (its chain ended; event `feed_requeued`, warn) and waits a tick. Then it queues the next scenario with open runs (same order seed), sends a `scenario_done`
+batch is done when none of its runs has a job row that is available now or reserved.
+Before that it queues again any open run of the current or an earlier batch that has no job row at all (its chain ended; event `feed_requeued`, warn) and waits a tick. Then it queues the next batch with open runs (same order seed), sends a `batch_done`
 message (info, dashboard and Discord) and, after the last, ends the feed with `feed_done`. **Resting runs
-wait as delayed rows and do not hold up the next scenario**; they go on by themselves, as
+wait as delayed rows and do not hold up the next batch**; they go on by themselves, as
 do finished and superseded runs. It does nothing while the study is paused.
 `study:feed --status` prints the state, `study:feed --stop` ends the feed (queued runs go on).
-Within a scenario the runs interleave. The dashboard's "Start study" and "Stop feed" do the same (see "Dashboard controls"). Runs added later by `study:continue` or
+Within a batch the runs interleave. The dashboard's "Start study" and "Stop feed" do the same (see "Dashboard controls"). Runs added later by `study:continue` or
 `study:replace` are queued directly, not through the feed.
 
 **Failed runs: continue or replace.** A given-up run (tag `superseded: true`) is
@@ -157,7 +157,7 @@ never queued by `study:queue`. Two commands bring it back, both only for given-u
 (admins only: `Gate::authorize('admin')` in `boot()` and in every action, like pause and resume):
 
 - **Start study:** shown while no feed runs and the newest study has open runs, so a stopped or
-  half-done study can be started again. Same as `study:queue --by-scenario` (`Control\StartFeed`).
+  half-done study can be started again. Same as `study:queue {study}` (`Control\StartFeed`).
   Both refuse while another feed is active: stop it first (`study:feed --stop`), then start again.
 - **Feed status / Stop feed:** the state `study:feed --status` prints, and `study:feed --stop`.
 - **Continue** per given-up run and for all given-up runs that are not finished (`study:continue`,
@@ -231,7 +231,7 @@ no reminders. The messages:
 | `standstill` | crit | No turn finished for `study.stale_after_minutes` (20) with open runs. Not while paused nor for 20 min after a pause; runs that all rest (job row more than 960 s ahead) make none. All clear when turns finish again. |
 | `disk_low` | crit | Free space on the storage disk below `STUDY_MIN_FREE_GB` (2). All clear when space returns. |
 | `run_given_up` | crit | Once per run, after 30 failed or abandoned turns in a row. |
-| `scenario_done` | info | The feed moves to the next scenario. |
+| `batch_done` | info | The feed moves to the next batch. (Rows from before batches carry `scenario_done`.) |
 | `all_done` | info | Once, when every run is done or given up; again after new runs were added and done. |
 
 The ping to `STUDY_HEALTHCHECK_URL` comes last and only when the checks did not throw (healthchecks.io:
@@ -255,7 +255,7 @@ up to 20 run ids) and exits FAILURE on any. Rules:
 
 | Key | Rule |
 |---|---|
-| `provenance` | All started runs of one scenario share one commit, one prompt hash (`run_config.provenance`) and one model (`run_config.model.key` and `.model`), and none has `dirty: true`. The runs outside the most common value are listed. |
+| `provenance` | All started runs of one batch share one commit, one prompt hash (`run_config.provenance`) and one model (`run_config.model.key` and `.model`), and none has `dirty: true`. The runs outside the most common value are listed. |
 | `overrun` | No run has more spoken turns (`SpokenTurns`) than its `turn_budget`. |
 | `foreign_speaker` | Every spoken turn's speaker is in the run's recorded cast (`run_config.cast`, written at the start), so a persona who spoke and left stays legitimate, as in `SpokenTurns`. A run without a cast falls back to its seated experts. |
 
@@ -295,14 +295,14 @@ tidying up is deleting the file. Real environment variables win over `.env`, so 
 Run it in a separate checkout, never next to a running study: the feed file lives in
 `storage/app/study/` and would be shared (the pause sits in the cache, here the smoke database). `BROADCAST_CONNECTION=log` keeps turns from failing when no
 Reverb server runs. A paused study (circuit breaker) makes `--stop-when-empty` return at once; the
-`paused` event in `study_events` says why. One scenario takes about 20 minutes:
+`paused` event in `study_events` says why. One batch (main: one scenario) takes about 20 minutes:
 
 ```bash
 export DB_CONNECTION=sqlite DB_DATABASE="$PWD/database/smoke.sqlite" STUDY_FAKE_LLM=true STUDY_MODE=true BROADCAST_CONNECTION=log
 touch database/smoke.sqlite && php artisan migrate --force
 php artisan auth:create-user                                     # the planner needs an admin
-php artisan study:plan main --batches=S01 --apply                  # one scenario: 192 runs
-php artisan study:queue --by-scenario
+php artisan study:plan main --batches=S01 --apply                  # one batch (a scenario): 192 runs
+php artisan study:queue main
 php artisan queue:work study --queue=study --stop-when-empty
 php artisan study:verify
 php artisan study:export-turns storage/app/smoke.zip             # runs.csv lists every run: the matrix to check

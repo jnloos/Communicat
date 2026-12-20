@@ -29,10 +29,10 @@ class Alerts
         return new Alert('paused', AlertLevel::Crit, __('study.watch.paused.title'), $reason ?? __('study.watch.paused.body'));
     }
 
-    public function scenarioDone(string $study, string $scenario, string $next, int $runs): Alert
+    public function batchDone(string $study, string $batch, string $next, int $runs): Alert
     {
-        return new Alert('scenario_done', AlertLevel::Info, __('study.watch.scenario_done.title', ['study' => $study, 'scenario' => $scenario]),
-            __('study.watch.scenario_done.body', ['next' => $next, 'runs' => $runs]));
+        return new Alert('batch_done', AlertLevel::Info, __('study.watch.batch_done.title', ['study' => $study, 'batch' => $batch]),
+            __('study.watch.batch_done.body', ['next' => $next, 'runs' => $runs]));
     }
 
     public function allDone(StudySnapshot $snapshot): Alert

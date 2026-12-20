@@ -4,13 +4,13 @@ namespace Tests\Feature\Study\Control;
 
 use App\Jobs\RunStudyProject;
 use App\Models\Project;
+use App\Services\Study\Control\BatchFeed;
 use App\Services\Study\Control\ContinueReport;
 use App\Services\Study\Control\ContinueRuns;
 use App\Services\Study\Control\ControlRefused;
 use App\Services\Study\Control\GiveUp;
 use App\Services\Study\Control\QueueRuns;
 use App\Services\Study\Control\ReplaceRun;
-use App\Services\Study\Control\ScenarioFeed;
 use App\Services\Study\Control\StartFeed;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
@@ -59,8 +59,8 @@ class ControlServicesTest extends TestCase
 
     public function test_start_feed_refuses_an_active_feed_on_every_path(): void
     {
-        $run = $this->scenarioRun('S01');
-        app(ScenarioFeed::class)->start('T', 'S01', null);
+        $run = $this->batchRun('S01');
+        app(BatchFeed::class)->start('T', 'S01', null);
 
         try {
             app(StartFeed::class)->start();
@@ -70,20 +70,20 @@ class ControlServicesTest extends TestCase
         }
         Queue::assertNothingPushed();
 
-        app(ScenarioFeed::class)->stop();
+        app(BatchFeed::class)->stop();
         $start = app(StartFeed::class)->start();
 
-        $this->assertSame(['T', 'S01'], [$start->study, $start->scenario]);
+        $this->assertSame(['T', 'S01'], [$start->study, $start->batch]);
         $this->assertSame(1, $start->report->queued);
         $this->assertSame([$run->id], Queue::pushed(RunStudyProject::class)->map->projectId->all());
     }
 
     public function test_a_started_study_with_open_runs_can_be_started_again(): void
     {
-        $run = $this->scenarioRun('S01');
+        $run = $this->batchRun('S01');
         $this->spokenTurn($run, 1);
 
-        $this->assertSame('S01', app(StartFeed::class)->start()->scenario);
+        $this->assertSame('S01', app(StartFeed::class)->start()->batch);
     }
 
     public function test_start_feed_refuses_a_study_without_open_runs(): void
@@ -96,8 +96,8 @@ class ControlServicesTest extends TestCase
 
     public function test_start_feed_takes_the_newest_study(): void
     {
-        $this->scenarioRun('S01', 'OLD');
-        $run = $this->scenarioRun('S01');
+        $this->batchRun('S01', 'OLD');
+        $run = $this->batchRun('S01');
 
         $this->assertSame('T', app(StartFeed::class)->start()->study);
         $this->assertSame([$run->id], Queue::pushed(RunStudyProject::class)->map->projectId->all());
@@ -151,11 +151,11 @@ class ControlServicesTest extends TestCase
         }
     }
 
-    private function scenarioRun(string $scenario, string $study = 'T'): Project
+    private function batchRun(string $batch, string $study = 'T'): Project
     {
         $project = Project::factory()->create(['turn_budget' => 2]);
 
-        foreach (['study' => $study, 'batch' => $scenario] as $category => $name) {
+        foreach (['study' => $study, 'batch' => $batch] as $category => $name) {
             $value = $this->value(config("study.tags.{$category}"), $name);
             $project->setTag($this->categories[config("study.tags.{$category}")], $value);
         }

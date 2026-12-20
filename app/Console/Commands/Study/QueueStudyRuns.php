@@ -6,37 +6,40 @@ use App\Services\Study\Control\ControlRefused;
 use App\Services\Study\Control\PauseFlag;
 use App\Services\Study\Control\QueueRuns;
 use App\Services\Study\Control\StartFeed;
+use App\Services\Study\Planning\BatchSelection;
+use App\Services\Study\Studies\Studies;
 use Illuminate\Console\Command;
+use InvalidArgumentException;
 
 /**
- * Queues every unfinished run of a batch on the `study` queue, one RunStudyProject
- * each. Rerunning it is safe: finished and superseded runs are skipped, and a run
- * already queued is not queued again (the job is unique per project until it starts).
+ * Two ways to queue study runs on the `study` queue, one RunStudyProject each. Rerunning is safe: finished and
+ * superseded runs are skipped, and a run already queued is not queued again (the job is unique per project until
+ * it starts).
+ *
+ * With a study name it starts the batch feed (BatchFeed): only the lowest batch that has open runs is queued now,
+ * study:feed queues the next one when it is done; --batches restricts the feed to some batches. With --project
+ * ids or a --group it queues exactly those runs.
  *
  * --order-seed mixes the order reproducibly, so time on the clock is not tied to
  * a condition; record the seed with the batch.
- *
- * --by-scenario starts the scenario feed (ScenarioFeed) on the newest study, or the one --study
- * names: only the lowest scenario that has open runs is queued now; study:feed queues the next
- * one when it is done.
  */
 class QueueStudyRuns extends Command
 {
     use SelectsProjects;
 
     protected $signature = 'study:queue
-        {projects?* : Project ids}
-        {--group= : Every project in this sidebar group}
-        {--order-seed= : Shuffle the queue order with this seed; without it, by id}
-        {--study= : With --by-scenario: the study tag; default the newest study}
-        {--by-scenario : Start the scenario feed: queue the study one scenario at a time, study:feed queues the next}';
+        {study? : Start the batch feed on this study (its name, e.g. main)}
+        {--batches= : With a study: all, one batch, a range S01-S03 or a list S01,S04; default all}
+        {--project=* : Queue exactly this project id (repeatable)}
+        {--group= : Queue every project in this sidebar group}
+        {--order-seed= : Shuffle the queue order with this seed; without it, by id}';
 
-    protected $description = 'Queue the unfinished study runs on the study queue.';
+    protected $description = 'Queue the unfinished study runs on the study queue, a study batch by batch or named runs.';
 
     public function handle(QueueRuns $queueRuns, PauseFlag $pause): int
     {
         $seed = $this->option('order-seed') === null ? null : (string) $this->option('order-seed');
-        $code = $this->option('by-scenario') ? $this->startFeed($seed) : $this->queueProjects($queueRuns, $seed);
+        $code = $this->argument('study') === null ? $this->queueProjects($queueRuns, $seed) : $this->startFeed($seed);
 
         if ($code === self::SUCCESS && $pause->active()) {
             $this->warn('Study is paused: the runs are queued, but no worker takes them before php artisan queue:continue study:study (or Resume on /study).');
@@ -47,13 +50,19 @@ class QueueStudyRuns extends Command
 
     private function queueProjects(QueueRuns $queueRuns, ?string $seed): int
     {
-        if ($this->option('study') !== null) {
-            $this->error('--study only goes with --by-scenario.');
+        if ($this->option('batches') !== null) {
+            $this->error('--batches only goes with a study.');
 
             return self::FAILURE;
         }
 
-        $projects = $this->projects();
+        if ($this->option('project') === [] && $this->option('group') === null) {
+            $this->error('Name a study, --project ids or a --group.');
+
+            return self::FAILURE;
+        }
+
+        $projects = $this->projects($this->option('project'));
 
         if ($projects === null) {
             return self::FAILURE;
@@ -79,22 +88,31 @@ class QueueStudyRuns extends Command
 
     private function startFeed(?string $seed): int
     {
-        if ($this->argument('projects') !== [] || $this->option('group') !== null) {
-            $this->error('--by-scenario takes no project ids and no --group.');
+        if ($this->option('project') !== [] || $this->option('group') !== null) {
+            $this->error('A study takes no --project ids and no --group.');
+
+            return self::FAILURE;
+        }
+
+        $study = Studies::find($this->argument('study'));
+
+        if ($study === null) {
+            $this->error("No registered study is called {$this->argument('study')} (registered: ".implode(', ', Studies::names()).').');
 
             return self::FAILURE;
         }
 
         try {
-            $start = app(StartFeed::class)->start($this->option('study'), $seed);
-        } catch (ControlRefused $e) {
+            $batches = BatchSelection::parse($study, $this->option('batches') ?? 'all');
+            $start = app(StartFeed::class)->start($study->name(), $batches === $study->batches() ? null : $batches, $seed);
+        } catch (InvalidArgumentException|ControlRefused $e) {
             $this->error($e->getMessage());
 
             return self::FAILURE;
         }
 
         $this->info("Queued {$start->report->queued} runs, {$start->report->alreadyQueued} already queued.");
-        $this->info("Feed started on study {$start->study}, scenario {$start->scenario}; study:feed queues the next scenario when this one is done.");
+        $this->info("Feed started on study {$start->study}, batch {$start->batch}; study:feed queues the next batch when this one is done.");
 
         return self::SUCCESS;
     }

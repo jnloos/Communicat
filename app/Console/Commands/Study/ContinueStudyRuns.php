@@ -20,7 +20,7 @@ class ContinueStudyRuns extends Command
 
     public function handle(ContinueRuns $continue, PauseFlag $pause): int
     {
-        $projects = $this->projects();
+        $projects = $this->projects($this->argument('projects'));
 
         if ($projects === null) {
             return self::FAILURE;

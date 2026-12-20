@@ -10,14 +10,18 @@ use RuntimeException;
 /**
  * Thesis study, see docs/study.md.
  *
- * Whether the study is fed scenario by scenario, and which scenario is queued now: a file,
+ * Whether the study is fed batch by batch, and which batch is queued now: a file,
  * storage/app/study/feed.json by default, so that cache:clear
  * does not end a feed. No lock: start, advance and stop racing is not guarded (hand commands and
- * a one-minute tick; the last write wins). study:queue --by-scenario starts it, study:feed advances it.
+ * a one-minute tick; the last write wins). study:queue {study} starts it, study:feed advances it.
  */
-class ScenarioFeed
+class BatchFeed
 {
-    /** @return array{study: string, scenario: string, order_seed: string|null, started_at: string}|null study is the study tag */
+    /**
+     * study is the study tag; batches is the selection the feed is restricted to, null for every batch.
+     *
+     * @return array{study: string, batch: string, batches: list<string>|null, order_seed: string|null, started_at: string}|null
+     */
     public function state(): ?array
     {
         // false: no file (also one stop() removed a moment ago); null: not JSON.
@@ -27,24 +31,31 @@ class ScenarioFeed
             return null;
         }
 
-        if (! is_string($state['study'] ?? null) || ! is_string($state['scenario'] ?? null)) {
+        // A file written before batches existed names the batch `scenario`.
+        $state['batch'] ??= $state['scenario'] ?? null;
+        unset($state['scenario']);
+
+        if (! is_string($state['study'] ?? null) || ! is_string($state['batch'])) {
             Log::warning("Study feed: {$this->path()} is corrupt; treated as no feed.");
 
             return null;
         }
 
+        $state['batches'] ??= null;
+
         return $state;
     }
 
-    public function start(string $study, string $scenario, ?string $orderSeed): void
+    /** @param  list<string>|null  $batches  the batches to feed, null for every batch of the study */
+    public function start(string $study, string $batch, ?string $orderSeed, ?array $batches = null): void
     {
-        $this->write(['study' => $study, 'scenario' => $scenario, 'order_seed' => $orderSeed, 'started_at' => CarbonImmutable::now()->toIso8601String()]);
+        $this->write(['study' => $study, 'batch' => $batch, 'batches' => $batches, 'order_seed' => $orderSeed, 'started_at' => CarbonImmutable::now()->toIso8601String()]);
     }
 
-    public function advance(string $scenario): void
+    public function advance(string $batch): void
     {
         if ($state = $this->state()) {
-            $this->write(['scenario' => $scenario] + $state);
+            $this->write(['batch' => $batch] + $state);
         }
     }
 

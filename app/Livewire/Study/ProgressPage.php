@@ -4,13 +4,13 @@ namespace App\Livewire\Study;
 
 use App\Livewire\Concerns\NeedsConfirmation;
 use App\Models\Project;
+use App\Services\Study\Control\BatchFeed;
 use App\Services\Study\Control\ContinueReport;
 use App\Services\Study\Control\ContinueRuns;
 use App\Services\Study\Control\ControlRefused;
-use App\Services\Study\Control\OpenScenarios;
+use App\Services\Study\Control\OpenBatches;
 use App\Services\Study\Control\PauseFlag;
 use App\Services\Study\Control\ReplaceRun;
-use App\Services\Study\Control\ScenarioFeed;
 use App\Services\Study\Control\StartFeed;
 use App\Services\Study\Progress\StudySnapshot;
 use App\Services\Study\Studies\Studies;
@@ -23,7 +23,7 @@ use RuntimeException;
  * Thesis study, see docs/study.md.
  *
  * Progress of a study batch, refreshed every 30 s, with the controls of the console: pause and
- * resume of the whole study, start a registered study scenario by scenario, stop the feed, continue or replace given-up runs. Every action goes through the confirm
+ * resume of the whole study, start a registered study batch by batch, stop the feed, continue or replace given-up runs. Every action goes through the confirm
  * modal and reports back in `$notice`. The work lives in Services/Study/Control, shared with the study:* commands.
  * Admins only: the route checks it for the first request,
  * boot() for every update after it.
@@ -79,7 +79,7 @@ class ProgressPage extends Component
 
     public function askToStart(): void
     {
-        $next = app(OpenScenarios::class)->next($this->study);
+        $next = app(OpenBatches::class)->next($this->study);
 
         if ($next === null) {
             $this->notify('not_startable', 'warning');
@@ -87,9 +87,9 @@ class ProgressPage extends Component
             return;
         }
 
-        [$scenario, $ids] = $next;
+        [$batch, $ids] = $next;
 
-        $this->askControl('start', 'startFeed', __('study.control.start.message', ['study' => $this->study, 'scenario' => $scenario, 'runs' => count($ids)]), 'primary');
+        $this->askControl('start', 'startFeed', __('study.control.start.message', ['study' => $this->study, 'batch' => $batch, 'runs' => count($ids)]), 'primary');
     }
 
     public function askToStopFeed(): void
@@ -112,7 +112,7 @@ class ProgressPage extends Component
         $this->askControl('replace', 'replaceRun', __('study.control.replace.message', ['id' => $id]), 'danger', $id);
     }
 
-    /** study:queue --by-scenario */
+    /** study:queue {study} */
     public function startFeed(): void
     {
         $this->notice = null;
@@ -127,7 +127,7 @@ class ProgressPage extends Component
 
         $this->notify('started', 'success', [
             'study' => $start->study,
-            'scenario' => $start->scenario,
+            'batch' => $start->batch,
             'queued' => $start->report->queued,
             'already' => $start->report->alreadyQueued,
         ]);
@@ -139,7 +139,7 @@ class ProgressPage extends Component
         $this->notice = null;
 
         try {
-            $stopped = app(ScenarioFeed::class)->stopByHand();
+            $stopped = app(BatchFeed::class)->stopByHand();
         } catch (RuntimeException $e) {
             $this->danger($e->getMessage());
 
@@ -226,11 +226,11 @@ class ProgressPage extends Component
     public function render(): mixed
     {
         $snapshot = StudySnapshot::read();
-        $feed = app(ScenarioFeed::class)->state();
+        $feed = app(BatchFeed::class)->state();
         $control = [
             'feed' => $feed,
             'studies' => Studies::names(),
-            'next' => $feed === null ? app(OpenScenarios::class)->next($this->study) : null,
+            'next' => $feed === null ? app(OpenBatches::class)->next($this->study) : null,
             'givenUp' => app(ContinueRuns::class)->givenUp(),
         ];
 

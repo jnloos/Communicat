@@ -17,7 +17,7 @@ class StudyVerifyTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** @var list<Project> the runs of the one planned scenario, by id */
+    /** @var list<Project> the runs of the one planned batch, by id */
     private array $runs;
 
     protected function setUp(): void
@@ -41,7 +41,7 @@ class StudyVerifyTest extends TestCase
         $this->artisan('study:verify')->assertSuccessful();
     }
 
-    public function test_a_scenario_must_share_one_commit_prompt_hash_and_model(): void
+    public function test_a_batch_must_share_one_commit_prompt_hash_and_model(): void
     {
         foreach ($this->runs as $index => $run) {
             $this->start($run, commit: $index === 0 ? 'bbb' : 'aaa', prompt: $index === 1 ? 'p2' : 'p1', model: $index === 2 ? 'other' : 'm1');
@@ -52,7 +52,7 @@ class StudyVerifyTest extends TestCase
         $this->assertSame([$this->runs[0]->id], $violations->first(fn ($v) => str_contains($v['message'], 'commit'))['runs']);
         $this->assertSame([$this->runs[1]->id], $violations->first(fn ($v) => str_contains($v['message'], 'prompt hash'))['runs']);
         $this->assertSame([$this->runs[2]->id], $violations->first(fn ($v) => str_contains($v['message'], 'model'))['runs']);
-        $this->artisan('study:verify')->expectsOutputToContain('provenance: Scenario S01')->assertFailed();
+        $this->artisan('study:verify')->expectsOutputToContain('provenance: Batch S01')->assertFailed();
     }
 
     public function test_a_dirty_start_is_a_violation(): void

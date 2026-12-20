@@ -79,6 +79,8 @@ return [
         'kind' => [
             'standstill' => 'Standstill',
             'paused' => 'Pause',
+            'batch_done' => 'Batch done',
+            // Rows written before the feed fed batches carry this kind.
             'scenario_done' => 'Scenario done',
             'all_done' => 'All runs finished',
             'disk_low' => 'Disk space',
@@ -95,9 +97,9 @@ return [
             'title' => 'Study paused',
             'body' => 'No worker takes a new turn until the study is resumed (dashboard or php artisan queue:continue study:study).',
         ],
-        'scenario_done' => [
-            'title' => 'Study :study: scenario :scenario done',
-            'body' => 'Scenario :next is queued (:runs runs).',
+        'batch_done' => [
+            'title' => 'Study :study: batch :batch done',
+            'body' => 'Batch :next is queued (:runs runs).',
         ],
         'all_done' => [
             'title' => 'All runs finished',
@@ -129,7 +131,7 @@ return [
             'message' => 'Resumes all runs (:runs runs, :turns turns left).',
         ],
         'feed_none' => 'No feed active.',
-        'feed_active' => 'Feed on study :study, scenario :scenario, order seed :seed, started :started.',
+        'feed_active' => 'Feed on study :study, batch :batch, order seed :seed, started :started.',
         'no_seed' => 'none',
         'no_startable' => 'Nothing to start: a feed is running, or the study has no open runs.',
         'given_up_heading' => 'Given-up runs',
@@ -140,12 +142,12 @@ return [
             'study' => 'Study',
             'label' => 'Start study',
             'button' => 'Start',
-            'message' => 'Queues the open runs of the first scenario with open runs of study :study (scenario :scenario, :runs runs) and starts the feed that queues the next scenario when this one is done.',
+            'message' => 'Queues the open runs of the first batch with open runs of study :study (batch :batch, :runs runs) and starts the feed that queues the next batch when this one is done.',
         ],
         'stop' => [
             'label' => 'Stop feed',
             'button' => 'Stop feed',
-            'message' => 'Ends the feed; the runs already queued go on, but no further scenario is queued.',
+            'message' => 'Ends the feed; the runs already queued go on, but no further batch is queued.',
         ],
         'continue' => [
             'label' => 'Continue run',
@@ -164,7 +166,7 @@ return [
         ],
         'notice' => [
             'not_startable' => 'Nothing to start: the study has no open runs.',
-            'started' => 'Feed started on study :study, scenario :scenario: :queued runs queued, :already were already in the queue.',
+            'started' => 'Feed started on study :study, batch :batch: :queued runs queued, :already were already in the queue.',
             'paused' => 'The study is paused: no worker takes the runs before it is resumed.',
             'no_feed' => 'No feed is active; nothing to stop.',
             'feed_stopped' => 'Feed stopped; the queued runs go on.',
@@ -181,10 +183,10 @@ return [
             'replaced' => 'Replacement :a:attempt of run :id created and queued as project :new. Note it as a deviation.',
         ],
         'refused' => [
-            'feed_active' => 'A feed is already active (scenario :scenario). Stop it first.',
+            'feed_active' => 'A feed is already active (batch :batch). Stop it first.',
             'no_open_runs' => 'Study :study has no open runs; no feed started.',
             'not_given_up' => 'Run :id is not given up (any more); nothing was done.',
-            'no_study' => 'Run :id carries no study and scenario tag.',
+            'no_study' => 'Run :id carries no study and batch tag.',
             'unknown_study' => 'No registered study is called :study (config study.studies).',
             'not_in_plan' => 'Run :id is not in the plan of study :study (changed?).',
             'attempt_running' => 'A replacement of this run still runs as project :id; it must be given up first.',

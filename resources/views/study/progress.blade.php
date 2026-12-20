@@ -52,7 +52,7 @@
                 @if ($control['feed'] === null)
                     {{ __('study.control.feed_none') }}
                 @else
-                    {{ __('study.control.feed_active', ['study' => $control['feed']['study'], 'scenario' => $control['feed']['scenario'], 'seed' => $control['feed']['order_seed'] ?? __('study.control.no_seed'), 'started' => \Illuminate\Support\Carbon::parse($control['feed']['started_at'])->diffForHumans()]) }}
+                    {{ __('study.control.feed_active', ['study' => $control['feed']['study'], 'batch' => $control['feed']['batch'], 'seed' => $control['feed']['order_seed'] ?? __('study.control.no_seed'), 'started' => \Illuminate\Support\Carbon::parse($control['feed']['started_at'])->diffForHumans()]) }}
                 @endif
             </flux:text>
             @if ($control['feed'] !== null)

@@ -33,7 +33,7 @@ class QueueStudyRunsTest extends TestCase
         $endless = Project::factory()->create(['turn_budget' => null]);
         $this->spokenTurn($finished);
 
-        $this->artisan('study:queue', ['projects' => [$open->id, $finished->id, $endless->id]])->assertSuccessful();
+        $this->artisan('study:queue', ['--project' => [$open->id, $finished->id, $endless->id]])->assertSuccessful();
 
         Queue::assertPushed(RunStudyProject::class, 1);
         Queue::assertPushed(RunStudyProject::class, fn (RunStudyProject $job) => $job->projectId === $open->id);
@@ -45,7 +45,7 @@ class QueueStudyRunsTest extends TestCase
         $givenUp = Project::factory()->create(['turn_budget' => 30]);
         app(GiveUp::class)->mark($givenUp);
 
-        $this->artisan('study:queue', ['projects' => [$open->id, $givenUp->id]])
+        $this->artisan('study:queue', ['--project' => [$open->id, $givenUp->id]])
             ->expectsOutputToContain('Skipped, superseded')
             ->assertSuccessful();
 
@@ -58,11 +58,11 @@ class QueueStudyRunsTest extends TestCase
     {
         $project = Project::factory()->create(['turn_budget' => 30]);
 
-        $this->artisan('study:queue', ['projects' => [$project->id]])
+        $this->artisan('study:queue', ['--project' => [$project->id]])
             ->expectsTable(...$this->counts(queued: 1, alreadyQueued: 0))
             ->assertSuccessful();
         $this->jobRow($project->id); // what the database queue writes, which Queue::fake() does not
-        $this->artisan('study:queue', ['projects' => [$project->id]])
+        $this->artisan('study:queue', ['--project' => [$project->id]])
             ->expectsTable(...$this->counts(queued: 0, alreadyQueued: 1))
             ->assertSuccessful();
 
@@ -76,7 +76,7 @@ class QueueStudyRunsTest extends TestCase
         $this->jobRow($project->id);
         DB::table('jobs')->update(['available_at' => now()->addHour()->timestamp]);
 
-        $this->artisan('study:queue', ['projects' => [$project->id]])
+        $this->artisan('study:queue', ['--project' => [$project->id]])
             ->expectsTable(...$this->counts(queued: 0, alreadyQueued: 1))
             ->assertSuccessful();
 
@@ -88,7 +88,7 @@ class QueueStudyRunsTest extends TestCase
         $project = Project::factory()->create(['turn_budget' => 30]);
         app(PauseFlag::class)->pause();
 
-        $this->artisan('study:queue', ['projects' => [$project->id]])
+        $this->artisan('study:queue', ['--project' => [$project->id]])
             ->expectsOutputToContain('Study is paused')
             ->assertSuccessful();
 
@@ -125,7 +125,7 @@ class QueueStudyRunsTest extends TestCase
 
     public function test_it_refuses_an_unknown_project(): void
     {
-        $this->artisan('study:queue', ['projects' => [999]])->assertFailed();
+        $this->artisan('study:queue', ['--project' => [999]])->assertFailed();
 
         Queue::assertNothingPushed();
     }
@@ -133,6 +133,7 @@ class QueueStudyRunsTest extends TestCase
     public function test_it_refuses_to_queue_nothing(): void
     {
         $this->artisan('study:queue')->assertFailed();
+        $this->artisan('study:queue', ['--batches' => 'S01'])->assertFailed();
     }
 
     /** @return array{0: array<string>, 1: list<list<int|string>>} headers and rows of the summary table */
@@ -151,7 +152,7 @@ class QueueStudyRunsTest extends TestCase
     private function queuedOrder(array $ids, int $seed): array
     {
         Queue::fake();
-        $this->artisan('study:queue', ['projects' => $ids, '--order-seed' => $seed])->assertSuccessful();
+        $this->artisan('study:queue', ['--project' => $ids, '--order-seed' => $seed])->assertSuccessful();
 
         return Queue::pushed(RunStudyProject::class)->map(fn (RunStudyProject $job) => $job->projectId)->values()->all();
     }

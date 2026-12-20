@@ -9,7 +9,7 @@ use Illuminate\Console\Command;
  * Thesis study, see docs/study.md.
  *
  * Checks the integrity of the newest study (IntegrityCheck) and prints every violation. Run it by hand,
- * e.g. after each scenario and before the export.
+ * e.g. after each batch and before the export.
  */
 class VerifyStudy extends Command
 {

@@ -6,13 +6,16 @@ use App\Models\Project;
 use App\Models\ProjectGroup;
 use Illuminate\Support\Collection;
 
-/** The `projects?*` argument and `--group=` option of the study commands that act on named runs. */
+/** The project ids and `--group=` option of the study commands that act on named runs. */
 trait SelectsProjects
 {
-    /** @return Collection<int, Project>|null */
-    private function projects(): ?Collection
+    /**
+     * @param  array<array-key, mixed>  $ids  project ids as the command read them (argument or option)
+     * @return Collection<int, Project>|null
+     */
+    private function projects(array $ids): ?Collection
     {
-        $ids = array_map('intval', $this->argument('projects'));
+        $ids = array_map('intval', $ids);
         $groupId = $this->option('group');
 
         if ($ids === [] && $groupId === null) {

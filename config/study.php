@@ -92,7 +92,7 @@ return [
         MiniStudy::class,
     ],
 
-    // The scenario feed's state (study:queue --by-scenario, study:feed); a file, so cache:clear does not end a feed.
+    // The batch feed's state (study:queue {study}, study:feed); a file, so cache:clear does not end a feed.
     'feed_file' => storage_path('app/study/feed.json'),
 
     // The queue connection of RunStudyProject. retry_after stays above the per-run lock (and so
