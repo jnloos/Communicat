@@ -1,6 +1,6 @@
 <?php
 
-// Thesis study, see docs/study.md. The schema does not depend on STUDY_MODULE.
+// Thesis study, see docs/study.md. The schema does not depend on STUDY_MODE.
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;

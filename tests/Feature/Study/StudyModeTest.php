@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Bus;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-/** STUDY_MODULE on: only study:* and the queue write projects, personas and messages. */
+/** STUDY_MODE on: only study:* and the queue write projects, personas and messages. */
 class StudyModeTest extends TestCase
 {
     use RefreshDatabase;

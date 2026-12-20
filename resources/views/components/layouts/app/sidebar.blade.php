@@ -13,7 +13,7 @@
                 <a href="{{ route('dashboard') }}" class="ms-1 flex min-w-0 items-center space-x-2 rtl:space-x-reverse" wire:navigate>
                     <x-app-logo />
                 </a>
-                {{-- STUDY_MODULE on: the study writes projects, personas and messages, the browser only reads. --}}
+                {{-- STUDY_MODE on: the study writes projects, personas and messages, the browser only reads. --}}
                 @if (config('study.lock_ui'))
                     <flux:badge class="shrink-0" size="sm" color="amber" icon="beaker" data-study-mode>{{ __('navigation.study_mode') }}</flux:badge>
                 @endif
@@ -39,7 +39,7 @@
                     {{ __('navigation.repository') }}
                 </flux:sidebar.item>
 
-                {{-- The study's link, only while STUDY_MODULE is on (docs/study.md). --}}
+                {{-- The study's link, only while STUDY_MODE is on (docs/study.md). --}}
                 @includeWhen(config('study.enabled'), 'study.nav-item')
 
                 <flux:sidebar.item icon="cog" :href="route('settings.profile')" :current="request()->routeIs('settings.*')" wire:navigate>

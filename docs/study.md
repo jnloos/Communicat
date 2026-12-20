@@ -2,14 +2,14 @@
 
 Everything here exists only to run the master thesis study (see the handout
 `2026-11-11_Handout-Studiendesign.pdf`, §3 and §6). Since 25.11.2026 it sits in
-Laravel's own places instead of one module folder; `STUDY_MODULE` still switches
+Laravel's own places instead of one module folder; `STUDY_MODE` still switches
 its pages off.
 
 | What | Where |
 |---|---|
 | What Laravel does not find by itself: queue connection `study`, worker hooks, and while on: pages, alert listener | `app/Providers/StudyServiceProvider.php` |
-| Switch, tag names, queue connection `study` | `config/study.php` (`STUDY_MODULE`, default off) |
-| Study mode: while `STUDY_MODULE` is on, the browser creates, changes and deletes no project or persona, starts no discussion; a badge in the sidebar says so | `config/study.php` (`lock_ui`), `ProjectPolicy`, `ExpertPolicy`, `ControlChat`, `Transfer` |
+| Switch, tag names, queue connection `study` | `config/study.php` (`STUDY_MODE`, default off) |
+| Study mode: while `STUDY_MODE` is on, the browser creates, changes and deletes no project or persona, starts no discussion; a badge in the sidebar says so | `config/study.php` (`lock_ui`), `ProjectPolicy`, `ExpertPolicy`, `ControlChat`, `Transfer` |
 | Progress page `/study` (admins, polls 30 s; controls: pause/resume, start study, stop feed, continue, replace, see "Dashboard controls") | `app/Livewire/Study/ProgressPage.php`, `app/Services/Study/Progress/StudyProgress.php`, `resources/views/study/` |
 | Route `/study` (named `study.progress`, admins) | `routes/study.php` |
 | Texts | `lang/{de,en}/study.php` (`study.plan.…`, `study.progress.…`, `study.watch.…`) |
@@ -297,7 +297,7 @@ Reverb server runs. A paused study (circuit breaker) makes `--stop-when-empty` r
 `paused` event in `study_events` says why. One scenario takes about 20 minutes:
 
 ```bash
-export DB_CONNECTION=sqlite DB_DATABASE="$PWD/database/smoke.sqlite" STUDY_FAKE_LLM=true STUDY_MODULE=true BROADCAST_CONNECTION=log
+export DB_CONNECTION=sqlite DB_DATABASE="$PWD/database/smoke.sqlite" STUDY_FAKE_LLM=true STUDY_MODE=true BROADCAST_CONNECTION=log
 touch database/smoke.sqlite && php artisan migrate --force
 php artisan auth:create-user                                     # the planner needs an admin
 php artisan study:plan main --scenarios=1-1 --apply              # one scenario: 192 runs
@@ -312,7 +312,7 @@ rm -rf database/smoke.sqlite storage/app/smoke.zip storage/app/smoke-results sto
 
 ## Backup
 
-`study:backup` runs hourly on the scheduler (while `STUDY_MODULE` is on). The default connection decides
+`study:backup` runs hourly on the scheduler (while `STUDY_MODE` is on). The default connection decides
 what it does; other drivers are refused. Files go to `STUDY_BACKUP_PATH` (default
 `storage/app/study/backups`); only the newest `STUDY_BACKUP_KEEP` (48) `study-*.sqlite` and
 `study-*.sql.gz` files stay (no other file is touched). A failing backup is deleted and raises a
@@ -343,7 +343,7 @@ elsewhere too, for example a cron job running `rclone copy storage/app/study/bac
 
 ## Switch off
 
-`STUDY_MODULE=false` in `.env`, then `php artisan config:clear` and `php artisan route:clear`
+`STUDY_MODE=false` in `.env`, then `php artisan config:clear` and `php artisan route:clear`
 (not `optimize:clear`: it clears the cache and with it a pause). Pages, sidebar
 link and the `study:watch` schedule (and with it the alerts) are
 gone; the `study:*` commands stay available. The `study` queue connection, a queue pause,

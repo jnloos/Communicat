@@ -20,7 +20,7 @@ use Livewire\Livewire;
 
 /**
  * Thesis study, see docs/study.md. What Laravel does not find by itself: the `study`
- * queue connection, the worker hooks, and, while STUDY_MODULE is on, the pages and
+ * queue connection, the worker hooks, and, while STUDY_MODE is on, the pages and
  * the alert listener. Config, views, translations, migrations and
  * commands sit in Laravel's own places; study:watch is scheduled in routes/console.php.
  */

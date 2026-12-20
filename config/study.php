@@ -10,12 +10,12 @@ $turnTimeout = 360;
 
 return [
     // Off by default: a release can ship the folder and keep the page and the command away.
-    'enabled' => (bool) env('STUDY_MODULE', false),
+    'enabled' => (bool) env('STUDY_MODE', false),
 
     // Study mode: the same switch locks the browser out of projects, personas and messages,
     // so only study:* and the queue write them. A key of its own so the test suite can keep
     // the module on and still drive the browser (tests/TestCase.php).
-    'lock_ui' => (bool) env('STUDY_MODULE', false),
+    'lock_ui' => (bool) env('STUDY_MODE', false),
 
     // Smoke run with canned answers instead of the model (App\Services\Study\Smoke\FakeLlm).
     'fake_llm' => (bool) env('STUDY_FAKE_LLM', false),

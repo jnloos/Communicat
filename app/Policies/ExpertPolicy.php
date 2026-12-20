@@ -12,7 +12,7 @@ use App\Models\User;
  * nobody changes or deletes it, admins still change its tags, which reach no
  * model. The console (init:experts) and the admin-only bundle import write
  * experts outside this policy; the lock itself sits in the model. While the
- * study runs (STUDY_MODULE), nobody changes personas in the browser at all.
+ * study runs (STUDY_MODE), nobody changes personas in the browser at all.
  */
 class ExpertPolicy
 {

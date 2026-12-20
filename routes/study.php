@@ -1,6 +1,6 @@
 <?php
 
-// Thesis study, see docs/study.md. Loaded by App\Providers\StudyServiceProvider while STUDY_MODULE is on,
+// Thesis study, see docs/study.md. Loaded by App\Providers\StudyServiceProvider while STUDY_MODE is on,
 // under /study, named study.*, admins only.
 
 use App\Livewire\Study\ProgressPage;
