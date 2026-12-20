@@ -8,18 +8,17 @@ use App\Models\StudyEvent;
 use App\Models\User;
 use App\Services\Study\Control\GiveUp;
 use App\Services\Study\Control\ReplaceRun;
-use App\Services\Study\Planning\Planner;
 use App\Services\Study\Planning\PlanWriter;
 use App\Services\Study\Planning\RunPlan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
-use Tests\Feature\Study\WritesManifestFolder;
+use Tests\Feature\Study\RegistersFixtureStudy;
 use Tests\TestCase;
 
 class ReplaceStudyRunTest extends TestCase
 {
-    use RefreshDatabase, WritesManifestFolder;
+    use RefreshDatabase, RegistersFixtureStudy;
 
     private RunPlan $plan;
 
@@ -30,12 +29,12 @@ class ReplaceStudyRunTest extends TestCase
         parent::setUp();
 
         Queue::fake();
-        $this->manifestFolder(ManifestTest::fixture('tiny-manifest.json'));
-        $manifest = PlanWriterTest::tiny();
+        $study = PlanWriterTest::tiny();
+        $this->registerStudy($study);
         $owner = User::factory()->create(['is_admin' => true]);
-        app(PlanWriter::class)->write($manifest, (new Planner)->plan($manifest, 1, 1), $owner);
+        app(PlanWriter::class)->write($study, $study->plan(1, 1), $owner);
 
-        $this->plan = (new Planner)->plan($manifest, 1, 1)[5];
+        $this->plan = $study->plan(1, 1)[5];
         $this->original = Project::where('uuid', $this->plan->uuid)->firstOrFail();
     }
 

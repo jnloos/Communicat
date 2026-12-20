@@ -10,7 +10,7 @@ use App\Services\Study\Planning\StudyPlanning;
 use App\Services\Study\Verify\IntegrityCheck;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Tests\Feature\Study\Planning\ManifestTest;
+use Tests\Feature\Study\FixtureStudy;
 use Tests\TestCase;
 
 class StudyVerifyTest extends TestCase
@@ -25,7 +25,7 @@ class StudyVerifyTest extends TestCase
         parent::setUp();
 
         $planning = app(StudyPlanning::class);
-        $planning->apply($planning->prepare(ManifestTest::fixture('tiny-manifest.json'), 1, 1), User::factory()->create(['is_admin' => true]));
+        $planning->apply($planning->prepare(FixtureStudy::fixture('tiny-manifest.json'), 1, 1), User::factory()->create(['is_admin' => true]));
         $this->runs = Project::orderBy('id')->get()->all();
     }
 

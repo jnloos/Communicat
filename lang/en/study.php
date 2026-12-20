@@ -144,6 +144,7 @@ return [
         'given_up_more' => 'and :count more',
         'run' => 'Run #:id: :spoken/:budget turns',
         'start' => [
+            'study' => 'Study',
             'label' => 'Start study',
             'button' => 'Start',
             'message' => 'Queues the open runs of the first scenario with open runs of study :study (scenario :scenario, :runs runs) and starts the feed that queues the next scenario when this one is done.',
@@ -191,8 +192,8 @@ return [
             'no_open_runs' => 'Study :study has no open runs; no feed started.',
             'not_given_up' => 'Run :id is not given up (any more); nothing was done.',
             'no_study' => 'Run :id carries no study and scenario tag.',
-            'no_manifest' => 'No manifest folder under resources/study/manifests holds study :study.',
-            'not_in_plan' => 'Run :id is not in the plan of study :study\'s manifest (changed?).',
+            'unknown_study' => 'No registered study is called :study (config study.studies).',
+            'not_in_plan' => 'Run :id is not in the plan of study :study (changed?).',
             'attempt_running' => 'A replacement of this run still runs as project :id; it must be given up first.',
             'attempt_range' => 'A run has at most :max attempts.',
             'plan_problems' => 'The replacement cannot be written: :problems',

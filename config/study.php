@@ -1,5 +1,8 @@
 <?php
 
+use App\Services\Study\Studies\MainStudy;
+use App\Services\Study\Studies\MiniStudy;
+
 // Thesis study, see docs/study.md.
 
 // One job is one turn. The probe run measures P99 per pipeline; raise this if it exceeds 250 s.
@@ -91,8 +94,12 @@ return [
         ],
     ],
 
-    // The study folders study:plan reads by name and study:replace recomputes a run from (resources/study/manifests/README.md).
-    'manifest_root' => resource_path('study/manifests'),
+    // The registered studies (App\Services\Study\Studies\Study): study:plan plans them by name, study:replace
+    // recomputes a run from them, the dashboard offers them to start.
+    'studies' => [
+        MainStudy::class,
+        MiniStudy::class,
+    ],
 
     // The scenario feed's state (study:queue --by-scenario, study:feed); a file, so cache:clear does not end a feed.
     'feed_file' => storage_path('app/study/feed.json'),

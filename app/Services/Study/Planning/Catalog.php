@@ -6,6 +6,7 @@ use App\Discussion\Values\AttributeVisibility;
 use App\Models\PersonaAttribute;
 use App\Models\TagCategory;
 use App\Models\TagScope;
+use App\Services\Study\Studies\Study;
 use App\Services\Tags\TagNames;
 use Illuminate\Support\Collection;
 
@@ -14,18 +15,18 @@ use Illuminate\Support\Collection;
  *
  * The tag categories, tag values and attribute definitions study:plan writes with
  * (spec 3): matched by name like everywhere else, created where missing, never
- * changed. A definition whose templates differ from the manifest's refuses the
+ * changed. A definition whose templates differ from the study's refuses the
  * plan, because started runs have frozen the existing templates and the
- * prompts would no longer be the ones the manifest describes.
+ * prompts would no longer be the ones the study describes.
  */
 final class Catalog
 {
     /** @return list<string> */
-    public function problems(Manifest $manifest): array
+    public function problems(Study $study): array
     {
         $problems = [];
 
-        foreach ($manifest->attributes() as $name => $templates) {
+        foreach ($study->attributes() as $name => $templates) {
             $wanted = [$templates['self'], $templates['roster']];
             $existing = $this->definition($name);
             // A missing Role is created by PersonaAttribute::role(), with its default templates.
@@ -36,7 +37,7 @@ final class Catalog
             };
 
             if ($actual !== $wanted) {
-                $problems[] = "Attribute {$name}: this database uses \"{$actual[0]}\" / \"{$actual[1]}\", the manifest \"{$wanted[0]}\" / \"{$wanted[1]}\".";
+                $problems[] = "Attribute {$name}: this database uses \"{$actual[0]}\" / \"{$actual[1]}\", the study \"{$wanted[0]}\" / \"{$wanted[1]}\".";
             }
         }
 
@@ -48,9 +49,9 @@ final class Catalog
      *
      * @param  list<RunPlan>  $plans
      */
-    public function ensure(Manifest $manifest, array $plans): CatalogIds
+    public function ensure(Study $study, array $plans): CatalogIds
     {
-        $attributes = $this->attributes($manifest);
+        $attributes = $this->attributes($study);
 
         return new CatalogIds(
             projectTags: $this->tags(TagScope::Project, config('study.tags'), $this->projectValues($plans)),
@@ -63,10 +64,10 @@ final class Catalog
     }
 
     /** @return array<string, int> */
-    private function attributes(Manifest $manifest): array
+    private function attributes(Study $study): array
     {
         $ids = [];
-        foreach ($manifest->attributes() as $name => $templates) {
+        foreach ($study->attributes() as $name => $templates) {
             $definition = $name === PersonaAttribute::ROLE
                 ? PersonaAttribute::role()
                 : $this->definition($name) ?? PersonaAttribute::create(['name' => $name, 'self_template' => $templates['self'], 'roster_template' => $templates['roster']]);

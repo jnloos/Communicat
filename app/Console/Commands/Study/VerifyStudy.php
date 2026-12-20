@@ -13,7 +13,7 @@ use Illuminate\Console\Command;
  */
 class VerifyStudy extends Command
 {
-    protected $signature = 'study:verify {--study= : The study named in the manifest; default the newest}';
+    protected $signature = 'study:verify {--study= : A study name (its study tag); default the newest}';
 
     protected $description = 'Check the study for integrity violations; exit FAILURE on any.';
 

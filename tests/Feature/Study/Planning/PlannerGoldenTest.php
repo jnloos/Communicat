@@ -2,13 +2,12 @@
 
 namespace Tests\Feature\Study\Planning;
 
-use App\Services\Study\Planning\Manifest;
-use App\Services\Study\Planning\Planner;
 use App\Services\Study\Planning\RunPlan;
+use Tests\Feature\Study\FixtureStudy;
 use Tests\TestCase;
 
 /**
- * Pins the planner's output for the tiny manifest byte for byte, and with it
+ * Pins the planner's output for the tiny study byte for byte, and with it
  * Randomizer and Xoshiro256StarStar: a PHP upgrade that changed a draw would
  * reseat or rename a study silently. Regenerate plan-golden.json only for a
  * deliberate change of the algorithm.
@@ -22,7 +21,7 @@ class PlannerGoldenTest extends TestCase
 
     public static function render(): string
     {
-        $plan = (new Planner)->plan(Manifest::fromJson(ManifestTest::fixture('tiny-manifest.json')), 1, 1);
+        $plan = FixtureStudy::fixture('tiny-manifest.json')->plan(1, 1);
 
         return json_encode(array_map(fn (RunPlan $run) => $run->toArray(), $plan), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)."\n";
     }

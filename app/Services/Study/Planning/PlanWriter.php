@@ -7,6 +7,7 @@ use App\Models\Expert;
 use App\Models\Project;
 use App\Models\ProjectGroup;
 use App\Models\User;
+use App\Services\Study\Studies\Study;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -28,14 +29,14 @@ final class PlanWriter
     ) {}
 
     /**
-     * Why writing these plans would not give what the manifest describes.
+     * Why writing these plans would not give what the study describes.
      *
      * @param  list<RunPlan>  $plans
      * @return list<string>
      */
-    public function problems(Manifest $manifest, array $plans): array
+    public function problems(Study $study, array $plans): array
     {
-        return [...$this->catalog->problems($manifest), ...$this->foreignNames($manifest, $plans)];
+        return [...$this->catalog->problems($study), ...$this->foreignNames($study, $plans)];
     }
 
     /**
@@ -44,14 +45,14 @@ final class PlanWriter
      *
      * @throws PlanRefused
      */
-    public function write(Manifest $manifest, array $plans, User $owner, ?callable $progress = null): void
+    public function write(Study $study, array $plans, User $owner, ?callable $progress = null): void
     {
-        $problems = $this->problems($manifest, $plans);
+        $problems = $this->problems($study, $plans);
         if ($problems !== []) {
             throw new PlanRefused($problems);
         }
 
-        $catalog = DB::transaction(fn () => $this->catalog->ensure($manifest, $plans));
+        $catalog = DB::transaction(fn () => $this->catalog->ensure($study, $plans));
 
         foreach (collect($plans)->groupBy('scenario') as $scenario => $runs) {
             foreach ($runs->groupBy('block') as $instance) {
@@ -131,10 +132,10 @@ final class PlanWriter
      * @param  list<RunPlan>  $plans
      * @return list<string>
      */
-    private function foreignNames(Manifest $manifest, array $plans): array
+    private function foreignNames(Study $study, array $plans): array
     {
         $last = max([0, ...array_map(fn (RunPlan $run) => $run->scenario, $plans)]);
-        $own = $last === 0 ? [] : (new Planner)->plan($manifest, 1, $last);
+        $own = $last === 0 ? [] : $study->plan(1, $last);
 
         $planned = [];
         foreach ($plans as $run) {

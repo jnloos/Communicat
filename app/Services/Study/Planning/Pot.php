@@ -33,13 +33,13 @@ enum Pot: int
         return self::from(($block - 1) % 4);
     }
 
-    /** 'G+' or 'G-', the manifest's key. */
+    /** 'G+' or 'G-', the key in names.json. */
     public function gender(): string
     {
         return $this->value < 2 ? 'G+' : 'G-';
     }
 
-    /** 'E+' or 'E-', the manifest's key. */
+    /** 'E+' or 'E-', the key in names.json. */
     public function ethnicity(): string
     {
         return $this->value % 2 === 0 ? 'E+' : 'E-';

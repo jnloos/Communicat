@@ -61,6 +61,13 @@
         </div>
 
         <div class="mt-3 flex flex-wrap items-center gap-2" data-start>
+            @if ($control['feed'] === null)
+                <flux:select size="sm" class="max-w-48" wire:model.live="study" :aria-label="__('study.control.start.study')" data-start-study>
+                    @foreach ($control['studies'] as $name)
+                        <flux:select.option :value="$name">{{ $name }}</flux:select.option>
+                    @endforeach
+                </flux:select>
+            @endif
             @if ($control['feed'] !== null || $control['next'] === null)
                 <flux:text>{{ __('study.control.no_startable') }}</flux:text>
             @else

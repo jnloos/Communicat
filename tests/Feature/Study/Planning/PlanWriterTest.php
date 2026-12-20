@@ -9,14 +9,13 @@ use App\Models\ProjectGroup;
 use App\Models\TagCategory;
 use App\Models\TagScope;
 use App\Models\User;
-use App\Services\Study\Planning\Manifest;
-use App\Services\Study\Planning\Planner;
 use App\Services\Study\Planning\PlanRefused;
 use App\Services\Study\Planning\PlanWriter;
 use App\Services\Study\StudyRuns;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Tests\Feature\Study\FixtureStudy;
 use Tests\TestCase;
 
 class PlanWriterTest extends TestCase
@@ -35,13 +34,13 @@ class PlanWriterTest extends TestCase
     public function test_it_opens_every_planned_run_with_its_personas_tags_and_seats(): void
     {
         $hidden = PersonaAttribute::create(['name' => 'Hobby', 'self_template' => 'You like :value.', 'roster_template' => ':value']);
-        $manifest = self::tiny();
-        $this->write($manifest, 1, 1);
+        $study = self::tiny();
+        $this->write($study, 1, 1);
 
         $this->assertSame(64, Project::count());
         $this->assertSame(16 * 6, Expert::count());
 
-        $run = (new Planner)->plan($manifest, 1, 1)[5];
+        $run = $study->plan(1, 1)[5];
         $project = Project::where('uuid', $run->uuid)->firstOrFail();
 
         $this->assertSame([$run->title(), $run->topic, 'openai-gpt-5-mini', 'ScorePipeline', 30, $run->seed],
@@ -122,7 +121,7 @@ class PlanWriterTest extends TestCase
     public function test_applying_again_adds_a_missing_focus_tag(): void
     {
         $this->write(self::tiny(), 1, 1);
-        $focusUuid = (new Planner)->plan(self::tiny(), 1, 1)[0]->personas['focus']->uuid;
+        $focusUuid = self::tiny()->plan(1, 1)[0]->personas['focus']->uuid;
         $expert = Expert::where('uuid', $focusUuid)->firstOrFail();
         $expert->tagValues()->detach($expert->tagValues->firstWhere('category.name', 'focus persona'));
         $projects = Project::count();
@@ -135,13 +134,13 @@ class PlanWriterTest extends TestCase
 
     public function test_block_seating_writes_one_record_per_title_and_seat_under_one_name(): void
     {
-        $manifest = PlannerBlockSeatingTest::blockManifest();
-        $this->write($manifest, 1, 1);
+        $study = PlannerBlockSeatingTest::blockStudy();
+        $this->write($study, 1, 1);
 
         $this->assertSame(16 * 4 * 3, Project::count());
         // One record per person, title and drawn seat (the description follows the seat).
         $records = [];
-        foreach ((new Planner)->plan($manifest, 1, 1) as $run) {
+        foreach ($study->plan(1, 1) as $run) {
             foreach ($run->personas as $persona) {
                 $records[$persona->uuid] = true;
             }
@@ -152,7 +151,7 @@ class PlanWriterTest extends TestCase
 
     public function test_a_planned_name_held_by_another_persona_refuses(): void
     {
-        $name = (new Planner)->plan(self::tiny(), 1, 1)[40]->personas['duo2']->name;
+        $name = self::tiny()->plan(1, 1)[40]->personas['duo2']->name;
         Expert::factory()->create(['name' => $name]);
 
         $this->assertRefused(fn () => $this->write(self::tiny(), 1, 1), $name);
@@ -182,14 +181,14 @@ class PlanWriterTest extends TestCase
         $this->write(self::tiny(appended: true, reuse: true), 2, 2);
 
         $this->assertSame(128, Project::count());
-        $namesOfScenario2 = array_map(fn ($run) => $run->personas['focus']->name, (new Planner)->plan(self::tiny(appended: true, reuse: true), 2, 2));
+        $namesOfScenario2 = array_map(fn ($run) => $run->personas['focus']->name, self::tiny(appended: true, reuse: true)->plan(2, 2));
         $this->assertNotEmpty(array_intersect($namesOfScenario1, $namesOfScenario2), 'No name came back, so the test proves nothing.');
     }
 
-    /** The tiny manifest; appended: a second scenario after the first, same core; reuse: "name_draw": "reuse". */
-    public static function tiny(bool $appended = false, bool $reuse = false): Manifest
+    /** The tiny study; appended: a second scenario after the first, same core; reuse: "name_draw": "reuse". */
+    public static function tiny(bool $appended = false, bool $reuse = false): FixtureStudy
     {
-        $data = json_decode(ManifestTest::fixture('tiny-manifest.json'), true);
+        $data = FixtureStudy::decode('tiny-manifest.json');
 
         if ($reuse) {
             $data['name_draw'] = 'reuse';
@@ -199,12 +198,12 @@ class PlanWriterTest extends TestCase
             $data['scenarios'][] = ['id' => 2, 'topic' => 'Should the market move to the square?'] + array_slice($data['scenarios'][0], 2);
         }
 
-        return Manifest::fromJson(json_encode($data));
+        return new FixtureStudy($data);
     }
 
-    private function write(Manifest $manifest, int $from, int $to): void
+    private function write(FixtureStudy $study, int $from, int $to): void
     {
-        app(PlanWriter::class)->write($manifest, (new Planner)->plan($manifest, $from, $to), $this->owner);
+        app(PlanWriter::class)->write($study, $study->plan($from, $to), $this->owner);
     }
 
     private function assertRefused(callable $write, string $expected): void

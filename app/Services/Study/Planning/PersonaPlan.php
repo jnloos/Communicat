@@ -47,7 +47,7 @@ final class PersonaPlan
         $this->subgroup = $drawn->subgroup;
         $this->uuid = Uuid::uuid5(
             Uuid::uuid5(Uuid::NAMESPACE_URL, 'communicat:study:persona'),
-            Manifest::canonicalize([$study, $this->name, $description, $attributes['Role'], $attributes['Gender'], $attributes['Origin']]),
+            json_encode([$study, $this->name, $description, $attributes['Role'], $attributes['Gender'], $attributes['Origin']], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
         )->toString();
     }
 

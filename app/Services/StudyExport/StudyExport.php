@@ -8,7 +8,7 @@ use App\Models\Project;
 use App\Models\TagCategory;
 use App\Models\TagScope;
 use App\Models\TagValue;
-use App\Services\Study\Planning\ManifestFolder;
+use App\Services\Study\Studies\Studies;
 use App\Services\Tags\TagNames;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
@@ -43,17 +43,17 @@ final class StudyExport
             'runs.csv' => [$runTable->columns(), $runTable->rows($runs, $reports)],
             'participants.csv' => [$participantTable->columns(), $participantTable->rows($runs, $reports)],
             'turns.csv' => [$this->turns->columns(), $this->turns->rows($runs)],
-        ], $this->manifestsOf($runs));
+        ], $this->studyFilesOf($runs));
     }
 
     /**
-     * The manifest folder of every study the runs carry as their study tag, so
-     * the archive explains its own design; a study without a folder is skipped.
+     * The design of every registered study the runs carry as their study tag, so
+     * the archive explains its own design; a study not registered is skipped.
      *
      * @param  Collection<int, Project>  $runs  with tagValues.category loaded
-     * @return array<string, string> name in the archive => file on disk
+     * @return array<string, string> name in the archive => content
      */
-    private function manifestsOf(Collection $runs): array
+    private function studyFilesOf(Collection $runs): array
     {
         $studies = $runs->flatMap(fn (Project $run) => $run->tagValues)
             ->filter(fn (TagValue $value) => TagNames::same($value->category->name, config('study.tags.study')))
@@ -61,11 +61,9 @@ final class StudyExport
             ->unique();
         $files = [];
 
-        foreach ($studies as $study) {
-            $name = ManifestFolder::nameOfStudy($study);
-
-            foreach ($name === null ? [] : ManifestFolder::parts(ManifestFolder::path($name)) as $part => $file) {
-                $files["manifest/{$name}/{$part}"] = $file;
+        foreach ($studies as $name) {
+            foreach (Studies::find($name)?->exportFiles() ?? [] as $part => $content) {
+                $files["study/{$name}/{$part}"] = $content;
             }
         }
 

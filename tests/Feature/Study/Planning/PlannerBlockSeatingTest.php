@@ -2,17 +2,16 @@
 
 namespace Tests\Feature\Study\Planning;
 
-use App\Services\Study\Planning\Manifest;
-use App\Services\Study\Planning\Planner;
 use App\Services\Study\Planning\RunPlan;
+use Tests\Feature\Study\FixtureStudy;
 use Tests\TestCase;
 
-/** A manifest with "seating": "block": the focus seat and the descriptions on the seats are drawn per scenario and block, apart from each other. */
+/** A study with "seating": "block": the focus seat and the descriptions on the seats are drawn per scenario and block, apart from each other. */
 class PlannerBlockSeatingTest extends TestCase
 {
     private const SCENARIOS = 24;
 
-    private Manifest $manifest;
+    private FixtureStudy $study;
 
     /** @var list<RunPlan> */
     private array $plan;
@@ -21,14 +20,14 @@ class PlannerBlockSeatingTest extends TestCase
     {
         parent::setUp();
 
-        $this->manifest = self::blockManifest();
-        $this->plan = (new Planner)->plan($this->manifest, 1, self::SCENARIOS);
+        $this->study = self::blockStudy();
+        $this->plan = $this->study->plan(1, self::SCENARIOS);
     }
 
-    /** The probe manifest seated by block and reusing names, its six scenarios repeated up to 24. */
-    public static function blockManifest(?int $masterSeed = null): Manifest
+    /** The probe study seated by block and reusing names, its six scenarios repeated up to 24. */
+    public static function blockStudy(?int $masterSeed = null): FixtureStudy
     {
-        $data = json_decode(ManifestTest::fixture('probe-manifest.json'), true);
+        $data = FixtureStudy::decode('probe-manifest.json');
         $data['seating'] = 'block';
         $data['name_draw'] = 'reuse';
         $data['master_seed'] = $masterSeed ?? $data['master_seed'];
@@ -40,7 +39,7 @@ class PlannerBlockSeatingTest extends TestCase
             return ['id' => $id] + $scenario;
         }, range(1, self::SCENARIOS));
 
-        return Manifest::fromJson(json_encode($data));
+        return new FixtureStudy($data);
     }
 
     public function test_the_focus_keeps_its_seat_over_all_status_cells_and_pipelines_of_a_block(): void
@@ -60,7 +59,7 @@ class PlannerBlockSeatingTest extends TestCase
     public function test_every_persona_reads_the_description_of_its_letter_and_duo1_sits_before_duo2(): void
     {
         foreach ($this->plan as $run) {
-            $descriptions = $this->manifest->scenario($run->scenario)['descriptions'];
+            $descriptions = $this->study->scenario($run->scenario)['descriptions'];
 
             foreach ($run->seating() as $persona) {
                 $this->assertSame($descriptions[$persona->letter], $persona->description, $run->key);
@@ -90,7 +89,7 @@ class PlannerBlockSeatingTest extends TestCase
         $bySeat = [];
         $byFocus = [];
         foreach ($this->plan as $run) {
-            if ($run->pipeline !== $this->manifest->pipelines()[0] || $run->focusStatus.$run->duoStatus !== 'hh') {
+            if ($run->pipeline !== $this->study->pipelines()[0] || $run->focusStatus.$run->duoStatus !== 'hh') {
                 continue; // one run per block
             }
             foreach ($run->seating() as $index => $persona) {
@@ -127,8 +126,8 @@ class PlannerBlockSeatingTest extends TestCase
     {
         $seatsOf = fn (array $plan) => array_map(fn (RunPlan $run) => [$run->seats, array_map(fn ($persona) => $persona->letter, $run->seating())], $plan);
 
-        $this->assertSame($seatsOf($this->plan), $seatsOf((new Planner)->plan(self::blockManifest(), 1, self::SCENARIOS)));
-        $this->assertNotSame($seatsOf($this->plan), $seatsOf((new Planner)->plan(self::blockManifest(4712), 1, self::SCENARIOS)));
+        $this->assertSame($seatsOf($this->plan), $seatsOf(self::blockStudy()->plan(1, self::SCENARIOS)));
+        $this->assertNotSame($seatsOf($this->plan), $seatsOf(self::blockStudy(4712)->plan(1, self::SCENARIOS)));
     }
 
     /** A loose bound against a broken draw such as "always seat 1", not a balance the planner promises. */

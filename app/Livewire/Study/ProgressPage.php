@@ -14,6 +14,7 @@ use App\Services\Study\Control\ReplaceRun;
 use App\Services\Study\Control\ScenarioFeed;
 use App\Services\Study\Control\StartFeed;
 use App\Services\Study\Progress\StudySnapshot;
+use App\Services\Study\Studies\Studies;
 use App\Services\Study\StudyRuns;
 use App\Services\Study\Watch\AlertLevel;
 use Illuminate\Support\Facades\Gate;
@@ -24,7 +25,7 @@ use RuntimeException;
  * Thesis study, see docs/study.md.
  *
  * Progress of a study batch, refreshed every 30 s, with the controls of the console: pause and
- * resume of the whole study, start the newest study scenario by scenario, stop the feed, continue or replace given-up runs. Every action goes through the confirm
+ * resume of the whole study, start a registered study scenario by scenario, stop the feed, continue or replace given-up runs. Every action goes through the confirm
  * modal and reports back in `$notice`. The work lives in Services/Study/Control, shared with the study:* commands.
  * Admins only: the route checks it for the first request,
  * boot() for every update after it.
@@ -39,9 +40,18 @@ class ProgressPage extends Component
     /** Flux callout variant of the notice: success, warning or danger. */
     public string $noticeVariant = 'success';
 
+    /** The registered study the start button starts; the newest planned one first. */
+    public string $study = '';
+
     public function boot(): void
     {
         Gate::authorize('admin');
+    }
+
+    public function mount(): void
+    {
+        $newest = StudyRuns::newest();
+        $this->study = in_array($newest, Studies::names(), true) ? $newest : (Studies::names()[0] ?? '');
     }
 
     public function askToPause(): void
@@ -76,8 +86,7 @@ class ProgressPage extends Component
 
     public function askToStart(): void
     {
-        $study = StudyRuns::newest();
-        $next = $study === null ? null : app(OpenScenarios::class)->next($study);
+        $next = app(OpenScenarios::class)->next($this->study);
 
         if ($next === null) {
             $this->notify('not_startable', 'warning');
@@ -87,7 +96,7 @@ class ProgressPage extends Component
 
         [$scenario, $ids] = $next;
 
-        $this->askControl('start', 'startFeed', __('study.control.start.message', ['study' => $study, 'scenario' => $scenario, 'runs' => count($ids)]), 'primary');
+        $this->askControl('start', 'startFeed', __('study.control.start.message', ['study' => $this->study, 'scenario' => $scenario, 'runs' => count($ids)]), 'primary');
     }
 
     public function askToStopFeed(): void
@@ -116,7 +125,7 @@ class ProgressPage extends Component
         $this->notice = null;
 
         try {
-            $start = app(StartFeed::class)->start();
+            $start = app(StartFeed::class)->start($this->study);
         } catch (ControlRefused $e) {
             $this->refused($e);
 
@@ -228,10 +237,10 @@ class ProgressPage extends Component
     {
         $snapshot = StudySnapshot::read();
         $feed = app(ScenarioFeed::class)->state();
-        $study = $feed === null ? StudyRuns::newest() : null;
         $control = [
             'feed' => $feed,
-            'next' => $study === null ? null : app(OpenScenarios::class)->next($study),
+            'studies' => Studies::names(),
+            'next' => $feed === null ? app(OpenScenarios::class)->next($this->study) : null,
             'givenUp' => app(ContinueRuns::class)->givenUp(),
         ];
 

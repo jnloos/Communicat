@@ -8,11 +8,13 @@ use App\Models\Project;
 use App\Models\TagCategory;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Feature\Study\FixtureStudy;
+use Tests\Feature\Study\RegistersFixtureStudy;
 use Tests\TestCase;
 
 class PlanStudyCommandTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, RegistersFixtureStudy;
 
     protected function setUp(): void
     {
@@ -23,9 +25,10 @@ class PlanStudyCommandTest extends TestCase
 
     public function test_a_dry_run_writes_nothing_and_shows_every_section_and_one_prompt_per_scenario(): void
     {
+        $this->registerStudy(FixtureStudy::fixture('probe-manifest.json'));
         $before = $this->counts();
 
-        $command = $this->artisan('study:plan', ['manifest' => self::path('probe-manifest.json'), '--scenarios' => '1-6', '--dry-run' => true])
+        $command = $this->artisan('study:plan', ['study' => 'probe', '--scenarios' => '1-6', '--dry-run' => true])
             ->expectsOutputToContain('Runs')
             ->expectsOutputToContain('Personas')
             ->expectsOutputToContain('Focus seat')
@@ -44,18 +47,39 @@ class PlanStudyCommandTest extends TestCase
         $this->assertSame($before, $this->counts());
     }
 
-    public function test_a_study_folder_by_name_plans_like_its_manifest(): void
+    public function test_a_registered_study_plans_by_its_name(): void
     {
-        $this->artisan('study:plan', ['manifest' => 'main', '--scenarios' => '1-1', '--dry-run' => true])
+        $this->artisan('study:plan', ['study' => 'main', '--scenarios' => '1-1', '--dry-run' => true])
             ->expectsOutputToContain('Focus seat')
             ->assertSuccessful();
 
         $this->assertSame(0, Project::count());
     }
 
+    public function test_an_unknown_study_fails_and_lists_the_registered_ones(): void
+    {
+        $this->artisan('study:plan', ['study' => 'nope', '--scenarios' => '1-1', '--dry-run' => true])
+            ->expectsOutputToContain('registered: main, mini')
+            ->assertFailed();
+    }
+
+    public function test_a_pool_that_runs_dry_refuses_the_plan(): void
+    {
+        $data = FixtureStudy::decode('probe-manifest.json');
+        // Leave (G+, BO) only as many pairs as one scenario needs: scenario 2 runs dry.
+        $data['first_names']['BO']['G+'] = array_slice($data['first_names']['BO']['G+'], 0, 3);
+        $data['last_names']['BO'] = array_slice($data['last_names']['BO'], 0, 3);
+        $this->registerStudy(new FixtureStudy($data));
+
+        $this->artisan('study:plan', ['study' => 'probe', '--scenarios' => '1-6', '--dry-run' => true])
+            ->expectsOutputToContain('no name left in pot G+E+, subgroup BO')
+            ->assertFailed();
+        $this->assertSame(0, Project::count());
+    }
+
     public function test_it_needs_exactly_one_of_dry_run_and_apply(): void
     {
-        $arguments = ['manifest' => self::path('tiny-manifest.json'), '--scenarios' => '1-1'];
+        $arguments = ['study' => 'tiny', '--scenarios' => '1-1'];
 
         $this->artisan('study:plan', $arguments)->expectsOutputToContain('--dry-run or --apply')->assertFailed();
         $this->artisan('study:plan', $arguments + ['--dry-run' => true, '--apply' => true])->expectsOutputToContain('--dry-run or --apply')->assertFailed();
@@ -63,14 +87,16 @@ class PlanStudyCommandTest extends TestCase
 
     public function test_a_refused_range_lists_its_reasons_and_fails(): void
     {
-        $this->artisan('study:plan', ['manifest' => self::path('tiny-manifest.json'), '--scenarios' => '2-2', '--dry-run' => true])
+        $this->registerStudy(FixtureStudy::fixture('tiny-manifest.json'));
+        $this->artisan('study:plan', ['study' => 'tiny', '--scenarios' => '2-2', '--dry-run' => true])
             ->expectsOutputToContain('scenarios 1 to 1')
             ->assertFailed();
     }
 
     public function test_apply_writes_the_runs_and_can_be_repeated(): void
     {
-        $arguments = ['manifest' => self::path('tiny-manifest.json'), '--scenarios' => '1-1', '--apply' => true];
+        $this->registerStudy(FixtureStudy::fixture('tiny-manifest.json'));
+        $arguments = ['study' => 'tiny', '--scenarios' => '1-1', '--apply' => true];
 
         $this->artisan('study:plan', $arguments)->expectsOutputToContain('Scenario 1 written')->assertSuccessful();
         $this->assertSame(64, Project::count());

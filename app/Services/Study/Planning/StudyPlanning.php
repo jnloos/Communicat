@@ -3,6 +3,8 @@
 namespace App\Services\Study\Planning;
 
 use App\Models\User;
+use App\Services\Study\Studies\Study;
+use RuntimeException;
 
 /**
  * Thesis study, see docs/study.md.
@@ -16,23 +18,22 @@ final class StudyPlanning
         private readonly PlanPreview $preview,
     ) {}
 
-    public function prepare(string $json, int $from, int $to): PreparedPlan
+    public function prepare(Study $study, int $from, int $to): PreparedPlan
     {
-        try {
-            $manifest = Manifest::fromJson($json);
-        } catch (InvalidManifest $exception) {
-            return new PreparedPlan(null, $from, $to, [], $exception->problems);
-        }
-
-        $count = count($manifest->scenarios());
+        $count = $study->scenarioCount();
 
         if ($from < 1 || $from > $to || $to > $count) {
-            return new PreparedPlan($manifest, $from, $to, [], ["Scenarios {$from} to {$to}: the range must lie within scenarios 1 to {$count}."]);
+            return new PreparedPlan($study, $from, $to, [], ["Scenarios {$from} to {$to}: the range must lie within scenarios 1 to {$count}."]);
         }
 
-        $plans = (new Planner)->plan($manifest, $from, $to);
+        try {
+            $plans = $study->plan($from, $to);
+        } catch (RuntimeException $e) {
+            // A name pool that runs dry: the plan is refused with the reason.
+            return new PreparedPlan($study, $from, $to, [], [$e->getMessage()]);
+        }
 
-        return new PreparedPlan($manifest, $from, $to, $plans, $this->writer->problems($manifest, $plans));
+        return new PreparedPlan($study, $from, $to, $plans, $this->writer->problems($study, $plans));
     }
 
     /** @return array<string, mixed> see PlanPreview::of() */
@@ -54,6 +55,6 @@ final class StudyPlanning
             throw new PlanRefused($plan->problems);
         }
 
-        $this->writer->write($plan->manifest, $plan->plans, $owner, $progress);
+        $this->writer->write($plan->study, $plan->plans, $owner, $progress);
     }
 }

@@ -16,7 +16,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
-use Tests\Feature\Study\Planning\ManifestTest;
 use Tests\TestCase;
 
 class ProgressPageTest extends TestCase
@@ -127,7 +126,7 @@ class ProgressPageTest extends TestCase
     {
         $this->asAdmin();
         $planning = app(StudyPlanning::class);
-        $planning->apply($planning->prepare(ManifestTest::fixture('tiny-manifest.json'), 1, 1), auth()->user());
+        $planning->apply($planning->prepare(FixtureStudy::fixture('tiny-manifest.json'), 1, 1), auth()->user());
 
         $report = Livewire::test(ProgressPage::class)->viewData('report');
 

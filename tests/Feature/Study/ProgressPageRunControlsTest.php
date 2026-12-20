@@ -10,13 +10,11 @@ use App\Models\User;
 use App\Services\Study\Control\GiveUp;
 use App\Services\Study\Control\PauseFlag;
 use App\Services\Study\Control\ScenarioFeed;
-use App\Services\Study\Planning\Planner;
 use App\Services\Study\Planning\PlanWriter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
-use Tests\Feature\Study\Planning\ManifestTest;
 use Tests\Feature\Study\Planning\PlanWriterTest;
 use Tests\TestCase;
 
@@ -25,8 +23,8 @@ class ProgressPageRunControlsTest extends TestCase
 {
     use BuildsStudyCells;
     use RefreshDatabase;
+    use RegistersFixtureStudy;
     use UsesTemporaryPauseFile;
-    use WritesManifestFolder;
 
     protected function setUp(): void
     {
@@ -46,7 +44,7 @@ class ProgressPageRunControlsTest extends TestCase
 
         $page->assertSet('pendingMethod', 'startFeed')->assertSet('pendingParams', []);
         $page->assertDispatched('open-confirm', fn ($name, $params) => $params['variant'] === 'primary');
-        $this->assertStringContainsString('study T', $page->get('confirmMessage'));
+        $this->assertStringContainsString('study main', $page->get('confirmMessage'));
         $this->assertStringContainsString('2 runs', $page->get('confirmMessage'));
         Queue::assertNothingPushed();
         $this->assertNull(app(ScenarioFeed::class)->state());
@@ -58,6 +56,34 @@ class ProgressPageRunControlsTest extends TestCase
         $page->assertSet('noticeVariant', 'success');
         $this->assertStringContainsString('2 runs queued, 0 were already in the queue', $page->get('notice'));
         $this->assertSame(1, StudyEvent::where('kind', 'manual')->count());
+    }
+
+    public function test_the_start_dropdown_lists_the_registered_studies_and_defaults_to_the_newest_planned(): void
+    {
+        $this->makeRun('S01', 'mini');
+        $this->makeRun('S01', 'main');
+
+        $page = Livewire::test(ProgressPage::class)->assertSee('data-start-study', false)->assertSet('study', 'main');
+        $page->assertSeeInOrder(['>main<', '>mini<'], false);
+
+        $this->makeRun('S01', 'mini');
+
+        Livewire::test(ProgressPage::class)->assertSet('study', 'mini');
+    }
+
+    public function test_the_chosen_study_is_the_one_that_starts(): void
+    {
+        $main = $this->makeRun('S01', 'main');
+        $mini = $this->makeRun('S01', 'mini');
+
+        $page = Livewire::test(ProgressPage::class)->set('study', 'mini')->call('askToStart');
+
+        $this->assertStringContainsString('study mini', $page->get('confirmMessage'));
+        $page->call('executeConfirmed');
+
+        $this->assertSame([$mini->id], $this->pushedIds());
+        $this->assertSame('mini', app(ScenarioFeed::class)->state()['study']);
+        $this->assertNotContains($main->id, $this->pushedIds());
     }
 
     public function test_start_study_reports_runs_that_were_already_queued(): void
@@ -75,7 +101,7 @@ class ProgressPageRunControlsTest extends TestCase
     public function test_start_study_refuses_while_a_feed_is_active(): void
     {
         $this->makeRun('S01');
-        app(ScenarioFeed::class)->start('T', 'S01', null);
+        app(ScenarioFeed::class)->start('main', 'S01', null);
 
         $page = Livewire::test(ProgressPage::class)->call('askToStart')->call('executeConfirmed');
 
@@ -151,14 +177,14 @@ class ProgressPageRunControlsTest extends TestCase
     {
         Livewire::test(ProgressPage::class)->assertSee(__('study.control.feed_none'))->assertDontSee('data-stop-feed', false);
 
-        app(ScenarioFeed::class)->start('T', 'S02', 'seed7');
+        app(ScenarioFeed::class)->start('main', 'S02', 'seed7');
 
         Livewire::test(ProgressPage::class)->assertSee('data-stop-feed', false)->assertSee('scenario S02')->assertSee('seed7');
     }
 
     public function test_stop_feed_asks_first_and_then_ends_it(): void
     {
-        app(ScenarioFeed::class)->start('T', 'S01', null);
+        app(ScenarioFeed::class)->start('main', 'S01', null);
         $page = Livewire::test(ProgressPage::class)->call('askToStopFeed');
 
         $page->assertSet('pendingMethod', 'stopFeed')->assertDispatched('open-confirm');
@@ -182,7 +208,7 @@ class ProgressPageRunControlsTest extends TestCase
 
     public function test_a_non_admin_cannot_stop_the_feed(): void
     {
-        app(ScenarioFeed::class)->start('T', 'S01', null);
+        app(ScenarioFeed::class)->start('main', 'S01', null);
         $page = Livewire::test(ProgressPage::class)->call('askToStopFeed');
         $this->actingAs(User::factory()->create());
 
@@ -327,11 +353,11 @@ class ProgressPageRunControlsTest extends TestCase
     /** A planned run of a real study (PlanWriterTest::tiny), for replace. @return array{0: Project, 1: \App\Services\Study\Planning\RunPlan} */
     private function plannedRun(): array
     {
-        $this->manifestFolder(ManifestTest::fixture('tiny-manifest.json'));
-        $manifest = PlanWriterTest::tiny();
+        $study = PlanWriterTest::tiny();
+        $this->registerStudy($study);
         $owner = User::factory()->create(['is_admin' => true]);
-        app(PlanWriter::class)->write($manifest, (new Planner)->plan($manifest, 1, 1), $owner);
-        $plan = (new Planner)->plan($manifest, 1, 1)[5];
+        app(PlanWriter::class)->write($study, $study->plan(1, 1), $owner);
+        $plan = $study->plan(1, 1)[5];
 
         return [Project::where('uuid', $plan->uuid)->firstOrFail(), $plan];
     }
@@ -344,11 +370,11 @@ class ProgressPageRunControlsTest extends TestCase
         return $run;
     }
 
-    private function makeRun(string $scenario): Project
+    private function makeRun(string $scenario, string $study = 'main'): Project
     {
         $project = Project::factory()->create(['turn_budget' => 2]);
 
-        foreach (['study' => 'T', 'scenario' => $scenario] as $category => $name) {
+        foreach (['study' => $study, 'scenario' => $scenario] as $category => $name) {
             $value = $this->value(config("study.tags.{$category}"), $name);
             $project->setTag($this->categories[config("study.tags.{$category}")], $value);
         }

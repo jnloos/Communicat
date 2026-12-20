@@ -2,12 +2,14 @@
 
 namespace App\Services\Study\Planning;
 
+use App\Services\Study\Studies\MainStudy;
+
 /**
  * Thesis study, see docs/study.md.
  *
- * The pure function at the heart of the planning (spec 2): run key → cast. It
- * reads the manifest and nothing else -- no database, no global RNG -- so the
- * same manifest always yields the same runs, and study:replace can recompute
+ * The pure function at the heart of the main study's planning (spec 2): run key → cast. It
+ * reads the study and nothing else -- no database, no global RNG -- so the
+ * same study always yields the same runs, and study:replace can recompute
  * a run at any time.
  */
 final class Planner
@@ -26,28 +28,28 @@ final class Planner
      *
      * @return list<RunPlan>
      */
-    public function plan(Manifest $manifest, int $from, int $to): array
+    public function plan(MainStudy $study, int $from, int $to): array
     {
-        $names = NameDraw::through($manifest, $to);
-        $draws = new Draws($manifest->masterSeed());
+        $names = NameDraw::through($study, $to);
+        $draws = new Draws($study->masterSeed());
         $runs = [];
 
         for ($scenario = $from; $scenario <= $to; $scenario++) {
-            for ($block = 1; $block <= Pot::BLOCKS; $block++) {
+            foreach ($study->blocks() as $block) {
                 foreach (self::STATUS_CELLS as $statuses) {
-                    foreach ($manifest->pipelines() as $pipeline) {
-                        $key = RunPlan::keyOf($manifest->study(), $scenario, $block, $statuses, $pipeline);
+                    foreach ($study->pipelines() as $pipeline) {
+                        $key = RunPlan::keyOf($study->name(), $scenario, $block, $statuses, $pipeline);
                         // Seated by block, the focus seat and the descriptions are drawn once per scenario and
                         // block, apart from each other; otherwise seats are drawn per run. Never balanced.
-                        $seats = $manifest->seatsByBlock()
-                            ? $this->blockSeats($draws, $manifest->study(), $scenario, $block)
+                        $seats = $study->seatsByBlock()
+                            ? $this->blockSeats($draws, $study->name(), $scenario, $block)
                             : $draws->shuffle(NameDraw::PLACES, 'seats', $key);
-                        $letters = $manifest->seatsByBlock()
-                            ? array_combine($seats, $draws->shuffle(self::LETTERS, 'knowledge', $manifest->study(), $scenario, $block))
+                        $letters = $study->seatsByBlock()
+                            ? array_combine($seats, $draws->shuffle(self::LETTERS, 'knowledge', $study->name(), $scenario, $block))
                             : self::LETTERS_BY_ROLE;
-                        $personas = $this->cast($manifest, $names, $scenario, $block, $statuses, $letters);
+                        $personas = $this->cast($study, $names, $scenario, $block, $statuses, $letters);
 
-                        $runs[] = $this->run($manifest, $draws, $key, $scenario, $block, $statuses, $pipeline, $seats, $personas);
+                        $runs[] = $this->run($study, $draws, $key, $scenario, $block, $statuses, $pipeline, $seats, $personas);
                     }
                 }
             }
@@ -76,10 +78,10 @@ final class Planner
      * @param  list<'focus'|'duo1'|'duo2'>  $seats
      * @param  array{focus: PersonaPlan, duo1: PersonaPlan, duo2: PersonaPlan}  $personas
      */
-    private function run(Manifest $manifest, Draws $draws, string $key, int $scenario, int $block, string $statuses, string $pipeline, array $seats, array $personas): RunPlan
+    private function run(MainStudy $study, Draws $draws, string $key, int $scenario, int $block, string $statuses, string $pipeline, array $seats, array $personas): RunPlan
     {
         return new RunPlan(
-            study: $manifest->study(),
+            study: $study->name(),
             scenario: $scenario,
             block: $block,
             focusStatus: $statuses[0],
@@ -88,9 +90,9 @@ final class Planner
             seed: $draws->seed($key),
             seats: $seats,
             personas: $personas,
-            topic: $manifest->scenario($scenario)['topic'],
-            model: $manifest->model(),
-            turnBudget: $manifest->turnBudget(),
+            topic: $study->scenario($scenario)['topic'],
+            model: $study->model(),
+            turnBudget: $study->turnBudget(),
         );
     }
 
@@ -98,9 +100,9 @@ final class Planner
      * @param  array{focus: string, duo1: string, duo2: string}  $letters  place => description letter
      * @return array{focus: PersonaPlan, duo1: PersonaPlan, duo2: PersonaPlan}
      */
-    private function cast(Manifest $manifest, NameDraw $names, int $scenario, int $block, string $statuses, array $letters): array
+    private function cast(MainStudy $study, NameDraw $names, int $scenario, int $block, string $statuses, array $letters): array
     {
-        $content = $manifest->scenario($scenario);
+        $content = $study->scenario($scenario);
         $cast = [];
 
         foreach (NameDraw::PLACES as $place) {
@@ -112,12 +114,12 @@ final class Planner
                 drawn: $drawn,
                 attributes: [
                     'Role' => $content['titles'][$status === 'h' ? 'high' : 'low'],
-                    'Gender' => $manifest->genderValue($drawn->gender),
-                    'Origin' => $manifest->country($drawn->subgroup),
+                    'Gender' => $study->genderValue($drawn->gender),
+                    'Origin' => $study->country($drawn->subgroup),
                 ],
                 letter: $letter,
                 description: $content['descriptions'][$letter],
-                study: $manifest->study(),
+                study: $study->name(),
                 focus: $place === 'focus',
             );
         }

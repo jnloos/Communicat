@@ -2,6 +2,9 @@
 
 namespace App\Services\Study\Planning;
 
+use App\Services\Study\Studies\MainStudy;
+use RuntimeException;
+
 /**
  * Thesis study, see docs/study.md.
  *
@@ -9,12 +12,15 @@ namespace App\Services\Study\Planning;
  * each place, then a full name from that subgroup's shuffled pairs.
  *
  * Always drawn from scenario 1 upwards, whatever range is planned: the names of scenario
- * s then depend only on the manifest's core and on s, so planning appended
+ * s then depend only on the study's core and on s, so planning appended
  * scenarios later reproduces every earlier name.
  */
 final class NameDraw
 {
     public const PLACES = ['focus', 'duo1', 'duo2'];
+
+    /** Places per pot and scenario (4 focus + 8 duo); the k subgroups of an ethnicity share them, so k must divide it. */
+    private const PLACES_PER_POT = 12;
 
     private readonly Draws $draws;
 
@@ -30,16 +36,21 @@ final class NameDraw
     /** @var array<int, array<int, array<string, DrawnName>>> scenario => block => place => name */
     private array $names = [];
 
-    private function __construct(private readonly Manifest $manifest)
+    private function __construct(private readonly MainStudy $study)
     {
-        $this->draws = new Draws($manifest->masterSeed());
-        $this->excluded = array_fill_keys($manifest->excludedFullNames(), true);
+        $this->draws = new Draws($study->masterSeed());
+        $this->excluded = array_fill_keys($study->excludedFullNames(), true);
     }
 
-    /** @throws InvalidManifest when a pool runs dry before scenario $last is seated */
-    public static function through(Manifest $manifest, int $last): self
+    /**
+     * Seats every block of scenarios 1 to $last, whichever blocks the study plans, so a study
+     * of fewer blocks draws the same names in them.
+     *
+     * @throws RuntimeException when a pool runs dry before scenario $last is seated
+     */
+    public static function through(MainStudy $study, int $last): self
     {
-        $draw = new self($manifest);
+        $draw = new self($study);
 
         for ($scenario = 1; $scenario <= $last; $scenario++) {
             $draw->seat($scenario);
@@ -56,7 +67,7 @@ final class NameDraw
     private function seat(int $scenario): void
     {
         $subgroups = $this->subgroups($scenario);
-        if ($this->manifest->reusesNames()) {
+        if ($this->study->reusesNames()) {
             $this->used = [];
         }
 
@@ -65,7 +76,7 @@ final class NameDraw
             foreach (self::PLACES as $place) {
                 $pot = $place === 'focus' ? Pot::focusOf($block) : Pot::duoOf($block);
                 $cast[$place] = $this->pick($pot, $subgroups[$block][$place], $cast, $scenario, $block, $place)
-                    ?? throw new InvalidManifest(["Scenario {$scenario}: no name left in pot {$pot->gender()}{$pot->ethnicity()}, subgroup {$subgroups[$block][$place]}."]);
+                    ?? throw new RuntimeException("Scenario {$scenario}: no name left in pot {$pot->gender()}{$pot->ethnicity()}, subgroup {$subgroups[$block][$place]}.");
             }
             $this->names[$scenario][$block] = $cast;
         }
@@ -83,9 +94,9 @@ final class NameDraw
         $places = [];
 
         foreach (Pot::cases() as $pot) {
-            $subgroups = $this->manifest->subgroupsOf($pot->ethnicity());
+            $subgroups = $this->study->subgroupsOf($pot->ethnicity());
             $k = count($subgroups);
-            $left = array_fill_keys($subgroups, intdiv(ManifestProblems::PLACES_PER_POT, $k));
+            $left = array_fill_keys($subgroups, intdiv(self::PLACES_PER_POT, $k));
 
             foreach (Pot::cases() as $duo) {
                 $subgroup = $subgroups[(4 * ($scenario - 1) + $duo->value + $pot->value) % $k];
@@ -123,7 +134,7 @@ final class NameDraw
     private function pick(Pot $pot, string $subgroup, array $cast, int $scenario, int $block, string $place): ?DrawnName
     {
         $gender = $pot->gender();
-        if ($this->manifest->reusesNames()) {
+        if ($this->study->reusesNames()) {
             $pairs = $this->draws->shuffle($this->sortedPairs($gender, $subgroup), 'names-reused', $scenario, $block, $place);
         } else {
             $pairs = &$this->candidates["{$gender}|{$subgroup}"];
@@ -153,8 +164,8 @@ final class NameDraw
     private function sortedPairs(string $gender, string $subgroup): array
     {
         $byId = fn (array $a, array $b) => strcmp($a['id'], $b['id']);
-        $firstNames = $this->manifest->firstNames($subgroup, $gender);
-        $lastNames = $this->manifest->lastNames($subgroup);
+        $firstNames = $this->study->firstNames($subgroup, $gender);
+        $lastNames = $this->study->lastNames($subgroup);
         usort($firstNames, $byId);
         usort($lastNames, $byId);
 

@@ -21,9 +21,9 @@ its pages off.
 | Pause and resume: Laravel's `php artisan queue:pause study:study`, `php artisan queue:continue study:study` (or the dashboard) | `app/Services/Study/Control/PauseFlag.php` |
 | Pause flag, circuit breaker, giving up a run, queued runs | `app/Services/Study/Control/` |
 | `BreakerTripped` (fired once per breaker pause, for alerting) | `app/Events/BreakerTripped.php` |
-| Planning: manifest, pure planner (`"seating": "block"`: focus seat drawn per scenario and block; `"name_draw": "reuse"`: names come back across scenarios, unique within one), idempotent writer, check (spec `2026-11-15-studie-planung-design.md`) | `app/Services/Study/Planning/` |
-| Manifests: one folder per study (`study.json`, `names.json`, `scenarios/sNN.json`), read directly by `study:plan` | `resources/study/manifests/`, `app/Services/Study/Planning/ManifestFolder.php` |
-| `php artisan study:plan {manifest} --scenarios=FROM-TO [--user=ID] (--dry-run \| --apply)` (`--apply` writes the runs in the command, scenario by scenario) | `app/Console/Commands/Study/PlanStudy.php` |
+| Planning: pure planner (`"seating": "block"`: focus seat drawn per scenario and block; `"name_draw": "reuse"`: names come back across scenarios, unique within one), idempotent writer, check (spec `2026-11-15-studie-planung-design.md`) | `app/Services/Study/Planning/` |
+| Studies: the `Study` interface, `MainStudy` (design in the class, data in `resources/study/main/`: `names.json`, `scenarios/sNN.json`), `MiniStudy` (block 1 only), the registry `Studies` over `config('study.studies')` | `app/Services/Study/Studies/`, `config/study.php`, `resources/study/main/` |
+| `php artisan study:plan {study} --scenarios=FROM-TO [--user=ID] (--dry-run \| --apply)` (`{study}` is a registered name, `main` or `mini`; `--apply` writes the runs in the command, scenario by scenario) | `app/Console/Commands/Study/PlanStudy.php` |
 | The runs of a study, by their `study` and `scenario` tags (no table of studies or waves) | `app/Services/Study/StudyRuns.php` |
 | Table `study_events` (monitoring log: kind, level, message; the dashboard's "Latest messages") | `app/Models/StudyEvent.php`, `database/migrations/2026_11_15_*` |
 | Read model for dashboard and watcher | `app/Services/Study/Progress/StudySnapshot.php` |
@@ -43,17 +43,17 @@ focus persona (persona tag `focus` = `true`, counted with `SpokenTurns`) over fi
 runs, split by the + and − level of S, G and E in the focus and the duo profile, and
 the difference plus minus minus. It is descriptive only; the tests run on the export.
 
-**Planning.** A manifest (JSON, `schema: 1`) holds model, pipelines, attribute
+**Planning.** A registered study (`Study`, see "Studies") holds model, pipelines, attribute
 templates, name pools and all scenarios. `Planner::plan()` is a
 pure function (no DB, no global RNG; pinned by `PlannerGoldenTest`): run key
 `{study}:s03:b07:hl:ScorePipeline` → seed, seats, three personas. Projects and
 experts get uuid5s from run key and persona content, so `PlanWriter` finds them
 again: writing twice changes nothing, an abort resumes, one transaction per
-instance (scenario × block). `study:plan` checks only that the range lies in the file.
-**More runs later:** append scenarios to the manifest folder (`s25.json` …) and run
+instance (scenario × block). `study:plan` checks that the range lies within the study's scenarios and that no name pool runs dry.
+**More runs later:** append scenarios to `resources/study/main/scenarios/` (`s25.json` …) and run
 `study:plan main --scenarios=25-28 --apply`, then `study:queue --by-scenario`; earlier
 scenarios plan the same as before (`NameDraw` always draws from scenario 1). Planning a range
-again with a changed manifest writes nothing for runs that exist (found by uuid) and new
+again with a changed study writes nothing for runs that exist (found by uuid) and new
 personas for changed content: there is no record of what a range was planned from. Tags it sets: project `study`, `scenario`, `block`,
 `focus profile`, `duo profile` (handout notation `S+|G+|E−`, minus U+2212), `focus seat`, `pipeline` (`Score`,
 `Orchestrator`, `BlindQuality`); persona `study`, `first name`,
@@ -140,10 +140,9 @@ never queued by `study:queue`. Two commands bring it back, both only for given-u
   It queues a fresh job, so the run gets a fresh budget of 30 attempts. Same run, same
   project, no deviation in the data.
 - `study:replace ID` is for emergencies only, when a run cannot get through
-  at all. It recomputes the run's `RunPlan` from the manifest folder whose `study` matches the
-  run's study tag, **as the folder is now** (the Planner is pure and deterministic, so with an
-  unchanged folder the plan is the one `study:plan` wrote). **Keep a running study's manifest
-  folder unchanged:** after an edit a replacement silently gets the new content, or is refused
+  at all. It recomputes the run's `RunPlan` from the registered study whose name matches the
+  run's study tag, **with its class and files as they are now** (the Planner is pure and deterministic, so with an
+  unchanged study the plan is the one `study:plan` wrote). **Keep a running study unchanged:** after an edit a replacement silently gets the new content, or is refused
   (`not_in_plan`) when the run's uuid no longer appears. Appending scenarios is safe. It writes it
   again through `PlanWriter::writeInstance` with the key `…:a2` (then `:a3` and so on up to `:a9`,
   `ReplaceRun::MAX_ATTEMPT`; `RunPlan::attempt()`). Console and dashboard take the next free attempt. Personas, seats, seed, topic, model, budget, pipeline and
@@ -182,8 +181,22 @@ body-less 429 message), or after 8 turns in a row without a word over all runs (
 reset when it trips). It never lifts itself. Workers and web app must share the host and be able
 to write `storage/app/study`.
 
-**Manifests.** One folder per study under `resources/study/manifests/` (`study.json`, `names.json`,
-`scenarios/sNN.json`), read directly by `study:plan` (see the README there).
+**Studies.** The registered studies are listed in `config/study.php` (`studies`), resolved through the container by
+`Studies`; `study:plan`, `study:replace` and the dashboard's start dropdown use them by name. `MainStudy` defines
+the design in the class (seed, model, turn budget, pipelines, attribute templates, block seating and name reuse)
+and reads names and scenarios from `resources/study/main/`: `names.json` (subgroups, first_names, last_names,
+excluded_full_names) and `scenarios/sNN.json` (id, topic, titles high and low, descriptions A, B and C, numbered
+without gaps). `MiniStudy` plans the same scenarios and names in name block 1 only (2×2, status only, 288 runs), with
+seats, seeds and uuids of its own. People, seats and seeds are not in the files: the planner derives them from the
+master seed, so the same study always plans the same runs.
+
+Once runs are planned, only append scenarios: changing the design, the names or a planned scenario is not refused,
+but it changes the study, and `study:replace` recomputes a run from the class and files as they are now, so a
+replacement would no longer match its original. Keep the role template `You are :value.` as it is.
+
+To add a study, implement `App\Services\Study\Studies\Study` (a subclass of `MainStudy` is the short way) and
+list the class in `config('study.studies')`. Planning, writer, queue, feed, dashboard and export only see its
+`RunPlan`s.
 
 **Workers.** Six units (`systemctl enable --now communicat-study@{1..6}`),
 `KillMode=mixed`, `TimeoutStopSec=400` above the turn timeout of 360 s, `MemoryMax=550M` per unit
@@ -252,8 +265,8 @@ tables row by row, so memory stays at about one run, but it reads each run on it
 4,608 runs), far beyond what a web request survives under the PHP and nginx timeouts.
 The archive holds every discussion text: `turns.csv` has `message` (what the speaker said; with `turn_index` it
 rebuilds the chat), `participants.csv` has `persona_description`, `runs.csv` has the topic as `description`.
-The ZIP also carries `manifest/<folder>/` (`study.json`, `names.json`, `scenarios/sNN.json`) for every study
-whose runs it holds (by the `study` tag, `ManifestFolder::nameOfStudy()`), so the archive explains its own design.
+The ZIP also carries `study/<name>/` (`study.json` from the study class, `names.json`, `scenarios/sNN.json`) for every registered study
+whose runs it holds (by the `study` tag, `Studies::find()`), so the archive explains its own design.
 Each table keeps only what an analysis or a reader needs (columns of 19.12.2026): `runs.csv` run_uuid, title,
 description, pipeline, model, seed, turn_budget, the tag columns, attribute_visibility, turns_spoken,
 turns_failed_without_speaking, turns_interrupted, code_commit; `participants.csv` run_uuid, expert_uuid,

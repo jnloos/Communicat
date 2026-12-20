@@ -2,9 +2,8 @@
 
 namespace Tests\Feature\Study\Planning;
 
-use App\Services\Study\Planning\Manifest;
-use App\Services\Study\Planning\Planner;
 use App\Services\Study\Planning\RunPlan;
+use Tests\Feature\Study\FixtureStudy;
 use Tests\TestCase;
 
 /** "name_draw": "reuse": names are drawn with replacement, so a full name comes back across instances. */
@@ -17,7 +16,7 @@ class NameReuseTest extends TestCase
     {
         parent::setUp();
 
-        $this->plan = (new Planner)->plan(PlannerBlockSeatingTest::blockManifest(), 1, 24);
+        $this->plan = PlannerBlockSeatingTest::blockStudy()->plan(1, 24);
     }
 
     public function test_the_probe_names_carry_24_scenarios_and_names_come_back_across_instances(): void
@@ -58,11 +57,11 @@ class NameReuseTest extends TestCase
     public function test_an_excluded_full_name_is_never_drawn(): void
     {
         $excluded = $this->plan[0]->personas['focus']->name;
-        $data = json_decode(ManifestTest::fixture('probe-manifest.json'), true);
+        $data = FixtureStudy::decode('probe-manifest.json');
         $data['name_draw'] = 'reuse';
         $data['excluded_full_names'] = [$excluded];
 
-        foreach ((new Planner)->plan(Manifest::fromJson(json_encode($data)), 1, 6) as $run) {
+        foreach (new FixtureStudy($data)->plan(1, 6) as $run) {
             foreach ($run->personas as $persona) {
                 $this->assertNotSame($excluded, $persona->name, $run->key);
             }

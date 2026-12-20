@@ -144,6 +144,7 @@ return [
         'given_up_more' => 'und :count weitere',
         'run' => 'Run #:id: :spoken/:budget Turns',
         'start' => [
+            'study' => 'Studie',
             'label' => 'Studie starten',
             'button' => 'Starten',
             'message' => 'Reiht die offenen Läufe des ersten Szenarios mit offenen Läufen der Studie :study ein (Szenario :scenario, :runs Läufe) und startet den Feed, der das nächste Szenario einreiht, sobald dieses fertig ist.',
@@ -191,8 +192,8 @@ return [
             'no_open_runs' => 'Studie :study hat keine offenen Läufe; kein Feed gestartet.',
             'not_given_up' => 'Lauf :id ist nicht (mehr) aufgegeben; es wurde nichts getan.',
             'no_study' => 'Lauf :id trägt keinen Studien- und Szenario-Tag.',
-            'no_manifest' => 'Für Studie :study liegt kein Manifest-Ordner unter resources/study/manifests.',
-            'not_in_plan' => 'Lauf :id steht nicht im Plan des Manifests von Studie :study (geändert?).',
+            'unknown_study' => 'Keine registrierte Studie heißt :study (config study.studies).',
+            'not_in_plan' => 'Lauf :id steht nicht im Plan der Studie :study (geändert?).',
             'attempt_running' => 'Ein Ersatz dieses Laufs läuft noch als Projekt :id; er muss zuerst aufgegeben sein.',
             'attempt_range' => 'Ein Lauf hat höchstens :max Versuche.',
             'plan_problems' => 'Der Ersatz lässt sich nicht schreiben: :problems',

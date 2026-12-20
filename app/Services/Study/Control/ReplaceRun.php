@@ -7,10 +7,9 @@ use App\Models\Project;
 use App\Models\StudyEvent;
 use App\Models\User;
 use App\Services\Study\Planning\Catalog;
-use App\Services\Study\Planning\ManifestFolder;
-use App\Services\Study\Planning\Planner;
 use App\Services\Study\Planning\PlanWriter;
 use App\Services\Study\Planning\RunPlan;
+use App\Services\Study\Studies\Studies;
 use App\Services\Tags\TagNames;
 use Illuminate\Support\Facades\DB;
 
@@ -22,9 +21,9 @@ use Illuminate\Support\Facades\DB;
  * pipeline, under the key `...:a2`, `...:a3` and so on up to `:a9`. The old run stays given up and in the export.
  * The paper treats a replacement as a noted deviation; continuing is the normal way back.
  *
- * The plan is recomputed, not stored: the Planner is a pure function of the manifest (no database,
- * no global RNG). It reads the study's manifest folder as it is NOW: a manifest changed since the
- * run was planned gives another replacement, or none (not_in_plan). Keep a running study's files unchanged.
+ * The plan is recomputed, not stored: Study::plan() is a pure function of the study (no database,
+ * no global RNG). It reads the registered study as it is NOW: a study changed since the
+ * run was planned gives another replacement, or none (not_in_plan). Keep a running study's class and files unchanged.
  */
 final class ReplaceRun
 {
@@ -52,29 +51,29 @@ final class ReplaceRun
             throw new ControlRefused("Run {$project->id} carries no study and scenario tag.", 'no_study', ['id' => $project->id]);
         }
 
-        $manifest = ManifestFolder::ofStudy($study);
+        $registered = Studies::find($study);
 
-        if ($manifest === null) {
-            throw new ControlRefused("No manifest folder under resources/study/manifests holds study {$study}.", 'no_manifest', ['study' => $study]);
+        if ($registered === null) {
+            throw new ControlRefused("No registered study is called {$study} (config study.studies).", 'unknown_study', ['study' => $study]);
         }
 
         $number = (int) ltrim($scenario, 'S');
-        $plan = $number >= 1 && $number <= count($manifest->scenarios()) ? $this->planOf($project, (new Planner)->plan($manifest, $number, $number)) : null;
+        $plan = $number >= 1 && $number <= $registered->scenarioCount() ? $this->planOf($project, $registered->plan($number, $number)) : null;
 
         if ($plan === null) {
-            throw new ControlRefused("Run {$project->id} is not in the plan of study {$study}'s manifest; its uuid matches no planned run.", 'not_in_plan', ['id' => $project->id, 'study' => $study]);
+            throw new ControlRefused("Run {$project->id} is not in the plan of study {$study}; its uuid matches no planned run.", 'not_in_plan', ['id' => $project->id, 'study' => $study]);
         }
 
         $attempt = $this->nextAttempt($plan);
         $replacement = $plan->attempt($attempt);
-        $problems = $this->writer->problems($manifest, [$replacement]);
+        $problems = $this->writer->problems($registered, [$replacement]);
 
         if ($problems !== []) {
             throw new ControlRefused(implode("\n", $problems), 'plan_problems', ['problems' => implode(' ', $problems)]);
         }
 
         $owner = User::findOrFail($project->user_id);
-        $ids = DB::transaction(fn () => $this->catalog->ensure($manifest, [$replacement]));
+        $ids = DB::transaction(fn () => $this->catalog->ensure($registered, [$replacement]));
         DB::transaction(fn () => $this->writer->writeInstance([$replacement], $ids, $owner));
 
         $new = Project::where('uuid', $replacement->uuid)->firstOrFail();

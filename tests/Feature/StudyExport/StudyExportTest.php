@@ -15,14 +15,14 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\TemporaryFiles;
-use Tests\Feature\Study\Planning\ManifestTest;
-use Tests\Feature\Study\WritesManifestFolder;
+use Tests\Feature\Study\FixtureStudy;
+use Tests\Feature\Study\RegistersFixtureStudy;
 use Tests\TestCase;
 use ZipArchive;
 
 class StudyExportTest extends TestCase
 {
-    use RefreshDatabase, TemporaryFiles, WritesManifestFolder;
+    use RefreshDatabase, RegistersFixtureStudy, TemporaryFiles;
 
     /** @return array<string, list<array<string, string>>> file => rows keyed by header */
     private function read(string $path): array
@@ -180,9 +180,9 @@ class StudyExportTest extends TestCase
         $this->assertSame('A retired teacher.', $participants[$alex->uuid]['persona_description']);
     }
 
-    public function test_the_archive_carries_the_manifest_of_the_exported_study(): void
+    public function test_the_archive_carries_the_files_of_the_exported_study(): void
     {
-        $this->manifestFolder(ManifestTest::fixture('tiny-manifest.json'));
+        $this->registerStudy(FixtureStudy::fixture('tiny-manifest.json'));
         [, $run] = $this->makeRun();
         $study = TagCategory::create(['scope' => TagScope::Project, 'name' => config('study.tags.study')]);
         $run->setTag($study, $study->values()->create(['name' => 'tiny']));
@@ -192,15 +192,15 @@ class StudyExportTest extends TestCase
         $zip = new ZipArchive;
         $zip->open($path);
 
-        $this->assertJsonStringEqualsJsonFile(config('study.manifest_root').'/tiny/study.json', $zip->getFromName('manifest/tiny/study.json'));
-        $this->assertNotFalse($zip->getFromName('manifest/tiny/names.json'));
-        $this->assertNotFalse($zip->getFromName('manifest/tiny/scenarios/s01.json'));
-        $this->assertStringContainsString('manifest/', $zip->getFromName('README.txt'));
+        $this->assertSame('tiny', json_decode($zip->getFromName('study/tiny/study.json'), true)['study']);
+        $this->assertNotFalse($zip->getFromName('study/tiny/names.json'));
+        $this->assertNotFalse($zip->getFromName('study/tiny/scenarios/s01.json'));
+        $this->assertStringContainsString('study/', $zip->getFromName('README.txt'));
     }
 
-    public function test_runs_without_a_study_tag_ship_no_manifest(): void
+    public function test_runs_without_a_study_tag_ship_no_study_files(): void
     {
-        $this->manifestFolder(ManifestTest::fixture('tiny-manifest.json'));
+        $this->registerStudy(FixtureStudy::fixture('tiny-manifest.json'));
         [, $run] = $this->makeRun();
         $path = $this->temporaryPath();
 

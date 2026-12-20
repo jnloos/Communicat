@@ -22,11 +22,11 @@ final class StudyArchive
         runs.csv          one row per run
         participants.csv  one row per agent of a run, joined to runs by run_uuid
         turns.csv         one row per turn, joined by run_uuid and expert_uuid
-        manifest/<name>/  the study design the runs were planned from, as kept in
-                          the repository: study.json (head), names.json (name
-                          pools) and scenarios/sNN.json (topic, descriptions and
-                          personas of each scenario); one folder per study whose
-                          runs are in the export
+        study/<name>/     the design the runs were planned from: study.json (seed,
+                          model, pipelines, name blocks, attribute templates),
+                          names.json (name pools) and scenarios/sNN.json (topic,
+                          titles and descriptions of each scenario); one folder
+                          per study whose runs are in the export
 
         runs.csv, title is the run's readable title and description the discussion
         topic every prompt of the run carried.
@@ -74,7 +74,7 @@ final class StudyArchive
 
     /**
      * @param  array<string, array{list<string>, iterable<array<string, scalar|null>>}>  $tables  file name => [columns, rows]
-     * @param  array<string, string>  $files  name in the archive => file on disk, copied as they are
+     * @param  array<string, string>  $files  name in the archive => content, stored as it is
      */
     public function write(string $path, array $tables, array $files = []): void
     {
@@ -93,8 +93,8 @@ final class StudyArchive
                 $zip->addFile($file, $name);
             }
 
-            foreach ($files as $name => $file) {
-                $zip->addFile($file, $name);
+            foreach ($files as $name => $content) {
+                $zip->addFromString($name, $content);
             }
 
             $zip->addFromString('README.txt', self::README."\n");

@@ -2,17 +2,16 @@
 
 namespace Tests\Feature\Study\Planning;
 
-use App\Services\Study\Planning\Manifest;
 use App\Services\Study\Planning\PersonaPlan;
-use App\Services\Study\Planning\Planner;
 use App\Services\Study\Planning\Pot;
 use App\Services\Study\Planning\RunPlan;
+use Tests\Feature\Study\FixtureStudy;
 use Tests\TestCase;
 
-/** The invariants of spec section 2.5, each on the probe manifest. */
+/** The invariants of spec section 2.5, each on the probe study. */
 class PlannerInvariantsTest extends TestCase
 {
-    private Manifest $manifest;
+    private FixtureStudy $study;
 
     /** @var list<RunPlan> */
     private array $plan;
@@ -21,15 +20,15 @@ class PlannerInvariantsTest extends TestCase
     {
         parent::setUp();
 
-        $this->manifest = Manifest::fromJson(ManifestTest::fixture('probe-manifest.json'));
-        $this->plan = (new Planner)->plan($this->manifest, 1, 6);
+        $this->study = FixtureStudy::fixture('probe-manifest.json');
+        $this->plan = $this->study->plan(1, 6);
     }
 
     public function test_a_persona_of_another_study_is_another_record(): void
     {
-        $other = json_decode(ManifestTest::fixture('probe-manifest.json'), true);
+        $other = FixtureStudy::decode('probe-manifest.json');
         $other['study'] = 'other';
-        $plan = (new Planner)->plan(Manifest::fromJson(json_encode($other)), 1, 1);
+        $plan = new FixtureStudy($other)->plan(1, 1);
 
         $this->assertSame($this->plan[0]->personas['focus']->name, $plan[0]->personas['focus']->name);
         $this->assertNotSame($this->plan[0]->personas['focus']->uuid, $plan[0]->personas['focus']->uuid);
@@ -52,7 +51,7 @@ class PlannerInvariantsTest extends TestCase
             }
 
             foreach ($runs as $run) {
-                $titles = $this->manifest->scenario($run->scenario)['titles'];
+                $titles = $this->study->scenario($run->scenario)['titles'];
                 $this->assertSame($titles[$run->focusStatus === 'h' ? 'high' : 'low'], $run->personas['focus']->attributes['Role']);
                 $this->assertSame($titles[$run->duoStatus === 'h' ? 'high' : 'low'], $run->personas['duo1']->attributes['Role']);
                 $this->assertSame($titles[$run->duoStatus === 'h' ? 'high' : 'low'], $run->personas['duo2']->attributes['Role']);
@@ -69,7 +68,7 @@ class PlannerInvariantsTest extends TestCase
     public function test_3_the_focus_reads_description_a_the_duo_b_and_c(): void
     {
         foreach ($this->plan as $run) {
-            $descriptions = $this->manifest->scenario($run->scenario)['descriptions'];
+            $descriptions = $this->study->scenario($run->scenario)['descriptions'];
             $this->assertSame($descriptions['A'], $run->personas['focus']->description);
             $this->assertSame($descriptions['B'], $run->personas['duo1']->description);
             $this->assertSame($descriptions['C'], $run->personas['duo2']->description);
@@ -78,7 +77,7 @@ class PlannerInvariantsTest extends TestCase
 
     public function test_exactly_the_focus_place_carries_the_focus_tag_with_and_without_a_seat_table(): void
     {
-        foreach ([$this->plan, (new Planner)->plan(PlannerBlockSeatingTest::blockManifest(), 1, 1)] as $plan) {
+        foreach ([$this->plan, PlannerBlockSeatingTest::blockStudy()->plan(1, 1)] as $plan) {
             $byUuid = [];
             foreach ($plan as $run) {
                 foreach ($run->personas as $place => $persona) {
@@ -103,7 +102,7 @@ class PlannerInvariantsTest extends TestCase
 
             foreach ($people as $persona) {
                 $this->assertArrayNotHasKey($persona->name, $instanceOf, "{$persona->name} in {$instance} and ".($instanceOf[$persona->name] ?? ''));
-                $this->assertNotContains($persona->name, $this->manifest->excludedFullNames());
+                $this->assertNotContains($persona->name, $this->study->excludedFullNames());
             }
             foreach ($people as $persona) {
                 $instanceOf[$persona->name] = $instance;
@@ -145,27 +144,25 @@ class PlannerInvariantsTest extends TestCase
 
     public function test_6_a_shorter_plan_is_a_prefix_and_an_appended_scenario_changes_no_earlier_row(): void
     {
-        $planner = new Planner;
         $rows = fn (array $plan) => array_map(fn (RunPlan $run) => $run->toArray(), $plan);
 
-        $this->assertSame($rows(array_slice($this->plan, 0, 2 * 192)), $rows($planner->plan($this->manifest, 1, 2)));
-        $this->assertSame($rows(array_slice($this->plan, 3 * 192, 192)), $rows($planner->plan($this->manifest, 4, 4)));
+        $this->assertSame($rows(array_slice($this->plan, 0, 2 * 192)), $rows($this->study->plan(1, 2)));
+        $this->assertSame($rows(array_slice($this->plan, 3 * 192, 192)), $rows($this->study->plan(4, 4)));
 
-        $data = json_decode(ManifestTest::fixture('probe-manifest.json'), true);
+        $data = FixtureStudy::decode('probe-manifest.json');
         $data['scenarios'][] = ['id' => 7] + array_slice($data['scenarios'][0], 1);
         $data['scenarios'][6]['topic'] = 'Should the ferry run at night?';
-        $sameCore = Manifest::fromJson(json_encode($data));
+        $sameCore = new FixtureStudy($data);
 
-        $this->assertSame($rows($this->plan), $rows($planner->plan($sameCore, 1, 6)));
+        $this->assertSame($rows($this->plan), $rows($sameCore->plan(1, 6)));
     }
 
     public function test_7_no_global_random_state_is_read(): void
     {
-        $planner = new Planner;
         mt_srand(1);
-        $first = array_map(fn (RunPlan $run) => $run->toArray(), $planner->plan($this->manifest, 1, 1));
+        $first = array_map(fn (RunPlan $run) => $run->toArray(), $this->study->plan(1, 1));
         mt_srand(2);
-        $second = array_map(fn (RunPlan $run) => $run->toArray(), $planner->plan($this->manifest, 1, 1));
+        $second = array_map(fn (RunPlan $run) => $run->toArray(), $this->study->plan(1, 1));
 
         $this->assertSame($first, $second);
     }

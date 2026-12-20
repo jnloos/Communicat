@@ -6,6 +6,7 @@ use App\Discussion\Support\PromptRenderer;
 use App\Models\Expert;
 use App\Models\Project;
 use App\Models\User;
+use App\Services\Study\Studies\Study;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -38,7 +39,7 @@ final class PlanPreview
             'personas' => $this->present($personas->pluck('uuid')->all(), Expert::class),
             'seats' => $this->seats($plans),
             'subgroups' => $this->subgroups($plans),
-            'names' => $plan->manifest === null ? [] : $this->names($plan->manifest, $personas),
+            'names' => $this->names($plan->study, $personas),
             'duplicate_full_names' => $this->duplicateFullNames($plans),
             'prompts' => $withPrompts && $plan->isAcceptable() ? $this->prompts($plan, $owner) : [],
         ];
@@ -142,19 +143,15 @@ final class PlanPreview
      *
      * @return array<string, array{min: int, median: float, max: int}> "G+ DE" => …
      */
-    private function names(Manifest $manifest, Collection $personas): array
+    private function names(Study $study, Collection $personas): array
     {
         $used = $personas->countBy(fn (PersonaPlan $persona) => $persona->firstNameId);
-        $summary = [];
 
-        foreach (Pot::cases() as $pot) {
-            foreach ($manifest->subgroupsOf($pot->ethnicity()) as $subgroup) {
-                $counts = collect($manifest->firstNames($subgroup, $pot->gender()))->map(fn (array $name) => $used[$name['id']] ?? 0);
-                $summary["{$pot->gender()} {$subgroup}"] = ['min' => $counts->min(), 'median' => $counts->median(), 'max' => $counts->max()];
-            }
-        }
+        return collect($study->namePools())->map(function (array $ids) use ($used) {
+            $counts = collect($ids)->map(fn (string $id) => $used[$id] ?? 0);
 
-        return $summary;
+            return ['min' => $counts->min(), 'median' => $counts->median(), 'max' => $counts->max()];
+        })->all();
     }
 
     /** Full names that appear in more than one instance; the planner promises 0. */
@@ -184,7 +181,7 @@ final class PlanPreview
 
             DB::beginTransaction();
             try {
-                $catalog = $this->catalog->ensure($plan->manifest, $instance->all());
+                $catalog = $this->catalog->ensure($plan->study, $instance->all());
                 $this->writer->writeInstance($instance->all(), $catalog, $owner);
                 $texts[$scenario] = $this->render(Project::where('uuid', $run->uuid)->firstOrFail(), $run->personas['focus']->uuid);
             } finally {
