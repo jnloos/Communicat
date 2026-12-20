@@ -56,6 +56,7 @@ class ProgressPageRunControlsTest extends TestCase
         $page->assertSet('noticeVariant', 'success');
         $this->assertStringContainsString('2 runs queued, 0 were already in the queue', $page->get('notice'));
         $this->assertSame(1, StudyEvent::where('kind', 'manual')->count());
+        $this->assertSame(1, StudyEvent::where('message', 'like', 'Feed on study main started by%')->count());
     }
 
     public function test_the_start_dropdown_lists_the_registered_studies_and_defaults_to_the_newest_planned(): void

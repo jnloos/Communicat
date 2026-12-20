@@ -31,8 +31,7 @@ class FeedStudy extends Command
         $state = $feed->state();
 
         if ($this->option('stop')) {
-            $feed->stop();
-            $this->info($state === null ? 'No feed was active.' : 'Feed stopped; the queued runs go on.');
+            $this->info($feed->stopByHand() ? 'Feed stopped; the queued runs go on.' : 'No feed was active.');
 
             return self::SUCCESS;
         }

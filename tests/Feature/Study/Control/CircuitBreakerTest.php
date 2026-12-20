@@ -6,15 +6,18 @@ use App\Discussion\ModelDrifted;
 use App\Discussion\Values\JobStatus;
 use App\Events\BreakerTripped;
 use App\Models\JobLog;
+use App\Models\StudyEvent;
 use App\Services\Study\Control\BreakerStreak;
 use App\Services\Study\Control\CircuitBreaker;
 use App\Services\Study\Control\PauseFlag;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Tests\Feature\Study\UsesTemporaryPauseFile;
 use Tests\TestCase;
 
 class CircuitBreakerTest extends TestCase
 {
+    use RefreshDatabase;
     use UsesTemporaryPauseFile;
 
     private CircuitBreaker $breaker;
@@ -68,6 +71,14 @@ class CircuitBreakerTest extends TestCase
         }
 
         $this->assertTripped('streak');
+    }
+
+    public function test_a_trip_is_no_manual_pause(): void
+    {
+        $this->failTurns(8);
+
+        $this->assertTrue($this->pause->active());
+        $this->assertSame(0, StudyEvent::where('kind', 'manual')->count());
     }
 
     public function test_a_rejected_key_trips_at_once(): void

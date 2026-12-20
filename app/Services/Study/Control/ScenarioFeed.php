@@ -55,6 +55,23 @@ class ScenarioFeed
         }
     }
 
+    /**
+     * Ends the feed on a person's order (study:feed --stop, dashboard); the tick ends a finished feed with stop().
+     *
+     * @return bool whether a feed was active
+     */
+    public function stopByHand(): bool
+    {
+        if ($this->state() === null) {
+            return false;
+        }
+
+        $this->stop();
+        ManualEvent::record('manual_feed_stopped');
+
+        return true;
+    }
+
     /** File::replace writes aside and renames, so a reader never sees half a file. */
     private function write(array $state): void
     {

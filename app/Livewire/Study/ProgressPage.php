@@ -4,7 +4,6 @@ namespace App\Livewire\Study;
 
 use App\Livewire\Concerns\NeedsConfirmation;
 use App\Models\Project;
-use App\Models\StudyEvent;
 use App\Services\Study\Control\ContinueReport;
 use App\Services\Study\Control\ContinueRuns;
 use App\Services\Study\Control\ControlRefused;
@@ -16,7 +15,6 @@ use App\Services\Study\Control\StartFeed;
 use App\Services\Study\Progress\StudySnapshot;
 use App\Services\Study\Studies\Studies;
 use App\Services\Study\StudyRuns;
-use App\Services\Study\Watch\AlertLevel;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Component;
 use RuntimeException;
@@ -69,19 +67,14 @@ class ProgressPage extends Component
     {
         $this->notice = null;
 
-        if (app(PauseFlag::class)->pause()) {
-            $this->recordManual('manual_paused');
-        }
+        app(PauseFlag::class)->pauseByHand();
     }
 
     public function resumeStudy(): void
     {
         $this->notice = null;
 
-        if (app(PauseFlag::class)->active()) {
-            app(PauseFlag::class)->resume();
-            $this->recordManual('manual_resumed');
-        }
+        app(PauseFlag::class)->resumeByHand();
     }
 
     public function askToStart(): void
@@ -132,7 +125,6 @@ class ProgressPage extends Component
             return;
         }
 
-        $this->recordManual('manual_feed_started', ['study' => $start->study]);
         $this->notify('started', 'success', [
             'study' => $start->study,
             'scenario' => $start->scenario,
@@ -145,23 +137,21 @@ class ProgressPage extends Component
     public function stopFeed(): void
     {
         $this->notice = null;
-        $feed = app(ScenarioFeed::class);
-
-        if ($feed->state() === null) {
-            $this->notify('no_feed', 'warning');
-
-            return;
-        }
 
         try {
-            $feed->stop();
+            $stopped = app(ScenarioFeed::class)->stopByHand();
         } catch (RuntimeException $e) {
             $this->danger($e->getMessage());
 
             return;
         }
 
-        $this->recordManual('manual_feed_stopped');
+        if (! $stopped) {
+            $this->notify('no_feed', 'warning');
+
+            return;
+        }
+
         $this->notify('feed_stopped', 'success');
     }
 
@@ -290,11 +280,5 @@ class ProgressPage extends Component
     {
         $this->notice = __("study.control.refused.{$e->reason}", $e->params);
         $this->noticeVariant = 'warning';
-    }
-
-    /** @param  array<string, scalar>  $params */
-    private function recordManual(string $key, array $params = []): void
-    {
-        StudyEvent::create(['kind' => 'manual', 'level' => AlertLevel::Info->value, 'message' => __("study.watch.{$key}", ['user' => auth()->user()->name] + $params)]);
     }
 }

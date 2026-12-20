@@ -34,4 +34,29 @@ class PauseFlag
     {
         Queue::resume(RunStudyProject::CONNECTION, RunStudyProject::CONNECTION);
     }
+
+    /** A pause by a person (dashboard); the breaker uses pause() and logs its own event. @return bool whether this call paused it */
+    public function pauseByHand(): bool
+    {
+        if (! $this->pause()) {
+            return false;
+        }
+
+        ManualEvent::record('manual_paused');
+
+        return true;
+    }
+
+    /** @return bool whether this call lifted a pause */
+    public function resumeByHand(): bool
+    {
+        if (! $this->active()) {
+            return false;
+        }
+
+        $this->resume();
+        ManualEvent::record('manual_resumed');
+
+        return true;
+    }
 }

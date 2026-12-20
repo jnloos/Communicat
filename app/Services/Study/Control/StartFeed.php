@@ -10,7 +10,8 @@ use App\Services\Study\StudyRuns;
  *
  * Starts the scenario feed on a study: what `study:queue --by-scenario` does, shared with the
  * dashboard. Queues the open runs of the lowest scenario that has some, then writes the feed
- * state (in that order, so no study:feed tick sees the scenario without job rows).
+ * state (in that order, so no study:feed tick sees the scenario without job rows). Both callers
+ * start by hand, so the start is logged here.
  */
 final class StartFeed
 {
@@ -48,6 +49,7 @@ final class StartFeed
         [$scenario, $ids] = $next;
         $report = $this->queueRuns->queue(Project::whereKey($ids)->get(), $seed);
         $this->feed->start($study, $scenario, $seed);
+        ManualEvent::record('manual_feed_started', ['study' => $study]);
 
         return new FeedStart($study, $scenario, $report);
     }

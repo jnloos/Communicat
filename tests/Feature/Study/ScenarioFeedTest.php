@@ -244,6 +244,31 @@ class ScenarioFeedTest extends TestCase
         Queue::assertNothingPushed();
         $this->assertNull(app(ScenarioFeed::class)->state());
         $this->assertSame(1, StudyEvent::where('kind', 'feed_done')->count());
+        $this->assertSame(0, StudyEvent::where('message', 'like', 'Feed stopped by%')->count(), 'the tick ends a done feed, nobody did');
+    }
+
+    public function test_starting_by_hand_from_the_console_logs_one_manual_event(): void
+    {
+        $this->makeRun('S01');
+
+        $this->artisan('study:queue', ['--by-scenario' => true])->assertSuccessful();
+
+        $event = StudyEvent::where('kind', 'manual')->sole();
+        $this->assertStringContainsString('console', $event->message);
+        $this->assertStringContainsString('Feed on study T started', $event->message);
+    }
+
+    public function test_stopping_by_hand_logs_one_manual_event_only_when_a_feed_was_active(): void
+    {
+        $this->artisan('study:feed', ['--stop' => true])->expectsOutputToContain('No feed was active')->assertSuccessful();
+        $this->assertSame(0, StudyEvent::where('kind', 'manual')->count());
+
+        app(ScenarioFeed::class)->start('T', 'S01', null);
+        $this->artisan('study:feed', ['--stop' => true])->expectsOutputToContain('Feed stopped')->assertSuccessful();
+
+        $event = StudyEvent::where('kind', 'manual')->sole();
+        $this->assertStringContainsString('Feed stopped by console', $event->message);
+        $this->assertNull(app(ScenarioFeed::class)->state());
     }
 
     public function test_the_feed_does_nothing_while_paused(): void
@@ -254,7 +279,7 @@ class ScenarioFeedTest extends TestCase
         $this->artisan('study:feed')->assertSuccessful();
 
         $this->assertSame('S01', app(ScenarioFeed::class)->state()['scenario']);
-        $this->assertSame(0, StudyEvent::count());
+        $this->assertSame(0, StudyEvent::where('kind', '!=', 'manual')->count());
     }
 
     public function test_without_a_feed_the_tick_does_nothing(): void
