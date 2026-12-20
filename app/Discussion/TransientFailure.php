@@ -13,7 +13,7 @@ use Throwable;
 /**
  * The one rule for an error of the infrastructure rather than of the model: the
  * provider or gateway unreachable, rate limited or overloaded, a 5xx, a broadcast
- * that found no Reverb, a locked SQLite file. Such a turn says nothing about the
+ * that found no Reverb, a locked database (SQLite lock, MySQL deadlock or lock wait timeout). Such a turn says nothing about the
  * mechanism under study, so it is recorded as interrupted, not failed, and the
  * study runner waits and retries instead of carrying on.
  *
@@ -29,7 +29,15 @@ final class TransientFailure
             || $e instanceof BroadcastException
             || $e instanceof ProcessTimedOutException
             || ($e instanceof RequestException && $e->response->serverError())
-            || ($e instanceof QueryException && str_contains($e->getMessage(), 'database is locked'))
+            || ($e instanceof QueryException && self::isLockContention($e))
             || ($e instanceof PromptTaskFailed && $e->failure->transient);
+    }
+
+    private static function isLockContention(QueryException $e): bool
+    {
+        // SQLite file lock; MySQL/MariaDB deadlock (SQLSTATE 40001, error 1213) and lock wait timeout (error 1205).
+        return str_contains($e->getMessage(), 'database is locked')
+            || (string) $e->getCode() === '40001'
+            || in_array($e->errorInfo[1] ?? null, [1213, 1205], true);
     }
 }
