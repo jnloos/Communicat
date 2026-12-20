@@ -9,10 +9,11 @@ use App\Models\User;
 use App\Services\Study\Control\GiveUp;
 use App\Services\Study\Control\ReplaceRun;
 use App\Services\Study\Planning\PlanWriter;
-use App\Services\Study\Planning\RunPlan;
+use App\Services\Study\Studies\Main\MainRun;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
+use Tests\Feature\Study\PlansBatches;
 use Tests\Feature\Study\RegistersFixtureStudy;
 use Tests\TestCase;
 
@@ -20,7 +21,7 @@ class ReplaceStudyRunTest extends TestCase
 {
     use RefreshDatabase, RegistersFixtureStudy;
 
-    private RunPlan $plan;
+    private MainRun $plan;
 
     private Project $original;
 
@@ -32,9 +33,9 @@ class ReplaceStudyRunTest extends TestCase
         $study = PlanWriterTest::tiny();
         $this->registerStudy($study);
         $owner = User::factory()->create(['is_admin' => true]);
-        app(PlanWriter::class)->write($study, $study->plan(1, 1), $owner);
+        app(PlanWriter::class)->write($study, PlansBatches::range($study, 1, 1), $owner);
 
-        $this->plan = $study->plan(1, 1)[5];
+        $this->plan = PlansBatches::range($study, 1, 1)[5];
         $this->original = Project::where('uuid', $this->plan->uuid)->firstOrFail();
     }
 
@@ -48,7 +49,7 @@ class ReplaceStudyRunTest extends TestCase
             ->assertSuccessful();
 
         $this->assertSame($projects + 1, Project::count());
-        $new = Project::where('uuid', $this->plan->attempt(2)->uuid)->firstOrFail();
+        $new = Project::where('uuid', $this->plan->withAttempt(2)->uuid)->firstOrFail();
         $this->assertNotSame($this->original->uuid, $new->uuid);
 
         foreach (['description', 'model', 'pipeline', 'turn_budget', 'seed'] as $column) {
@@ -84,7 +85,7 @@ class ReplaceStudyRunTest extends TestCase
     {
         app(GiveUp::class)->mark($this->original);
         $this->artisan('study:replace', ['project' => $this->original->id])->assertSuccessful();
-        $second = Project::where('uuid', $this->plan->attempt(2)->uuid)->firstOrFail();
+        $second = Project::where('uuid', $this->plan->withAttempt(2)->uuid)->firstOrFail();
 
         // The first replacement is still running: no second one beside it.
         $this->artisan('study:replace', ['project' => $this->original->id])->assertFailed();
@@ -94,7 +95,7 @@ class ReplaceStudyRunTest extends TestCase
         $this->artisan('study:replace', ['project' => $second->id])
             ->expectsOutputToContain($this->plan->key.':a3')
             ->assertSuccessful();
-        $third = Project::where('uuid', $this->plan->attempt(3)->uuid)->firstOrFail();
+        $third = Project::where('uuid', $this->plan->withAttempt(3)->uuid)->firstOrFail();
         $this->assertSame($this->original->experts->pluck('id')->all(), $third->experts->pluck('id')->all());
 
         $this->assertSame(66, Project::count());
@@ -109,7 +110,7 @@ class ReplaceStudyRunTest extends TestCase
 
             $this->artisan('study:replace', ['project' => $this->original->id])->expectsOutputToContain($this->plan->key.':a'.$attempt)->assertSuccessful();
 
-            $previous = Project::where('uuid', $this->plan->attempt($attempt)->uuid)->firstOrFail();
+            $previous = Project::where('uuid', $this->plan->withAttempt($attempt)->uuid)->firstOrFail();
         }
 
         app(GiveUp::class)->mark($previous);
@@ -145,11 +146,11 @@ class ReplaceStudyRunTest extends TestCase
 
     public function test_the_attempt_plan_differs_in_key_and_uuid_only(): void
     {
-        $second = $this->plan->attempt(2);
+        $second = $this->plan->withAttempt(2);
 
         $this->assertSame($this->plan->key.':a2', $second->key);
         $this->assertNotSame($this->plan->uuid, $second->uuid);
-        $this->assertSame($this->plan->attempt(1)->uuid, $this->plan->uuid);
+        $this->assertSame($this->plan->withAttempt(1)->uuid, $this->plan->uuid);
         $this->assertSame(
             array_diff_key($this->plan->toArray(), ['key' => 1, 'uuid' => 1, 'title' => 1]),
             array_diff_key($second->toArray(), ['key' => 1, 'uuid' => 1, 'title' => 1]),

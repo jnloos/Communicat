@@ -44,7 +44,7 @@ final class IntegrityCheck
         $study ??= StudyRuns::newest();
 
         if ($study !== null) {
-            $scenarios = TagValue::whereIn('tag_category_id', StudyRuns::categoryIds('scenario'))->pluck('name')->unique()->sort(SORT_NATURAL);
+            $scenarios = TagValue::whereIn('tag_category_id', StudyRuns::categoryIds('batch'))->pluck('name')->unique()->sort(SORT_NATURAL);
 
             foreach ($scenarios as $scenario) {
                 $this->scanScenario($study, $scenario);

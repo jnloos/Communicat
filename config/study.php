@@ -20,19 +20,23 @@ return [
     // Smoke run with canned answers instead of the model (App\Services\Study\Smoke\FakeLlm).
     'fake_llm' => (bool) env('STUDY_FAKE_LLM', false),
 
-    // The project tag categories the planner sets on every study cell (names as in Settings → Tags).
+    // The project tag categories every study's runs share (names as in Settings → Tags); a study declares its own
+    // on top (Run::tagCategories()).
     'tags' => [
+        'study' => 'study',
+        // The batch of a run. The name `scenario` is kept so data planned before batches existed keeps working.
+        'batch' => 'scenario',
+        'pipeline' => 'pipeline',
+        // Main-study categories, read only by StudyProgress until the main dashboard takes them over (MainRun::tagCategories()).
         'focus' => 'focus profile',
         'duo' => 'duo profile',
-        'scenario' => 'scenario',
-        'study' => 'study',
         'block' => 'block',
         'focus_seat' => 'focus seat',
-        'pipeline' => 'pipeline',
         // Set by GiveUp on a run given up for good; study:queue skips it.
         'superseded' => 'superseded',
     ],
 
+    // Read only by StudyProgress until the main dashboard takes it over (MainPersona::tagCategories() declares the categories).
     // The persona tag categories the planner sets on every study persona.
     'persona_tags' => [
         'study' => 'study',

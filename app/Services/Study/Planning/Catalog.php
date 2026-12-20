@@ -6,6 +6,8 @@ use App\Discussion\Values\AttributeVisibility;
 use App\Models\PersonaAttribute;
 use App\Models\TagCategory;
 use App\Models\TagScope;
+use App\Services\Study\Studies\Persona;
+use App\Services\Study\Studies\Run;
 use App\Services\Study\Studies\Study;
 use App\Services\Tags\TagNames;
 use Illuminate\Support\Collection;
@@ -14,7 +16,7 @@ use Illuminate\Support\Collection;
  * Thesis study, see docs/study.md.
  *
  * The tag categories, tag values and attribute definitions study:plan writes with
- * (spec 3): matched by name like everywhere else, created where missing, never
+ * (spec 3), the categories as the study's runs and personas declare them: matched by name like everywhere else, created where missing, never
  * changed. A definition whose templates differ from the study's refuses the
  * plan, because started runs have frozen the existing templates and the
  * prompts would no longer be the ones the study describes.
@@ -45,17 +47,19 @@ final class Catalog
     }
 
     /**
-     * Run inside a transaction; call problems() first.
+     * Run inside a transaction; call problems() first. The tag categories are those the runs and personas declare
+     * (Run::tagCategories(), Persona::tagCategories()).
      *
-     * @param  list<RunPlan>  $plans
+     * @param  list<Run>  $plans
      */
     public function ensure(Study $study, array $plans): CatalogIds
     {
         $attributes = $this->attributes($study);
+        $personas = collect($plans)->flatMap(fn (Run $run) => $run->seating())->all();
 
         return new CatalogIds(
-            projectTags: $this->tags(TagScope::Project, config('study.tags'), $this->projectValues($plans)),
-            personaTags: $this->tags(TagScope::Persona, config('study.persona_tags'), $this->personaValues($plans)),
+            projectTags: $this->tags(TagScope::Project, $this->schema($plans, fn (Run $run) => $run->tagCategories(), fn (Run $run) => $run->tags())),
+            personaTags: $this->tags(TagScope::Persona, $this->schema($personas, fn (Persona $persona) => $persona->tagCategories(), fn (Persona $persona) => $persona->tags())),
             attributes: $attributes,
             visibilities: PersonaAttribute::pluck('id')->mapWithKeys(fn (int $id) => [
                 $id => in_array($id, $attributes, true) ? AttributeVisibility::All : AttributeVisibility::None,
@@ -83,17 +87,17 @@ final class Catalog
     }
 
     /**
-     * @param  array<string, string>  $names  config key => category name
-     * @param  array<string, list<string>>  $values  config key => value names, in the order to create them
+     * @param  array<string, array{0: string, 1: list<string>}>  $schema  tag key => [category name, value names in the order to create them]
+     * @return array<string, array{0: int, 1: array<string, int>}> tag key => [category id, value name => value id]
      */
-    private function tags(TagScope $scope, array $names, array $values): array
+    private function tags(TagScope $scope, array $schema): array
     {
         $categories = TagCategory::ofScope($scope)->with('values')->get();
         $ids = [];
 
-        foreach ($values as $key => $wanted) {
-            $category = $categories->first(fn (TagCategory $category) => TagNames::same($category->name, $names[$key]))
-                ?? TagCategory::create(['scope' => $scope, 'name' => $names[$key]])->setRelation('values', new Collection);
+        foreach ($schema as $key => [$name, $wanted]) {
+            $category = $categories->first(fn (TagCategory $category) => TagNames::same($category->name, $name))
+                ?? TagCategory::create(['scope' => $scope, 'name' => $name])->setRelation('values', new Collection);
             $ids[$key] = [$category->id, $this->valueIds($category, $wanted)];
         }
 
@@ -113,47 +117,39 @@ final class Catalog
         return $ids;
     }
 
-    /** @return array<string, list<string>> */
-    private function projectValues(array $plans): array
+    /**
+     * The categories of the items in the order their keys first appear; the values of a category are the list its
+     * TagSpec gives, else the values the items carry, naturally sorted (so S2 comes before S10).
+     *
+     * @template T of Run|Persona
+     *
+     * @param  list<T>  $items
+     * @param  callable(T): array<string, TagSpec>  $categories
+     * @param  callable(T): array<string, string>  $tags
+     * @return array<string, array{0: string, 1: list<string>}> tag key => [category name, value names]
+     */
+    private function schema(array $items, callable $categories, callable $tags): array
     {
-        // Canonical order P0..P3 × S±: the progress page lays out its grid by value position.
-        $profiles = [];
-        foreach (Pot::cases() as $pot) {
-            $profiles[] = $pot->profile('h');
-            $profiles[] = $pot->profile('l');
+        $schema = [];
+        $observed = [];
+
+        foreach ($items as $item) {
+            foreach ($categories($item) as $key => $spec) {
+                $schema[$key] ??= [$spec->name, $spec->values];
+            }
+            foreach ($tags($item) as $key => $value) {
+                $observed[$key][$value] = true;
+            }
         }
 
-        return [
-            'study' => $this->distinct($plans, fn (RunPlan $run) => $run->study),
-            'scenario' => $this->distinct($plans, fn (RunPlan $run) => $run->tags()['scenario']),
-            'block' => $this->distinct($plans, fn (RunPlan $run) => $run->tags()['block']),
-            'focus' => $profiles,
-            'duo' => $profiles,
-            'focus_seat' => ['1', '2', '3'],
-            'pipeline' => $this->distinct($plans, fn (RunPlan $run) => $run->pipelineName()),
-        ];
-    }
+        foreach ($schema as $key => $category) {
+            if ($category[1] === null) {
+                $values = array_map('strval', array_keys($observed[$key] ?? []));
+                sort($values, SORT_NATURAL);
+                $schema[$key][1] = $values;
+            }
+        }
 
-    /** @return array<string, list<string>> */
-    private function personaValues(array $plans): array
-    {
-        $personas = collect($plans)->flatMap(fn (RunPlan $run) => array_values($run->personas));
-
-        return [
-            'study' => $this->distinct($plans, fn (RunPlan $run) => $run->study),
-            'first_name' => $this->distinct($personas->all(), fn (PersonaPlan $persona) => $persona->firstNameId),
-            'subgroup' => $this->distinct($personas->all(), fn (PersonaPlan $persona) => $persona->subgroup),
-            'focus' => ['true', 'false'],
-            'description' => ['A', 'B', 'C'],
-        ];
-    }
-
-    /** @return list<string> naturally sorted, so S2 comes before S10 */
-    private function distinct(array $items, callable $value): array
-    {
-        $values = array_values(array_unique(array_map($value, $items)));
-        sort($values, SORT_NATURAL);
-
-        return $values;
+        return $schema;
     }
 }

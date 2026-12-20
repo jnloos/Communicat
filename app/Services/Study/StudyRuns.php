@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * Thesis study, see docs/study.md.
  *
- * The runs of a study, read from the project tags the planner sets (`study`, `scenario`); there is no table
+ * The runs of a study, read from the project tags the planner sets (`study`, `batch`); there is no table
  * of studies or waves.
  */
 final class StudyRuns
@@ -30,12 +30,12 @@ final class StudyRuns
         return $valueId === null ? null : TagValue::whereKey($valueId)->value('name');
     }
 
-    /** @return Builder<Project> the runs of the study, or of one of its scenarios (`S03`) */
-    public static function of(string $study, ?string $scenario = null): Builder
+    /** @return Builder<Project> the runs of the study, or of one of its batches (`S03`) */
+    public static function of(string $study, ?string $batch = null): Builder
     {
         $query = Project::query();
 
-        foreach (array_filter(['study' => $study, 'scenario' => $scenario], fn (?string $value) => $value !== null) as $key => $value) {
+        foreach (array_filter(['study' => $study, 'batch' => $batch], fn (?string $value) => $value !== null) as $key => $value) {
             $valueIds = TagValue::whereIn('tag_category_id', self::categoryIds($key))->where('name', $value)->pluck('id');
             $query->whereHas('tagValues', fn ($tagged) => $tagged->whereIn('tag_values.id', $valueIds));
         }

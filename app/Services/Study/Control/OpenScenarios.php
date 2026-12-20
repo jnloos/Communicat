@@ -90,7 +90,7 @@ class OpenScenarios
         return DB::table('taggables')
             ->join('tag_values', 'tag_values.id', '=', 'taggables.tag_value_id')
             ->where('taggables.taggable_type', (new Project)->getMorphClass())
-            ->whereIn('taggables.tag_category_id', StudyRuns::categoryIds('scenario'))
+            ->whereIn('taggables.tag_category_id', StudyRuns::categoryIds('batch'))
             ->whereIn('taggables.taggable_id', $runs->modelKeys())
             ->pluck('tag_values.name', 'taggables.taggable_id')
             ->all();

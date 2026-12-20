@@ -61,8 +61,8 @@ class StudyProgress
             'remaining' => max(0, (int) $project->turn_budget - ($spoken[$project->id] ?? 0)),
             'state' => $this->state($spoken[$project->id] ?? 0, (int) $project->turn_budget, isset($givenUp[$project->id])),
             // Only a cell placed by scenario and block can be told apart from its neighbours.
-            'cell' => isset($tags[$project->id]['scenario'], $tags[$project->id]['block'])
-                ? implode('|', [$project->pipeline, ...array_map(fn (string $key) => $tags[$project->id][$key] ?? '', ['study', 'scenario', 'block', 'focus', 'duo'])])
+            'cell' => isset($tags[$project->id]['batch'], $tags[$project->id]['block'])
+                ? implode('|', [$project->pipeline, ...array_map(fn (string $key) => $tags[$project->id][$key] ?? '', ['study', 'batch', 'block', 'focus', 'duo'])])
                 : null,
         ]);
 

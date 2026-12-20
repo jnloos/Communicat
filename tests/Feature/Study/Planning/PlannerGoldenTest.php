@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Study\Planning;
 
-use App\Services\Study\Planning\RunPlan;
+use App\Services\Study\Studies\Main\MainRun;
 use Tests\Feature\Study\FixtureStudy;
 use Tests\TestCase;
 
@@ -21,8 +21,8 @@ class PlannerGoldenTest extends TestCase
 
     public static function render(): string
     {
-        $plan = FixtureStudy::fixture('tiny-manifest.json')->plan(1, 1);
+        $plan = FixtureStudy::fixture('tiny-manifest.json')->plan('S01');
 
-        return json_encode(array_map(fn (RunPlan $run) => $run->toArray(), $plan), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)."\n";
+        return json_encode(array_map(fn (MainRun $run) => $run->toArray(), $plan), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)."\n";
     }
 }

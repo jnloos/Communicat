@@ -25,7 +25,7 @@ class StudyVerifyTest extends TestCase
         parent::setUp();
 
         $planning = app(StudyPlanning::class);
-        $planning->apply($planning->prepare(FixtureStudy::fixture('tiny-manifest.json'), 1, 1), User::factory()->create(['is_admin' => true]));
+        $planning->apply($planning->prepare(FixtureStudy::fixture('tiny-manifest.json'), ['S01']), User::factory()->create(['is_admin' => true]));
         $this->runs = Project::orderBy('id')->get()->all();
     }
 

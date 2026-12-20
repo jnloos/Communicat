@@ -7,6 +7,8 @@ use App\Models\Expert;
 use App\Models\Project;
 use App\Models\ProjectGroup;
 use App\Models\User;
+use App\Services\Study\Studies\Persona;
+use App\Services\Study\Studies\Run;
 use App\Services\Study\Studies\Study;
 use Illuminate\Support\Facades\DB;
 
@@ -31,7 +33,7 @@ final class PlanWriter
     /**
      * Why writing these plans would not give what the study describes.
      *
-     * @param  list<RunPlan>  $plans
+     * @param  list<Run>  $plans
      * @return list<string>
      */
     public function problems(Study $study, array $plans): array
@@ -40,8 +42,8 @@ final class PlanWriter
     }
 
     /**
-     * @param  list<RunPlan>  $plans
-     * @param  (callable(int $scenario): void)|null  $progress  called after each scenario
+     * @param  list<Run>  $plans
+     * @param  (callable(string $batch): void)|null  $progress  called after each batch
      *
      * @throws PlanRefused
      */
@@ -54,49 +56,48 @@ final class PlanWriter
 
         $catalog = DB::transaction(fn () => $this->catalog->ensure($study, $plans));
 
-        foreach (collect($plans)->groupBy('scenario') as $scenario => $runs) {
-            foreach ($runs->groupBy('block') as $instance) {
+        foreach (collect($plans)->groupBy(fn (Run $run) => $run->batch()) as $batch => $runs) {
+            foreach ($runs->groupBy(fn (Run $run) => $run->unit()) as $instance) {
                 DB::transaction(fn () => $this->writeInstance($instance->all(), $catalog, $owner));
             }
 
             if ($progress !== null) {
-                $progress($scenario);
+                $progress((string) $batch);
             }
         }
     }
 
     /**
-     * The runs of one instance (scenario × block) and their personas (six, or up to
-     * fourteen seated by block, where the description follows the seat). Each run
-     * goes into the owner's sidebar group of its design cell. Public for the
+     * The runs of one unit of a batch (main: scenario × block) and their personas.
+     * Each run goes into the owner's sidebar group (Run::group()). Public for the
      * preview, which writes one instance and rolls it back.
      *
-     * @param  list<RunPlan>  $runs
+     * @param  list<Run>  $runs
      */
     public function writeInstance(array $runs, CatalogIds $catalog, User $owner): void
     {
-        $existing = Project::whereIn('uuid', array_map(fn (RunPlan $run) => $run->uuid, $runs))->pluck('uuid')->flip();
+        $existing = Project::whereIn('uuid', array_map(fn (Run $run) => $run->uuid(), $runs))->pluck('uuid')->flip();
         $experts = [];
 
         foreach ($runs as $run) {
-            $seated = array_map(fn (PersonaPlan $persona) => $experts[$persona->uuid] ??= $this->persona($persona, $catalog), $run->seating());
+            $seated = array_map(fn (Persona $persona) => $experts[$persona->uuid()] ??= $this->persona($persona, $catalog), $run->seating());
 
-            if ($existing->has($run->uuid)) {
+            if ($existing->has($run->uuid())) {
                 continue;
             }
 
-            $project = $this->openProject->handle($owner, $run->projectAttributes(), $seated, $catalog->projectTags($run), $catalog->visibilities, $run->uuid);
-            $project->fileInGroupFor($owner, ProjectGroup::firstOrCreate(['user_id' => $owner->id, 'name' => "{$run->cell()} ({$run->study})"])->id);
+            $project = $this->openProject->handle($owner, $run->projectAttributes(), $seated, $catalog->projectTags($run), $catalog->visibilities, $run->uuid());
+            $project->fileInGroupFor($owner, ProjectGroup::firstOrCreate(['user_id' => $owner->id, 'name' => $run->group()])->id);
         }
     }
 
     /** @throws PlanRefused when the persona exists but no longer says what its uuid promises */
-    private function persona(PersonaPlan $plan, CatalogIds $catalog): Expert
+    private function persona(Persona $plan, CatalogIds $catalog): Expert
     {
-        $expert = Expert::where('uuid', $plan->uuid)->first();
+        $expert = Expert::where('uuid', $plan->uuid())->first();
 
         if ($expert === null) {
-            $expert = (new Expert)->forceFill(['uuid' => $plan->uuid, 'name' => $plan->name, 'description' => $plan->description]);
+            $expert = (new Expert)->forceFill(['uuid' => $plan->uuid(), 'name' => $plan->name(), 'description' => $plan->description()]);
             $expert->save();
             $expert->syncAttributeValues($catalog->attributeValues($plan));
             $expert->syncTags($catalog->personaTags($plan));
@@ -105,12 +106,12 @@ final class PlanWriter
         }
 
         $actual = [$expert->name, $expert->description, $expert->personaAttributes->pluck('pivot.value', 'id')->only(array_keys($catalog->attributeValues($plan)))->all()];
-        $wanted = [$plan->name, $plan->description, $catalog->attributeValues($plan)];
+        $wanted = [$plan->name(), $plan->description(), $catalog->attributeValues($plan)];
         ksort($actual[2]);
         ksort($wanted[2]);
 
         if ($actual !== $wanted) {
-            throw new PlanRefused(["Persona {$plan->uuid} ({$expert->name}) was changed by hand: name, description or attributes differ from its plan."]);
+            throw new PlanRefused(["Persona {$plan->uuid()} ({$expert->name}) was changed by hand: name, description or attributes differ from its plan."]);
         }
 
         // Tags reach no prompt and stay writable on a locked persona; add what is missing, change nothing.
@@ -125,28 +126,29 @@ final class PlanWriter
     /**
      * Planned full names that another persona already carries (a pilot or probe
      * persona): two people of one name in the data could not be told apart.
-     * A name may come back from earlier planned scenarios of this study under another uuid
+     * A name may come back from earlier planned batches of this study under another uuid
      * (another scenario's title and text), so this study's own personas are read
-     * from every scenario up to the last one planned, not from these plans alone.
+     * from every batch up to the last one planned, not from these plans alone.
      *
-     * @param  list<RunPlan>  $plans
+     * @param  list<Run>  $plans
      * @return list<string>
      */
     private function foreignNames(Study $study, array $plans): array
     {
-        $last = max([0, ...array_map(fn (RunPlan $run) => $run->scenario, $plans)]);
-        $own = $last === 0 ? [] : $study->plan(1, $last);
+        $batches = $study->batches();
+        $last = max([-1, ...array_map(fn (Run $run) => (int) array_search($run->batch(), $batches, true), $plans)]);
+        $own = $last < 0 ? [] : BatchPlans::upTo($study, $batches[$last]);
 
         $planned = [];
         foreach ($plans as $run) {
-            foreach ($run->personas as $persona) {
-                $planned[$persona->name] = [];
+            foreach ($run->seating() as $persona) {
+                $planned[$persona->name()] = [];
             }
         }
         foreach ($own as $run) {
-            foreach ($run->personas as $persona) {
-                if (isset($planned[$persona->name])) {
-                    $planned[$persona->name][$persona->uuid] = true;
+            foreach ($run->seating() as $persona) {
+                if (isset($planned[$persona->name()])) {
+                    $planned[$persona->name()][$persona->uuid()] = true;
                 }
             }
         }

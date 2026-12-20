@@ -155,7 +155,7 @@ class ControlServicesTest extends TestCase
     {
         $project = Project::factory()->create(['turn_budget' => 2]);
 
-        foreach (['study' => $study, 'scenario' => $scenario] as $category => $name) {
+        foreach (['study' => $study, 'batch' => $scenario] as $category => $name) {
             $value = $this->value(config("study.tags.{$category}"), $name);
             $project->setTag($this->categories[config("study.tags.{$category}")], $value);
         }

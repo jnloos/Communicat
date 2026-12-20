@@ -2,19 +2,22 @@
 
 namespace App\Services\Study\Studies;
 
-use App\Services\Study\Planning\Planner;
-use App\Services\Study\Planning\Pot;
+use App\Livewire\Study\ProgressPage;
+use App\Services\Study\Studies\Main\MainPlanReport;
+use App\Services\Study\Studies\Main\Planner;
+use App\Services\Study\Studies\Main\Pot;
+use InvalidArgumentException;
 
 /**
  * Thesis study, see docs/study.md.
  *
  * The main study: 16 name blocks (focus pot × duo pot) × 4 status cells × 3 pipelines per
- * scenario, planned by the Planner. The design is defined here; names and scenarios are data
- * in resources/study/main (names.json, scenarios/sNN.json). Once runs are planned, only append
+ * scenario, planned by the Planner; a scenario is a batch (S01, S02, ...). The design is defined here; names
+ * and scenarios are data in resources/study/main (names.json, scenarios/sNN.json). Once runs are planned, only append
  * scenarios: changing anything else changes the study, and study:replace recomputes a run
  * from the class and files as they are now.
  */
-class MainStudy implements Study
+class MainStudy implements DescribesPlan, Study
 {
     private const GENDERS = ['G+' => 'man', 'G-' => 'woman'];
 
@@ -78,9 +81,40 @@ class MainStudy implements Study
         return range(1, Pot::BLOCKS);
     }
 
-    public function plan(int $from, int $to): array
+    /** @return list<string> S01, S02, ... one per scenario file */
+    public function batches(): array
     {
-        return (new Planner)->plan($this, $from, $to);
+        $count = count($this->scenarios());
+
+        return array_map(fn (int $id) => sprintf('S%02d', $id), $count > 0 ? range(1, $count) : []);
+    }
+
+    /** @return list<Main\MainRun> */
+    public function plan(string $batch): array
+    {
+        $position = array_search($batch, $this->batches(), true);
+
+        if ($position === false) {
+            throw new InvalidArgumentException("Study {$this->name()} has no batch {$batch}.");
+        }
+
+        return (new Planner)->plan($this, $position + 1);
+    }
+
+    /** Placeholder until the standard dashboard replaces the page; nothing renders it yet. */
+    public function dashboard(): string
+    {
+        return ProgressPage::class;
+    }
+
+    public function describe(array $runs): array
+    {
+        return (new MainPlanReport($this))->describe($runs);
+    }
+
+    public function promptSamples(array $runs): array
+    {
+        return (new MainPlanReport($this))->promptSamples($runs);
     }
 
     /** The Gender attribute's value for 'G+' or 'G-'. */
@@ -118,6 +152,11 @@ class MainStudy implements Study
         return $this->names()['excluded_full_names'] ?? [];
     }
 
+    /**
+     * The first-name pools, for the preview's table of how evenly each pool is used.
+     *
+     * @return array<string, list<string>> pool label => first-name ids
+     */
     public function namePools(): array
     {
         $pools = [];
@@ -138,11 +177,6 @@ class MainStudy implements Study
             fn (string $file) => $this->json($file),
             $this->scenarioFiles(),
         );
-    }
-
-    public function scenarioCount(): int
-    {
-        return count($this->scenarios());
     }
 
     /** @param  int  $id  1-based, as in the file name */

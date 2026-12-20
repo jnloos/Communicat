@@ -2,21 +2,22 @@
 
 namespace Tests\Feature\Study\Planning;
 
-use App\Services\Study\Planning\RunPlan;
+use App\Services\Study\Studies\Main\MainRun;
 use Tests\Feature\Study\FixtureStudy;
+use Tests\Feature\Study\PlansBatches;
 use Tests\TestCase;
 
 /** "name_draw": "reuse": names are drawn with replacement, so a full name comes back across instances. */
 class NameReuseTest extends TestCase
 {
-    /** @var list<RunPlan> */
+    /** @var list<MainRun> */
     private array $plan;
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->plan = PlannerBlockSeatingTest::blockStudy()->plan(1, 24);
+        $this->plan = PlansBatches::range(PlannerBlockSeatingTest::blockStudy(), 1, 24);
     }
 
     public function test_the_probe_names_carry_24_scenarios_and_names_come_back_across_instances(): void
@@ -61,7 +62,7 @@ class NameReuseTest extends TestCase
         $data['name_draw'] = 'reuse';
         $data['excluded_full_names'] = [$excluded];
 
-        foreach (new FixtureStudy($data)->plan(1, 6) as $run) {
+        foreach (PlansBatches::range(new FixtureStudy($data), 1, 6) as $run) {
             foreach ($run->personas as $persona) {
                 $this->assertNotSame($excluded, $persona->name, $run->key);
             }

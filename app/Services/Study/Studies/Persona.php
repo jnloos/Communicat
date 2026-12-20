@@ -1,0 +1,29 @@
+<?php
+
+namespace App\Services\Study\Studies;
+
+use App\Services\Study\Planning\TagSpec;
+
+/**
+ * Thesis study, see docs/study.md.
+ *
+ * One planned persona: name, description and attributes, plus the tags the analysis reads. Its uuid addresses its
+ * content, so the same persona in several runs is one record as long as its content agrees.
+ */
+interface Persona
+{
+    public function uuid(): string;
+
+    public function name(): string;
+
+    public function description(): string;
+
+    /** @return array<string, string> attribute name => value; the names are keys of Study::attributes() */
+    public function attributes(): array;
+
+    /** @return array<string, string> tag key => value */
+    public function tags(): array;
+
+    /** @return array<string, TagSpec> persona tag key => category; the same keys as tags() */
+    public function tagCategories(): array;
+}

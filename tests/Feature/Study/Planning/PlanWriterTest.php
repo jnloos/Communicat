@@ -16,6 +16,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Study\FixtureStudy;
+use Tests\Feature\Study\PlansBatches;
 use Tests\TestCase;
 
 class PlanWriterTest extends TestCase
@@ -40,7 +41,7 @@ class PlanWriterTest extends TestCase
         $this->assertSame(64, Project::count());
         $this->assertSame(16 * 6, Expert::count());
 
-        $run = $study->plan(1, 1)[5];
+        $run = PlansBatches::range($study, 1, 1)[5];
         $project = Project::where('uuid', $run->uuid)->firstOrFail();
 
         $this->assertSame([$run->title(), $run->topic, 'openai-gpt-5-mini', 'ScorePipeline', 30, $run->seed],
@@ -121,7 +122,7 @@ class PlanWriterTest extends TestCase
     public function test_applying_again_adds_a_missing_focus_tag(): void
     {
         $this->write(self::tiny(), 1, 1);
-        $focusUuid = self::tiny()->plan(1, 1)[0]->personas['focus']->uuid;
+        $focusUuid = PlansBatches::range(self::tiny(), 1, 1)[0]->personas['focus']->uuid;
         $expert = Expert::where('uuid', $focusUuid)->firstOrFail();
         $expert->tagValues()->detach($expert->tagValues->firstWhere('category.name', 'focus persona'));
         $projects = Project::count();
@@ -140,7 +141,7 @@ class PlanWriterTest extends TestCase
         $this->assertSame(16 * 4 * 3, Project::count());
         // One record per person, title and drawn seat (the description follows the seat).
         $records = [];
-        foreach ($study->plan(1, 1) as $run) {
+        foreach (PlansBatches::range($study, 1, 1) as $run) {
             foreach ($run->personas as $persona) {
                 $records[$persona->uuid] = true;
             }
@@ -151,7 +152,7 @@ class PlanWriterTest extends TestCase
 
     public function test_a_planned_name_held_by_another_persona_refuses(): void
     {
-        $name = self::tiny()->plan(1, 1)[40]->personas['duo2']->name;
+        $name = PlansBatches::range(self::tiny(), 1, 1)[40]->personas['duo2']->name;
         Expert::factory()->create(['name' => $name]);
 
         $this->assertRefused(fn () => $this->write(self::tiny(), 1, 1), $name);
@@ -181,7 +182,7 @@ class PlanWriterTest extends TestCase
         $this->write(self::tiny(appended: true, reuse: true), 2, 2);
 
         $this->assertSame(128, Project::count());
-        $namesOfScenario2 = array_map(fn ($run) => $run->personas['focus']->name, self::tiny(appended: true, reuse: true)->plan(2, 2));
+        $namesOfScenario2 = array_map(fn ($run) => $run->personas['focus']->name, PlansBatches::range(self::tiny(appended: true, reuse: true), 2, 2));
         $this->assertNotEmpty(array_intersect($namesOfScenario1, $namesOfScenario2), 'No name came back, so the test proves nothing.');
     }
 
@@ -203,7 +204,7 @@ class PlanWriterTest extends TestCase
 
     private function write(FixtureStudy $study, int $from, int $to): void
     {
-        app(PlanWriter::class)->write($study, $study->plan($from, $to), $this->owner);
+        app(PlanWriter::class)->write($study, PlansBatches::range($study, $from, $to), $this->owner);
     }
 
     private function assertRefused(callable $write, string $expected): void

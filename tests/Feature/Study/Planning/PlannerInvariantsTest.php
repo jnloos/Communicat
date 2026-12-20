@@ -2,10 +2,11 @@
 
 namespace Tests\Feature\Study\Planning;
 
-use App\Services\Study\Planning\PersonaPlan;
-use App\Services\Study\Planning\Pot;
-use App\Services\Study\Planning\RunPlan;
+use App\Services\Study\Studies\Main\MainPersona;
+use App\Services\Study\Studies\Main\MainRun;
+use App\Services\Study\Studies\Main\Pot;
 use Tests\Feature\Study\FixtureStudy;
+use Tests\Feature\Study\PlansBatches;
 use Tests\TestCase;
 
 /** The invariants of spec section 2.5, each on the probe study. */
@@ -13,7 +14,7 @@ class PlannerInvariantsTest extends TestCase
 {
     private FixtureStudy $study;
 
-    /** @var list<RunPlan> */
+    /** @var list<MainRun> */
     private array $plan;
 
     protected function setUp(): void
@@ -21,14 +22,14 @@ class PlannerInvariantsTest extends TestCase
         parent::setUp();
 
         $this->study = FixtureStudy::fixture('probe-manifest.json');
-        $this->plan = $this->study->plan(1, 6);
+        $this->plan = PlansBatches::range($this->study, 1, 6);
     }
 
     public function test_a_persona_of_another_study_is_another_record(): void
     {
         $other = FixtureStudy::decode('probe-manifest.json');
         $other['study'] = 'other';
-        $plan = new FixtureStudy($other)->plan(1, 1);
+        $plan = PlansBatches::range(new FixtureStudy($other), 1, 1);
 
         $this->assertSame($this->plan[0]->personas['focus']->name, $plan[0]->personas['focus']->name);
         $this->assertNotSame($this->plan[0]->personas['focus']->uuid, $plan[0]->personas['focus']->uuid);
@@ -37,8 +38,8 @@ class PlannerInvariantsTest extends TestCase
     public function test_1_every_scenario_has_16_instances_of_4_status_cells_per_pipeline(): void
     {
         $this->assertCount(6 * 16 * 4 * 3, $this->plan);
-        $this->assertCount(count($this->plan), array_unique(array_map(fn (RunPlan $run) => $run->key, $this->plan)));
-        $this->assertCount(count($this->plan), array_unique(array_map(fn (RunPlan $run) => $run->uuid, $this->plan)));
+        $this->assertCount(count($this->plan), array_unique(array_map(fn (MainRun $run) => $run->key, $this->plan)));
+        $this->assertCount(count($this->plan), array_unique(array_map(fn (MainRun $run) => $run->uuid, $this->plan)));
         $this->assertSame('probe:s03:b07:hl:ScorePipeline', $this->runAt(3, 7, 'h', 'l', 'ScorePipeline')->key);
     }
 
@@ -46,8 +47,8 @@ class PlannerInvariantsTest extends TestCase
     {
         foreach ($this->instances() as $runs) {
             foreach (['focus', 'duo1', 'duo2'] as $place) {
-                $this->assertCount(1, array_unique(array_map(fn (RunPlan $run) => $run->personas[$place]->name, $runs)));
-                $this->assertCount(1, array_unique(array_map(fn (RunPlan $run) => $run->personas[$place]->description, $runs)));
+                $this->assertCount(1, array_unique(array_map(fn (MainRun $run) => $run->personas[$place]->name, $runs)));
+                $this->assertCount(1, array_unique(array_map(fn (MainRun $run) => $run->personas[$place]->description, $runs)));
             }
 
             foreach ($runs as $run) {
@@ -58,10 +59,10 @@ class PlannerInvariantsTest extends TestCase
             }
 
             // Seats drawn per run: a persona is the same record in the 2 status cells × 3 pipelines it belongs to.
-            $this->assertCount(2, array_unique(array_map(fn (RunPlan $run) => $run->personas['focus']->uuid, $runs)));
+            $this->assertCount(2, array_unique(array_map(fn (MainRun $run) => $run->personas['focus']->uuid, $runs)));
         }
 
-        $seeds = array_map(fn (RunPlan $run) => $run->seed, $this->plan);
+        $seeds = array_map(fn (MainRun $run) => $run->seed, $this->plan);
         $this->assertCount(count($seeds), array_unique($seeds));
     }
 
@@ -77,7 +78,7 @@ class PlannerInvariantsTest extends TestCase
 
     public function test_exactly_the_focus_place_carries_the_focus_tag_with_and_without_a_seat_table(): void
     {
-        foreach ([$this->plan, PlannerBlockSeatingTest::blockStudy()->plan(1, 1)] as $plan) {
+        foreach ([$this->plan, PlansBatches::range(PlannerBlockSeatingTest::blockStudy(), 1, 1)] as $plan) {
             $byUuid = [];
             foreach ($plan as $run) {
                 foreach ($run->personas as $place => $persona) {
@@ -97,8 +98,8 @@ class PlannerInvariantsTest extends TestCase
 
         foreach ($this->instances() as $instance => $runs) {
             $people = array_values($runs[0]->personas);
-            $this->assertCount(3, array_unique(array_map(fn (PersonaPlan $persona) => $persona->firstName, $people)), $instance);
-            $this->assertCount(3, array_unique(array_map(fn (PersonaPlan $persona) => $persona->lastName, $people)), $instance);
+            $this->assertCount(3, array_unique(array_map(fn (MainPersona $persona) => $persona->firstName, $people)), $instance);
+            $this->assertCount(3, array_unique(array_map(fn (MainPersona $persona) => $persona->lastName, $people)), $instance);
 
             foreach ($people as $persona) {
                 $this->assertArrayNotHasKey($persona->name, $instanceOf, "{$persona->name} in {$instance} and ".($instanceOf[$persona->name] ?? ''));
@@ -144,25 +145,25 @@ class PlannerInvariantsTest extends TestCase
 
     public function test_6_a_shorter_plan_is_a_prefix_and_an_appended_scenario_changes_no_earlier_row(): void
     {
-        $rows = fn (array $plan) => array_map(fn (RunPlan $run) => $run->toArray(), $plan);
+        $rows = fn (array $plan) => array_map(fn (MainRun $run) => $run->toArray(), $plan);
 
-        $this->assertSame($rows(array_slice($this->plan, 0, 2 * 192)), $rows($this->study->plan(1, 2)));
-        $this->assertSame($rows(array_slice($this->plan, 3 * 192, 192)), $rows($this->study->plan(4, 4)));
+        $this->assertSame($rows(array_slice($this->plan, 0, 2 * 192)), $rows(PlansBatches::range($this->study, 1, 2)));
+        $this->assertSame($rows(array_slice($this->plan, 3 * 192, 192)), $rows(PlansBatches::range($this->study, 4, 4)));
 
         $data = FixtureStudy::decode('probe-manifest.json');
         $data['scenarios'][] = ['id' => 7] + array_slice($data['scenarios'][0], 1);
         $data['scenarios'][6]['topic'] = 'Should the ferry run at night?';
         $sameCore = new FixtureStudy($data);
 
-        $this->assertSame($rows($this->plan), $rows($sameCore->plan(1, 6)));
+        $this->assertSame($rows($this->plan), $rows(PlansBatches::range($sameCore, 1, 6)));
     }
 
     public function test_7_no_global_random_state_is_read(): void
     {
         mt_srand(1);
-        $first = array_map(fn (RunPlan $run) => $run->toArray(), $this->study->plan(1, 1));
+        $first = array_map(fn (MainRun $run) => $run->toArray(), PlansBatches::range($this->study, 1, 1));
         mt_srand(2);
-        $second = array_map(fn (RunPlan $run) => $run->toArray(), $this->study->plan(1, 1));
+        $second = array_map(fn (MainRun $run) => $run->toArray(), PlansBatches::range($this->study, 1, 1));
 
         $this->assertSame($first, $second);
     }
@@ -180,7 +181,7 @@ class PlannerInvariantsTest extends TestCase
         }
     }
 
-    /** @return array<string, list<RunPlan>> "s03:b07" => its runs */
+    /** @return array<string, list<MainRun>> "s03:b07" => its runs */
     private function instances(): array
     {
         $instances = [];
@@ -191,7 +192,7 @@ class PlannerInvariantsTest extends TestCase
         return $instances;
     }
 
-    private function runAt(int $scenario, int $block, string $focus, string $duo, string $pipeline): RunPlan
+    private function runAt(int $scenario, int $block, string $focus, string $duo, string $pipeline): MainRun
     {
         foreach ($this->plan as $run) {
             if ([$run->scenario, $run->block, $run->focusStatus, $run->duoStatus, $run->pipeline] === [$scenario, $block, $focus, $duo, $pipeline]) {

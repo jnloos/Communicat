@@ -298,7 +298,7 @@ class ProgressPageRunControlsTest extends TestCase
 
         $page->call('executeConfirmed');
 
-        $new = Project::where('uuid', $plan->attempt(2)->uuid)->firstOrFail();
+        $new = Project::where('uuid', $plan->withAttempt(2)->uuid)->firstOrFail();
         $this->assertSame($projects + 1, Project::count());
         $this->assertSame([$new->id], $this->pushedIds());
         $this->assertStringContainsString("Replacement :a2 of run {$original->id} created and queued as project {$new->id}", $page->get('notice'));
@@ -351,14 +351,14 @@ class ProgressPageRunControlsTest extends TestCase
         Livewire::test(ProgressPage::class)->assertSee("Run #{$run->id}: 0/2 turns")->assertDontSee('data-share', false);
     }
 
-    /** A planned run of a real study (PlanWriterTest::tiny), for replace. @return array{0: Project, 1: \App\Services\Study\Planning\RunPlan} */
+    /** A planned run of a real study (PlanWriterTest::tiny), for replace. @return array{0: Project, 1: \App\Services\Study\Studies\Main\MainRun} */
     private function plannedRun(): array
     {
         $study = PlanWriterTest::tiny();
         $this->registerStudy($study);
         $owner = User::factory()->create(['is_admin' => true]);
-        app(PlanWriter::class)->write($study, $study->plan(1, 1), $owner);
-        $plan = $study->plan(1, 1)[5];
+        app(PlanWriter::class)->write($study, PlansBatches::range($study, 1, 1), $owner);
+        $plan = PlansBatches::range($study, 1, 1)[5];
 
         return [Project::where('uuid', $plan->uuid)->firstOrFail(), $plan];
     }
@@ -375,7 +375,7 @@ class ProgressPageRunControlsTest extends TestCase
     {
         $project = Project::factory()->create(['turn_budget' => 2]);
 
-        foreach (['study' => $study, 'scenario' => $scenario] as $category => $name) {
+        foreach (['study' => $study, 'batch' => $scenario] as $category => $name) {
             $value = $this->value(config("study.tags.{$category}"), $name);
             $project->setTag($this->categories[config("study.tags.{$category}")], $value);
         }

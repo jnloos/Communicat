@@ -2,8 +2,9 @@
 
 namespace Tests\Feature\Study\Planning;
 
-use App\Services\Study\Planning\RunPlan;
+use App\Services\Study\Studies\Main\MainRun;
 use Tests\Feature\Study\FixtureStudy;
+use Tests\Feature\Study\PlansBatches;
 use Tests\TestCase;
 
 /** A study with "seating": "block": the focus seat and the descriptions on the seats are drawn per scenario and block, apart from each other. */
@@ -13,7 +14,7 @@ class PlannerBlockSeatingTest extends TestCase
 
     private FixtureStudy $study;
 
-    /** @var list<RunPlan> */
+    /** @var list<MainRun> */
     private array $plan;
 
     protected function setUp(): void
@@ -21,7 +22,7 @@ class PlannerBlockSeatingTest extends TestCase
         parent::setUp();
 
         $this->study = self::blockStudy();
-        $this->plan = $this->study->plan(1, self::SCENARIOS);
+        $this->plan = PlansBatches::range($this->study, 1, self::SCENARIOS);
     }
 
     /** The probe study seated by block and reusing names, its six scenarios repeated up to 24. */
@@ -124,10 +125,10 @@ class PlannerBlockSeatingTest extends TestCase
 
     public function test_the_master_seed_decides_the_seats_and_the_letters(): void
     {
-        $seatsOf = fn (array $plan) => array_map(fn (RunPlan $run) => [$run->seats, array_map(fn ($persona) => $persona->letter, $run->seating())], $plan);
+        $seatsOf = fn (array $plan) => array_map(fn (MainRun $run) => [$run->seats, array_map(fn ($persona) => $persona->letter, $run->seating())], $plan);
 
-        $this->assertSame($seatsOf($this->plan), $seatsOf(self::blockStudy()->plan(1, self::SCENARIOS)));
-        $this->assertNotSame($seatsOf($this->plan), $seatsOf(self::blockStudy(4712)->plan(1, self::SCENARIOS)));
+        $this->assertSame($seatsOf($this->plan), $seatsOf(PlansBatches::range(self::blockStudy(), 1, self::SCENARIOS)));
+        $this->assertNotSame($seatsOf($this->plan), $seatsOf(PlansBatches::range(self::blockStudy(4712), 1, self::SCENARIOS)));
     }
 
     /** A loose bound against a broken draw such as "always seat 1", not a balance the planner promises. */

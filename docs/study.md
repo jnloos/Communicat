@@ -21,9 +21,9 @@ its pages off.
 | Pause and resume: Laravel's `php artisan queue:pause study:study`, `php artisan queue:continue study:study` (or the dashboard) | `app/Services/Study/Control/PauseFlag.php` |
 | Pause flag, circuit breaker, giving up a run, queued runs | `app/Services/Study/Control/` |
 | `BreakerTripped` (fired once per breaker pause, for alerting) | `app/Events/BreakerTripped.php` |
-| Planning: pure planner (`seatsByBlock()`: focus seat drawn per scenario and block; `reusesNames()`: names come back across scenarios, unique within one), idempotent writer, check (spec `2026-11-15-studie-planung-design.md`) | `app/Services/Study/Planning/` |
+| Planning: pure planner (`seatsByBlock()`: focus seat drawn per scenario and block; `reusesNames()`: names come back across scenarios, unique within one), idempotent writer, check (spec `2026-11-15-studie-planung-design.md`) | `app/Services/Study/Planning/` (generic), `app/Services/Study/Studies/Main/` (planner, names, `MainRun`) |
 | Studies: the `Study` interface, `MainStudy` (design in the class, data in `resources/study/main/`: `names.json`, `scenarios/sNN.json`), `MiniStudy` (block 1 only), the registry `Studies` over `config('study.studies')` | `app/Services/Study/Studies/`, `config/study.php`, `resources/study/main/` |
-| `php artisan study:plan {study} --scenarios=FROM-TO [--user=ID] (--dry-run \| --apply)` (`{study}` is a registered name, `main` or `mini`; `--apply` writes the runs in the command, scenario by scenario) | `app/Console/Commands/Study/PlanStudy.php` |
+| `php artisan study:plan {study} --batches=all\|S01-S03\|S01,S04 [--user=ID] (--dry-run \| --apply)` (`{study}` is a registered name, `main` or `mini`; a batch of the main study is a scenario, `S01` …; `--apply` writes the runs in the command, batch by batch) | `app/Console/Commands/Study/PlanStudy.php` |
 | The runs of a study, by their `study` and `scenario` tags (no table of studies or waves) | `app/Services/Study/StudyRuns.php` |
 | Table `study_events` (monitoring log: kind, level, message; the dashboard's "Latest messages") | `app/Models/StudyEvent.php`, `database/migrations/2026_11_15_*` |
 | Read model for dashboard and watcher | `app/Services/Study/Progress/StudySnapshot.php` |
@@ -49,12 +49,12 @@ pure function (no DB, no global RNG; pinned by `PlannerGoldenTest`): run key
 `{study}:s03:b07:hl:ScorePipeline` → seed, seats, three personas. Projects and
 experts get uuid5s from run key and persona content, so `PlanWriter` finds them
 again: writing twice changes nothing, an abort resumes, one transaction per
-instance (scenario × block). `study:plan` checks that the range lies within the study's scenarios and that no name pool runs dry.
+instance (batch × unit; main: scenario × block). `study:plan` checks that the batches are the study's and that no name pool runs dry.
 **More runs later:** append scenarios to `resources/study/main/scenarios/` (`s25.json` …) and run
-`study:plan main --scenarios=25-28 --apply`, then `study:queue --by-scenario`; earlier
-scenarios plan the same as before (`NameDraw` always draws from scenario 1). Planning a range
+`study:plan main --batches=S25-S28 --apply`, then `study:queue --by-scenario`; earlier
+scenarios plan the same as before (`NameDraw` always draws from scenario 1). Planning batches
 again with a changed study writes nothing for runs that exist (found by uuid) and new
-personas for changed content: there is no record of what a range was planned from. Tags it sets: project `study`, `scenario`, `block`,
+personas for changed content: there is no record of what a batch was planned from. Tags it sets: project `study`, `scenario`, `block`,
 `focus profile`, `duo profile` (handout notation `S+|G+|E−`, minus U+2212), `focus seat`, `pipeline` (`Score`,
 `Orchestrator`, `BlindQuality`); persona `study`, `first name`,
 `subgroup`, `focus persona` (`true` on the focus place, `false` on the duo; runs
@@ -140,12 +140,12 @@ never queued by `study:queue`. Two commands bring it back, both only for given-u
   It queues a fresh job, so the run gets a fresh budget of 30 attempts. Same run, same
   project, no deviation in the data.
 - `study:replace ID` is for emergencies only, when a run cannot get through
-  at all. It recomputes the run's `RunPlan` from the registered study whose name matches the
+  at all. It recomputes the run (`MainRun` for main) from the registered study whose name matches the
   run's study tag, **with its class and files as they are now** (the Planner is pure and deterministic, so with an
   unchanged study the plan is the one `study:plan` wrote). **Keep a running study unchanged:** after an edit a replacement silently gets the new content, or is refused
   (`not_in_plan`) when the run's uuid no longer appears. Appending scenarios is safe. It writes it
   again through `PlanWriter::writeInstance` with the key `…:a2` (then `:a3` and so on up to `:a9`,
-  `ReplaceRun::MAX_ATTEMPT`; `RunPlan::attempt()`). Console and dashboard take the next free attempt. Personas, seats, seed, topic, model, budget, pipeline and
+  `ReplaceRun::MAX_ATTEMPT`; `Run::withAttempt()`). Console and dashboard take the next free attempt. Personas, seats, seed, topic, model, budget, pipeline and
   all study tags are identical; the personas are the same expert records (found by content
   uuid). The old run stays given up and in the export. The new project's title ends in
   ` a2`/` a3` (the key itself is not stored; its uuid is `uuid5(key)`), and a
@@ -195,8 +195,10 @@ but it changes the study, and `study:replace` recomputes a run from the class an
 replacement would no longer match its original. Keep the role template `You are :value.` as it is.
 
 To add a study, implement `App\Services\Study\Studies\Study` (a subclass of `MainStudy` is the short way) and
-list the class in `config('study.studies')`. Planning, writer, queue, feed, dashboard and export only see its
-`RunPlan`s.
+list the class in `config('study.studies')`. A study is a strategy: `batches()` names the portions it is planned in,
+`plan($batch)` returns its `Run`s (an interface; a run carries its `Persona`s and declares its tag categories with
+`TagSpec`), `dashboard()` names its Livewire class. Planning, writer, queue, feed and export only see `Run`s and
+`Persona`s. A study may add `DescribesPlan` to extend the plan preview with its own numbers (`MainStudy` does).
 
 **Workers.** Six units (`systemctl enable --now communicat-study@{1..6}`),
 `KillMode=mixed`, `TimeoutStopSec=400` above the turn timeout of 360 s, `MemoryMax=550M` per unit
@@ -299,7 +301,7 @@ Reverb server runs. A paused study (circuit breaker) makes `--stop-when-empty` r
 export DB_CONNECTION=sqlite DB_DATABASE="$PWD/database/smoke.sqlite" STUDY_FAKE_LLM=true STUDY_MODE=true BROADCAST_CONNECTION=log
 touch database/smoke.sqlite && php artisan migrate --force
 php artisan auth:create-user                                     # the planner needs an admin
-php artisan study:plan main --scenarios=1-1 --apply              # one scenario: 192 runs
+php artisan study:plan main --batches=S01 --apply                  # one scenario: 192 runs
 php artisan study:queue --by-scenario
 php artisan queue:work study --queue=study --stop-when-empty
 php artisan study:verify

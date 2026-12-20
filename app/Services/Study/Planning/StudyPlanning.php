@@ -18,22 +18,27 @@ final class StudyPlanning
         private readonly PlanPreview $preview,
     ) {}
 
-    public function prepare(Study $study, int $from, int $to): PreparedPlan
+    /** @param  list<string>  $batches */
+    public function prepare(Study $study, array $batches): PreparedPlan
     {
-        $count = $study->scenarioCount();
+        if ($batches === []) {
+            return new PreparedPlan($study, $batches, [], ['No batch to plan.']);
+        }
 
-        if ($from < 1 || $from > $to || $to > $count) {
-            return new PreparedPlan($study, $from, $to, [], ["Scenarios {$from} to {$to}: the range must lie within scenarios 1 to {$count}."]);
+        foreach ($batches as $batch) {
+            if (! in_array($batch, $study->batches(), true)) {
+                return new PreparedPlan($study, $batches, [], ["Batch {$batch}: not one of the study's batches (".implode(', ', $study->batches()).').']);
+            }
         }
 
         try {
-            $plans = $study->plan($from, $to);
+            $plans = BatchPlans::of($study, $batches);
         } catch (RuntimeException $e) {
             // A name pool that runs dry: the plan is refused with the reason.
-            return new PreparedPlan($study, $from, $to, [], [$e->getMessage()]);
+            return new PreparedPlan($study, $batches, [], [$e->getMessage()]);
         }
 
-        return new PreparedPlan($study, $from, $to, $plans, $this->writer->problems($study, $plans));
+        return new PreparedPlan($study, $batches, $plans, $this->writer->problems($study, $plans));
     }
 
     /** @return array<string, mixed> see PlanPreview::of() */
@@ -43,9 +48,9 @@ final class StudyPlanning
     }
 
     /**
-     * Writes every run of the range; writing again after an abort continues it.
+     * Writes every run of the batches; writing again after an abort continues it.
      *
-     * @param  (callable(int $scenario): void)|null  $progress
+     * @param  (callable(string $batch): void)|null  $progress
      *
      * @throws PlanRefused
      */

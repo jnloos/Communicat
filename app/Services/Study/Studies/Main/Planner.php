@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Study\Planning;
+namespace App\Services\Study\Studies\Main;
 
 use App\Services\Study\Studies\MainStudy;
 
@@ -24,33 +24,32 @@ final class Planner
     private const LETTERS = ['A', 'B', 'C'];
 
     /**
-     * Scenario after scenario, then block, status cell and pipeline.
+     * The runs of one scenario (1-based): block, then status cell and pipeline. Nothing carries over from
+     * another scenario, so the scenarios planned one after the other are the scenarios planned together.
      *
-     * @return list<RunPlan>
+     * @return list<MainRun>
      */
-    public function plan(MainStudy $study, int $from, int $to): array
+    public function plan(MainStudy $study, int $scenario): array
     {
-        $names = NameDraw::through($study, $to);
+        $names = NameDraw::through($study, $scenario);
         $draws = new Draws($study->masterSeed());
         $runs = [];
 
-        for ($scenario = $from; $scenario <= $to; $scenario++) {
-            foreach ($study->blocks() as $block) {
-                foreach (self::STATUS_CELLS as $statuses) {
-                    foreach ($study->pipelines() as $pipeline) {
-                        $key = RunPlan::keyOf($study->name(), $scenario, $block, $statuses, $pipeline);
-                        // Seated by block, the focus seat and the descriptions are drawn once per scenario and
-                        // block, apart from each other; otherwise seats are drawn per run. Never balanced.
-                        $seats = $study->seatsByBlock()
-                            ? $this->blockSeats($draws, $study->name(), $scenario, $block)
-                            : $draws->shuffle(NameDraw::PLACES, 'seats', $key);
-                        $letters = $study->seatsByBlock()
-                            ? array_combine($seats, $draws->shuffle(self::LETTERS, 'knowledge', $study->name(), $scenario, $block))
-                            : self::LETTERS_BY_ROLE;
-                        $personas = $this->cast($study, $names, $scenario, $block, $statuses, $letters);
+        foreach ($study->blocks() as $block) {
+            foreach (self::STATUS_CELLS as $statuses) {
+                foreach ($study->pipelines() as $pipeline) {
+                    $key = MainRun::keyOf($study->name(), $scenario, $block, $statuses, $pipeline);
+                    // Seated by block, the focus seat and the descriptions are drawn once per scenario and
+                    // block, apart from each other; otherwise seats are drawn per run. Never balanced.
+                    $seats = $study->seatsByBlock()
+                        ? $this->blockSeats($draws, $study->name(), $scenario, $block)
+                        : $draws->shuffle(NameDraw::PLACES, 'seats', $key);
+                    $letters = $study->seatsByBlock()
+                        ? array_combine($seats, $draws->shuffle(self::LETTERS, 'knowledge', $study->name(), $scenario, $block))
+                        : self::LETTERS_BY_ROLE;
+                    $personas = $this->cast($study, $names, $scenario, $block, $statuses, $letters);
 
-                        $runs[] = $this->run($study, $draws, $key, $scenario, $block, $statuses, $pipeline, $seats, $personas);
-                    }
+                    $runs[] = $this->run($study, $draws, $key, $scenario, $block, $statuses, $pipeline, $seats, $personas);
                 }
             }
         }
@@ -76,11 +75,11 @@ final class Planner
 
     /**
      * @param  list<'focus'|'duo1'|'duo2'>  $seats
-     * @param  array{focus: PersonaPlan, duo1: PersonaPlan, duo2: PersonaPlan}  $personas
+     * @param  array{focus: MainPersona, duo1: MainPersona, duo2: MainPersona}  $personas
      */
-    private function run(MainStudy $study, Draws $draws, string $key, int $scenario, int $block, string $statuses, string $pipeline, array $seats, array $personas): RunPlan
+    private function run(MainStudy $study, Draws $draws, string $key, int $scenario, int $block, string $statuses, string $pipeline, array $seats, array $personas): MainRun
     {
-        return new RunPlan(
+        return new MainRun(
             study: $study->name(),
             scenario: $scenario,
             block: $block,
@@ -98,7 +97,7 @@ final class Planner
 
     /**
      * @param  array{focus: string, duo1: string, duo2: string}  $letters  place => description letter
-     * @return array{focus: PersonaPlan, duo1: PersonaPlan, duo2: PersonaPlan}
+     * @return array{focus: MainPersona, duo1: MainPersona, duo2: MainPersona}
      */
     private function cast(MainStudy $study, NameDraw $names, int $scenario, int $block, string $statuses, array $letters): array
     {
@@ -110,7 +109,7 @@ final class Planner
             $status = $place === 'focus' ? $statuses[0] : $statuses[1];
             $drawn = $names->at($scenario, $block, $place);
 
-            $cast[$place] = new PersonaPlan(
+            $cast[$place] = new MainPersona(
                 drawn: $drawn,
                 attributes: [
                     'Role' => $content['titles'][$status === 'h' ? 'high' : 'low'],

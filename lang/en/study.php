@@ -17,7 +17,7 @@ return [
         'existing' => 'Existing',
         'all' => 'all',
         'duplicates' => 'Full names in two instances: :count',
-        'prompt' => 'Prompt, scenario :scenario (block 1, hh, focus persona)',
+        'prompt' => 'Prompt, batch :batch',
         'force_usage' => '--reason goes with --apply.',
     ],
 

@@ -17,7 +17,7 @@ return [
         'existing' => 'Vorhanden',
         'all' => 'alle',
         'duplicates' => 'Volle Namen in zwei Instanzen: :count',
-        'prompt' => 'Prompt, Szenario :scenario (Block 1, hh, Fokus-Persona)',
+        'prompt' => 'Prompt, Batch :batch',
         'force_usage' => '--reason gehört zu --apply.',
     ],
 

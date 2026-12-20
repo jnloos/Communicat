@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Study\Planning;
+namespace App\Services\Study\Studies\Main;
 
 /**
  * Thesis study, see docs/study.md.

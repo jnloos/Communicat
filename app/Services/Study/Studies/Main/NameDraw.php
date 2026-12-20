@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Study\Planning;
+namespace App\Services\Study\Studies\Main;
 
 use App\Services\Study\Studies\MainStudy;
 use RuntimeException;

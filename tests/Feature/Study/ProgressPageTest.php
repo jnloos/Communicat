@@ -125,7 +125,7 @@ class ProgressPageTest extends TestCase
     {
         $this->asAdmin();
         $planning = app(StudyPlanning::class);
-        $planning->apply($planning->prepare(FixtureStudy::fixture('tiny-manifest.json'), 1, 1), auth()->user());
+        $planning->apply($planning->prepare(FixtureStudy::fixture('tiny-manifest.json'), ['S01']), auth()->user());
 
         $report = Livewire::test(ProgressPage::class)->viewData('report');
 
