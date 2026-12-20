@@ -7,7 +7,6 @@ use App\Discussion\Pipelines\PipelineRegistry;
 use App\Discussion\Values\ModelConfig;
 use App\Livewire\Concerns\NeedsConfirmation;
 use App\Livewire\Forms\ProjectForm;
-use App\Models\JobLog;
 use App\Models\PersonaAttribute;
 use App\Models\Project;
 use App\Models\TagCategory;
@@ -65,7 +64,6 @@ class EditProject extends Component
         $this->refuseTopicChangeAfterStart($project);
         $attributes = $this->form->attributes();
 
-        $this->noteRunConfigChanges($project, $attributes);
         $project->fill($attributes);
 
         // One transaction, so a forged tag value leaves the project as it was.
@@ -108,62 +106,6 @@ class EditProject extends Component
                 'form.description' => __('projects.fields.description_locked'),
             ]);
         }
-    }
-
-    /**
-     * run_config describes the run as of its first turn. Pipeline, model and the two
-     * summarization numbers all stay editable, so a change mid-run would make that
-     * snapshot claim a condition that no longer holds: append one entry per change
-     * instead, naming the turn it took effect after. Called before the new values
-     * are assigned, with the form's attributes() as $attributes.
-     *
-     * The summarization numbers are the ones that truly depend on this entry. The
-     * model leaves a trail in prompt_logs.config on every single call and the
-     * mechanism in job_logs.selection on every turn, so a switch of either can be
-     * reconstructed from the data alone — these two appear nowhere else.
-     *
-     * The numbers are compared as effective values (the accessors fall back to the
-     * configured default), so filling a null column with the value it already had
-     * is not a change of condition and records nothing.
-     *
-     * after_turn is the highest turn index that exists when the change is saved. A
-     * turn still running may pick the new values up, so read it as "from this turn
-     * onwards", not "strictly after it".
-     *
-     * @param  array<string, mixed>  $attributes
-     */
-    private function noteRunConfigChanges(Project $project, array $attributes): void
-    {
-        if ($project->run_config === null) {
-            return;
-        }
-
-        $fields = [
-            'pipeline' => [$project->pipeline, $attributes['pipeline']],
-            'model' => [$project->model, $attributes['model']],
-            'summarize_threshold' => [$project->summarizeThreshold(), $attributes['summarize_threshold']],
-            'summarize_oldest' => [$project->summarizeOldest(), $attributes['summarize_oldest']],
-        ];
-
-        $changed = array_filter($fields, fn (array $pair) => $pair[0] !== $pair[1]);
-
-        if ($changed === []) {
-            return;
-        }
-
-        $afterTurn = (int) JobLog::where('project_id', $project->id)->max('turn_index');
-        $snapshot = $project->run_config;
-
-        foreach ($changed as $field => [$from, $to]) {
-            $snapshot['changes'][] = [
-                'after_turn' => $afterTurn,
-                'field' => $field,
-                'from' => $from,
-                'to' => $to,
-            ];
-        }
-
-        $project->run_config = $snapshot;
     }
 
     /** The same texts as the sidebar's delete (groups.confirm.delete_project). */

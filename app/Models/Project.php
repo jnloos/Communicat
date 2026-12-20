@@ -276,6 +276,79 @@ class Project extends Model
             $project->model ??= config('ai.default_model');
             $project->seed ??= random_int(1, 2_000_000_000);
         });
+
+        // The two rules of a started run (run_config is set with its first turn); the form checks the topic first only to name the field.
+        static::updating(function (Project $project): void {
+            if ($project->getOriginal('run_config') === null) {
+                return;
+            }
+
+            if ($project->isDirty('description')) {
+                throw ProjectLocked::for($project);
+            }
+
+            $project->noteRunConfigChanges();
+        });
+    }
+
+    /**
+     * run_config describes the run as of its first turn. Pipeline, model and the two
+     * summarization numbers all stay editable, so a change mid-run would make that
+     * snapshot claim a condition that no longer holds: append one entry per change
+     * instead, naming the turn it took effect after. Called from the updating hook,
+     * before the new values are written.
+     *
+     * The summarization numbers are the ones that truly depend on this entry. The
+     * model leaves a trail in prompt_logs.config on every single call and the
+     * mechanism in job_logs.selection on every turn, so a switch of either can be
+     * reconstructed from the data alone — these two appear nowhere else.
+     *
+     * The numbers are compared as effective values (the accessors fall back to the
+     * configured default), so filling a null column with the value it already had
+     * is not a change of condition and records nothing.
+     *
+     * after_turn is the highest turn index that exists when the change is saved. A
+     * turn still running may pick the new values up, so read it as "from this turn
+     * onwards", not "strictly after it".
+     */
+    private function noteRunConfigChanges(): void
+    {
+        if ($this->isDirty('run_config')) {
+            return;
+        }
+
+        $fields = [
+            'pipeline' => [$this->getOriginal('pipeline'), $this->pipeline],
+            'model' => [$this->getOriginal('model'), $this->model],
+            'summarize_threshold' => [
+                (int) ($this->getOriginal('summarize_threshold') ?? config('discussion.summarize_threshold')),
+                $this->summarizeThreshold(),
+            ],
+            'summarize_oldest' => [
+                (int) ($this->getOriginal('summarize_oldest') ?? config('discussion.summarize_oldest')),
+                $this->summarizeOldest(),
+            ],
+        ];
+
+        $changed = array_filter($fields, fn (array $pair) => $pair[0] !== $pair[1]);
+
+        if ($changed === []) {
+            return;
+        }
+
+        $afterTurn = (int) JobLog::where('project_id', $this->id)->max('turn_index');
+        $snapshot = $this->run_config;
+
+        foreach ($changed as $field => [$from, $to]) {
+            $snapshot['changes'][] = [
+                'after_turn' => $afterTurn,
+                'field' => $field,
+                'from' => $from,
+                'to' => $to,
+            ];
+        }
+
+        $this->run_config = $snapshot;
     }
 
     public function addMessage(string $content, Expert|User|null $sender = null): Message
