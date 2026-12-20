@@ -118,7 +118,7 @@ queued runs interleave round-robin. To finish one batch after the other, run 2 w
 (`queue:work study --queue=study` twice under supervisor) and start the study with
 `study:queue main --order-seed=…` (`--batches=S02-S03` or `S01,S04` feeds only those batches, default all; together with
 `--project` or `--group` the command fails). That queues only the open runs (unfinished, not
-superseded) of the lowest batch of the study that has some and writes the feed state to
+superseded) of the first batch in the study's order (`Study::batches()`; unlisted labels last, naturally sorted) that has some and writes the feed state to
 `storage/app/study/feed.json` (`config('study.feed_file')`, a file, so `cache:clear` does not end a feed; keys `study`, `batch`, `batches` (the selection or null), `order_seed`, `started_at`; a file with the old key `scenario` is read as `batch`).
 `study:feed` (scheduled every minute while the module is on) advances it: the current
 batch is done when none of its runs has a job row that is available now or reserved.

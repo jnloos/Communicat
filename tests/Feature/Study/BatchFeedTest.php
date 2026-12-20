@@ -8,6 +8,7 @@ use App\Models\StudyEvent;
 use App\Services\Study\Control\GiveUp;
 use App\Services\Study\Control\PauseFlag;
 use App\Services\Study\Planning\BatchSelection;
+use App\Services\Study\Studies\MainStudy;
 use App\Services\Study\Studies\Studies;
 use App\Services\Study\Control\BatchFeed;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -374,6 +375,62 @@ class BatchFeedTest extends TestCase
 
         Queue::assertPushed(RunStudyProject::class, 2);
         $this->assertNull(app(BatchFeed::class)->state());
+    }
+
+    /** The study owns the order: ['B', 'A'] feeds B first, and "earlier" means earlier in that list, not in sort order. */
+    public function test_the_feed_follows_the_batch_order_of_the_study(): void
+    {
+        $this->registerOrderedStudy();
+        $a = $this->makeRun('A', study: 'ordered');
+        $b = $this->makeRun('B', study: 'ordered');
+
+        $this->artisan('study:queue', ['study' => 'ordered'])->assertSuccessful();
+
+        $this->assertSame([$b->id], $this->pushedIds());
+        $this->assertSame('B', app(BatchFeed::class)->state()['batch']);
+
+        // B is current, A comes later: a run of A without a job row is no orphan
+        Queue::fake();
+        $this->jobRow($b->id, availableIn: 3600);
+        $this->artisan('study:feed')->assertSuccessful();
+        $this->assertSame([$a->id], $this->pushedIds());
+        $this->assertSame('A', app(BatchFeed::class)->state()['batch']);
+        $this->assertSame(0, StudyEvent::where('kind', 'feed_requeued')->count());
+    }
+
+    public function test_orphans_are_requeued_by_the_batch_order_of_the_study(): void
+    {
+        $this->registerOrderedStudy();
+        $a = $this->makeRun('A', study: 'ordered');
+        $b = $this->makeRun('B', study: 'ordered');
+        $this->artisan('study:queue', ['study' => 'ordered'])->assertSuccessful();
+        app(BatchFeed::class)->advance('A');
+        Queue::fake();
+        $this->jobRow($a->id, availableIn: 3600);
+
+        $this->artisan('study:feed')->assertSuccessful();
+
+        $this->assertSame([$b->id], $this->pushedIds(), 'B is earlier than A in the study, so its orphan is requeued');
+        $this->assertSame('A', app(BatchFeed::class)->state()['batch']);
+    }
+
+    private function registerOrderedStudy(): void
+    {
+        $study = new class extends MainStudy
+        {
+            public function name(): string
+            {
+                return 'ordered';
+            }
+
+            public function batches(): array
+            {
+                return ['B', 'A'];
+            }
+        };
+
+        config(['study.studies' => [$study::class]]);
+        $this->app->instance($study::class, $study);
     }
 
     /** @return array{0: Project, 1: Project, 2: Project} two runs of S01 (started), one of S02 */

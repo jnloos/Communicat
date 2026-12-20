@@ -3,6 +3,7 @@
 namespace App\Services\Study\Control;
 
 use App\Models\Project;
+use App\Services\Study\Studies\Studies;
 use App\Services\Study\StudyRuns;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -11,7 +12,8 @@ use Illuminate\Support\Facades\DB;
  * Thesis study, see docs/study.md.
  *
  * The runs of a study by batch tag, for the batch feed. Open as QueueRuns::open() defines it. The order of batches
- * is the natural order of the tag value (S02 before S10), so it does not depend on which studies are registered.
+ * is the order of Study::batches(); a batch the study does not list (or a study that is not registered) sorts after
+ * the listed ones by the natural order of the tag value (S02 before S10).
  */
 class OpenBatches
 {
@@ -26,10 +28,11 @@ class OpenBatches
     public function next(string $study, ?string $after = null, ?array $only = null): ?array
     {
         $open = $this->open($study, $only);
-        uksort($open, strnatcmp(...));
+        $compare = $this->comparator($study);
+        uksort($open, $compare);
 
         foreach ($open as $batch => $ids) {
-            if ($after === null || strnatcmp((string) $batch, $after) > 0) {
+            if ($after === null || $compare((string) $batch, $after) > 0) {
                 return [(string) $batch, $ids];
             }
         }
@@ -44,14 +47,24 @@ class OpenBatches
     public function openUpTo(string $study, string $batch, ?array $only = null): array
     {
         $ids = [];
+        $compare = $this->comparator($study);
 
         foreach ($this->open($study, $only) as $of => $open) {
-            if (strnatcmp((string) $of, $batch) <= 0) {
+            if ($compare((string) $of, $batch) <= 0) {
                 array_push($ids, ...$open);
             }
         }
 
         return $ids;
+    }
+
+    /** @return \Closure(string|int, string|int): int orders batch labels by Study::batches(), unlisted ones last by natural order */
+    private function comparator(string $study): \Closure
+    {
+        $rank = array_flip(Studies::find($study)?->batches() ?? []);
+
+        return fn (string|int $a, string|int $b): int => ($rank[$a] ?? PHP_INT_MAX) <=> ($rank[$b] ?? PHP_INT_MAX)
+            ?: strnatcmp((string) $a, (string) $b);
     }
 
     /** @return list<int> every run of the batch, finished or not */
