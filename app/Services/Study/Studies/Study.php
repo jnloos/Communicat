@@ -16,9 +16,6 @@ interface Study
     /** The `study` tag of its runs and personas, and the name study:plan takes. */
     public function name(): string;
 
-    /** @return array<string, array{self: string, roster: string}> attribute name => prompt templates, in prompt order */
-    public function attributes(): array;
-
     /**
      * What the export ships under study/<name>/, so the archive explains its own design.
      *

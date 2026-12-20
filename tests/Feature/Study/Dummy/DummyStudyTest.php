@@ -213,6 +213,8 @@ class DummyStudyTest extends TestCase
         $generic = [
             ...glob(app_path('Services/Study/{Planning,Control,Progress,Verify,Watch}/*.php'), GLOB_BRACE),
             ...glob(app_path('Services/StudyExport/*.php')),
+            ...glob(app_path('Console/Commands/Study/*.php')),
+            ...glob(app_path('Services/Study/*.php')),
             app_path('Livewire/Study/StandardDashboard.php'),
             app_path('Livewire/Study/ProgressPage.php'),
             ...glob(resource_path('views/study/{dashboard,page}.blade.php'), GLOB_BRACE),

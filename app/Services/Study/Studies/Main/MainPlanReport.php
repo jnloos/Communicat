@@ -34,18 +34,18 @@ final class MainPlanReport
 
         return [
             'tables' => [
-                ['title' => __('study.plan.seats'), 'columns' => ['', ...array_map(fn (int $seat) => __('study.plan.seat', ['seat' => $seat]), [1, 2, 3])],
+                ['title' => __('study.main.plan.seats'), 'columns' => ['', ...array_map(fn (int $seat) => __('study.main.plan.seat', ['seat' => $seat]), [1, 2, 3])],
                     'rows' => [
                         ...$perPipeline($seats['per_pipeline']),
                         [__('study.plan.all'), ...array_values($seats['total'])],
-                        [__('study.plan.per_cell'), ...array_map(fn (array $range) => "{$range['min']}–{$range['max']}", array_values($seats['per_cell']))],
+                        [__('study.main.plan.per_cell'), ...array_map(fn (array $range) => "{$range['min']}–{$range['max']}", array_values($seats['per_cell']))],
                     ]],
-                ['title' => __('study.plan.subgroups'), 'columns' => ['', ...$profiles],
+                ['title' => __('study.main.plan.subgroups'), 'columns' => ['', ...$profiles],
                     'rows' => collect($subgroups)->map(fn (array $counts, string $subgroup) => [$subgroup, ...array_map(fn ($profile) => $counts[$profile] ?? 0, $profiles)])->values()->all()],
-                ['title' => __('study.plan.names'), 'columns' => [__('study.plan.pool'), 'Min', 'Median', 'Max'],
+                ['title' => __('study.main.plan.names'), 'columns' => [__('study.main.plan.pool'), 'Min', 'Median', 'Max'],
                     'rows' => collect($names)->map(fn (array $counts, string $pool) => [$pool, ...array_values($counts)])->values()->all()],
             ],
-            'notes' => [__('study.plan.duplicates', ['count' => $this->duplicateFullNames($plans)])],
+            'notes' => [__('study.main.plan.duplicates', ['count' => $this->duplicateFullNames($plans)])],
         ];
     }
 

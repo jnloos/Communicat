@@ -201,7 +201,7 @@ To add a study, implement `App\Services\Study\Studies\Study` and list the class 
 code has to change (a subclass of `MainStudy` is the short way for a variant of the main design). A study is a strategy:
 
 - `name()`: its `study` tag and the name `study:plan {study}` takes.
-- `attributes()`, `exportFiles()`: persona attribute templates (prompt order) and the design files the export ships.
+- `exportFiles()`: the design files the export ships. The attribute templates (prompt order) come from the personas: `Persona::attributeTemplates()`; the main study keeps them in `MainStudy::attributes()`.
 - `batches()`: the portions it is planned, queued, verified and replaced in, in order, as labels (main: `S01` ...). A label
   is the value of the batch tag on every run of the batch. Only append.
 - `plan($batch)`: a pure function returning the batch's `Run`s. A `Run` (interface) has `key()`, `uuid()` (uuid5 of the

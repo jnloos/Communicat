@@ -72,7 +72,7 @@ final class ReplaceRun
         }
 
         $owner = User::findOrFail($project->user_id);
-        $ids = DB::transaction(fn () => $this->catalog->ensure($registered, [$replacement]));
+        $ids = DB::transaction(fn () => $this->catalog->ensure([$replacement]));
         DB::transaction(fn () => $this->writer->writeInstance([$replacement], $ids, $owner));
 
         $new = Project::where('uuid', $replacement->uuid())->firstOrFail();

@@ -3,7 +3,6 @@
 namespace Tests\Feature\Study\Dummy;
 
 use App\Livewire\Study\StandardDashboard;
-use App\Models\PersonaAttribute;
 use App\Services\Study\Studies\Study;
 use InvalidArgumentException;
 
@@ -17,11 +16,6 @@ final class DummyStudy implements Study
     public function name(): string
     {
         return 'dummy';
-    }
-
-    public function attributes(): array
-    {
-        return ['Role' => ['self' => PersonaAttribute::ROLE_SELF_TEMPLATE, 'roster' => PersonaAttribute::ROLE_ROSTER_TEMPLATE]];
     }
 
     public function exportFiles(): array

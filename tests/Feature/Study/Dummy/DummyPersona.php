@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Study\Dummy;
 
+use App\Models\PersonaAttribute;
 use App\Services\Study\Planning\TagSpec;
 use App\Services\Study\Studies\Persona;
 use Ramsey\Uuid\Uuid;
@@ -32,6 +33,11 @@ final class DummyPersona implements Persona
     public function attributes(): array
     {
         return ['Role' => $this->role];
+    }
+
+    public function attributeTemplates(): array
+    {
+        return ['Role' => ['self' => PersonaAttribute::ROLE_SELF_TEMPLATE, 'roster' => PersonaAttribute::ROLE_ROSTER_TEMPLATE]];
     }
 
     public function tags(): array

@@ -115,7 +115,7 @@ final class PlanPreview
 
             DB::beginTransaction();
             try {
-                $catalog = $this->catalog->ensure($plan->study, $unit);
+                $catalog = $this->catalog->ensure($unit);
                 $this->writer->writeInstance($unit, $catalog, $owner);
                 $texts[$batch] = $this->render(Project::where('uuid', $run->uuid())->firstOrFail(), $personaUuid);
             } finally {

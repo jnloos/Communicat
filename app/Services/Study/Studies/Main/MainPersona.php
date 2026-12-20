@@ -43,6 +43,7 @@ final class MainPersona implements Persona
 
     /**
      * @param  array{Role: string, Gender: string, Origin: string}  $attributes
+     * @param  array<string, array{self: string, roster: string}>  $attributeTemplates  MainStudy::attributes(); not part of toArray()
      * @param  string  $letter  which of the scenario's descriptions: A (focus), B, C (duo); seated by block, drawn per block (Planner, 'knowledge')
      */
     public function __construct(
@@ -52,6 +53,7 @@ final class MainPersona implements Persona
         public readonly string $description,
         public readonly string $study,
         public readonly bool $focus,
+        private readonly array $attributeTemplates,
     ) {
         $this->name = $drawn->fullName();
         $this->firstName = $drawn->firstName;
@@ -82,6 +84,11 @@ final class MainPersona implements Persona
     public function attributes(): array
     {
         return $this->attributes;
+    }
+
+    public function attributeTemplates(): array
+    {
+        return $this->attributeTemplates;
     }
 
     /** @return array<string, string> tag key => value */

@@ -15,10 +15,10 @@
         <flux:card class="mt-6 overflow-x-auto">
             <flux:heading size="lg">{{ __("pipelines.{$pipeline}") }}</flux:heading>
             <table class="mt-3 border-separate border-spacing-1 text-xs" data-grid="{{ $pipeline }}">
-                <caption class="sr-only">{{ __('study.progress.grid_caption') }}</caption>
+                <caption class="sr-only">{{ __('study.main.progress.grid_caption') }}</caption>
                 <thead>
                     <tr>
-                        <th class="text-start font-normal text-zinc-500 dark:text-zinc-400">{{ __('study.progress.focus_duo') }}</th>
+                        <th class="text-start font-normal text-zinc-500 dark:text-zinc-400">{{ __('study.main.progress.focus_duo') }}</th>
                         @foreach ($report['columns'] as $name)
                             <th scope="col" class="px-1 font-medium">{{ $name }}</th>
                         @endforeach
@@ -64,7 +64,7 @@
                             @foreach ($byAttribute as $attribute => $share)
                                 <tr data-share="{{ $pipeline }}|{{ $who }}|{{ $attribute }}">
                                     <td class="px-2 py-1">{{ __("pipelines.{$pipeline}") }}</td>
-                                    <td class="px-2 py-1">{{ __("study.progress.shares.{$who}") }}</td>
+                                    <td class="px-2 py-1">{{ __("study.main.progress.shares.{$who}") }}</td>
                                     <td class="px-2 py-1">{{ $attribute }}</td>
                                     <td class="px-2 py-1">{{ $pp($share['plus']) }}</td>
                                     <td class="px-2 py-1">{{ $pp($share['minus']) }}</td>

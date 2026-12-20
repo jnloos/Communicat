@@ -8,7 +8,6 @@ use App\Models\TagCategory;
 use App\Models\TagScope;
 use App\Services\Study\Studies\Persona;
 use App\Services\Study\Studies\Run;
-use App\Services\Study\Studies\Study;
 use App\Services\Tags\TagNames;
 use Illuminate\Support\Collection;
 
@@ -17,18 +16,22 @@ use Illuminate\Support\Collection;
  *
  * The tag categories, tag values and attribute definitions study:plan writes with
  * (spec 3), the categories as the study's runs and personas declare them: matched by name like everywhere else, created where missing, never
- * changed. A definition whose templates differ from the study's refuses the
+ * changed. The attribute definitions are those the planned personas bring (Persona::attributeTemplates()), in order
+ * of first appearance. A definition whose templates differ from the personas' refuses the
  * plan, because started runs have frozen the existing templates and the
- * prompts would no longer be the ones the study describes.
+ * prompts would no longer be the ones the study describes. So does a name that two personas define differently.
  */
 final class Catalog
 {
-    /** @return list<string> */
-    public function problems(Study $study): array
+    /**
+     * @param  list<Run>  $plans
+     * @return list<string>
+     */
+    public function problems(array $plans): array
     {
-        $problems = [];
+        [$definitions, $problems] = $this->definitions($plans);
 
-        foreach ($study->attributes() as $name => $templates) {
+        foreach ($definitions as $name => $templates) {
             $wanted = [$templates['self'], $templates['roster']];
             $existing = $this->definition($name);
             // A missing Role is created by PersonaAttribute::role(), with its default templates.
@@ -52,9 +55,9 @@ final class Catalog
      *
      * @param  list<Run>  $plans
      */
-    public function ensure(Study $study, array $plans): CatalogIds
+    public function ensure(array $plans): CatalogIds
     {
-        $attributes = $this->attributes($study);
+        $attributes = $this->attributes($plans);
         $personas = collect($plans)->flatMap(fn (Run $run) => $run->seating())->all();
 
         return new CatalogIds(
@@ -67,11 +70,41 @@ final class Catalog
         );
     }
 
-    /** @return array<string, int> */
-    private function attributes(Study $study): array
+    /**
+     * The attribute definitions the personas of the runs bring: name => templates, in order of first appearance.
+     * A name two personas define with different templates is a problem, the first definition stays.
+     *
+     * @param  list<Run>  $plans
+     * @return array{0: array<string, array{self: string, roster: string}>, 1: list<string>} definitions, problems
+     */
+    private function definitions(array $plans): array
+    {
+        $definitions = [];
+        $problems = [];
+
+        foreach ($plans as $run) {
+            foreach ($run->seating() as $persona) {
+                foreach ($persona->attributeTemplates() as $name => $templates) {
+                    $definitions[$name] ??= $templates;
+
+                    if ($definitions[$name] !== $templates && ! isset($problems[$name])) {
+                        $problems[$name] = "Attribute {$name}: personas of the plan define different templates.";
+                    }
+                }
+            }
+        }
+
+        return [$definitions, array_values($problems)];
+    }
+
+    /**
+     * @param  list<Run>  $plans
+     * @return array<string, int>
+     */
+    private function attributes(array $plans): array
     {
         $ids = [];
-        foreach ($study->attributes() as $name => $templates) {
+        foreach ($this->definitions($plans)[0] as $name => $templates) {
             $definition = $name === PersonaAttribute::ROLE
                 ? PersonaAttribute::role()
                 : $this->definition($name) ?? PersonaAttribute::create(['name' => $name, 'self_template' => $templates['self'], 'roster_template' => $templates['roster']]);

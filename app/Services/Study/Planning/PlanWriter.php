@@ -38,7 +38,7 @@ final class PlanWriter
      */
     public function problems(Study $study, array $plans): array
     {
-        return [...$this->catalog->problems($study), ...$this->foreignNames($study, $plans)];
+        return [...$this->catalog->problems($plans), ...$this->foreignNames($study, $plans)];
     }
 
     /**
@@ -54,7 +54,7 @@ final class PlanWriter
             throw new PlanRefused($problems);
         }
 
-        $catalog = DB::transaction(fn () => $this->catalog->ensure($study, $plans));
+        $catalog = DB::transaction(fn () => $this->catalog->ensure($plans));
 
         foreach (collect($plans)->groupBy(fn (Run $run) => $run->batch()) as $batch => $runs) {
             foreach ($runs->groupBy(fn (Run $run) => $run->unit()) as $instance) {

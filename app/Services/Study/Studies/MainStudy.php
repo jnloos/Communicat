@@ -53,6 +53,7 @@ class MainStudy implements DescribesPlan, Study
         return ['ScorePipeline', 'OrchestratorPipeline', 'BlindQualityPipeline'];
     }
 
+    /** @return array<string, array{self: string, roster: string}> attribute name => prompt templates, in prompt order; the Planner hands them to every MainPersona */
     public function attributes(): array
     {
         return [

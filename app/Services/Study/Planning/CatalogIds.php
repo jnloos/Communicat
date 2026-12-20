@@ -17,7 +17,7 @@ final class CatalogIds
     /**
      * @param  array<string, array{0: int, 1: array<string, int>}>  $projectTags  tag key => [category id, value name => value id]
      * @param  array<string, array{0: int, 1: array<string, int>}>  $personaTags  the same for persona tags
-     * @param  array<string, int>  $attributes  Study::attributes() name => definition id
+     * @param  array<string, int>  $attributes  attribute name => definition id (Persona::attributeTemplates())
      * @param  array<int, AttributeVisibility>  $visibilities  every definition id => level
      */
     public function __construct(

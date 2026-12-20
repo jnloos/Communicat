@@ -120,6 +120,7 @@ final class Planner
                 description: $content['descriptions'][$letter],
                 study: $study->name(),
                 focus: $place === 'focus',
+                attributeTemplates: $study->attributes(),
             );
         }
 

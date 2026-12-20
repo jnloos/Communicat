@@ -18,8 +18,16 @@ interface Persona
 
     public function description(): string;
 
-    /** @return array<string, string> attribute name => value; the names are keys of Study::attributes() */
+    /** @return array<string, string> attribute name => value; the names are keys of attributeTemplates() */
     public function attributes(): array;
+
+    /**
+     * The definitions of its attributes, which study:plan creates (and checks against the database): attribute
+     * name => prompt templates, in prompt order. Personas of one plan that share a name share its templates.
+     *
+     * @return array<string, array{self: string, roster: string}>
+     */
+    public function attributeTemplates(): array;
 
     /** @return array<string, string> tag key => value */
     public function tags(): array;
