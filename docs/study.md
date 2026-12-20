@@ -21,7 +21,7 @@ its pages off.
 | Pause and resume: Laravel's `php artisan queue:pause study:study`, `php artisan queue:continue study:study` (or the dashboard) | `app/Services/Study/Control/PauseFlag.php` |
 | Pause flag, circuit breaker, giving up a run, queued runs | `app/Services/Study/Control/` |
 | `BreakerTripped` (fired once per breaker pause, for alerting) | `app/Events/BreakerTripped.php` |
-| Planning: pure planner (`"seating": "block"`: focus seat drawn per scenario and block; `"name_draw": "reuse"`: names come back across scenarios, unique within one), idempotent writer, check (spec `2026-11-15-studie-planung-design.md`) | `app/Services/Study/Planning/` |
+| Planning: pure planner (`seatsByBlock()`: focus seat drawn per scenario and block; `reusesNames()`: names come back across scenarios, unique within one), idempotent writer, check (spec `2026-11-15-studie-planung-design.md`) | `app/Services/Study/Planning/` |
 | Studies: the `Study` interface, `MainStudy` (design in the class, data in `resources/study/main/`: `names.json`, `scenarios/sNN.json`), `MiniStudy` (block 1 only), the registry `Studies` over `config('study.studies')` | `app/Services/Study/Studies/`, `config/study.php`, `resources/study/main/` |
 | `php artisan study:plan {study} --scenarios=FROM-TO [--user=ID] (--dry-run \| --apply)` (`{study}` is a registered name, `main` or `mini`; `--apply` writes the runs in the command, scenario by scenario) | `app/Console/Commands/Study/PlanStudy.php` |
 | The runs of a study, by their `study` and `scenario` tags (no table of studies or waves) | `app/Services/Study/StudyRuns.php` |

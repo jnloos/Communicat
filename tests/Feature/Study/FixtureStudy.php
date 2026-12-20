@@ -81,7 +81,7 @@ class FixtureStudy extends MainStudy
 
     public function design(): array
     {
-        return array_diff_key($this->data, array_flip([...self::NAME_KEYS, 'scenarios']));
+        return array_diff_key($this->data, array_flip([...self::NAME_KEYS, 'schema', 'scenarios']));
     }
 
     public function exportFiles(): array

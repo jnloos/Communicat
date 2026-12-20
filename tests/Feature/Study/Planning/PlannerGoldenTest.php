@@ -14,7 +14,7 @@ use Tests\TestCase;
  */
 class PlannerGoldenTest extends TestCase
 {
-    public function test_the_plan_of_the_tiny_manifest_is_pinned(): void
+    public function test_the_plan_of_the_tiny_study_is_pinned(): void
     {
         $this->assertSame(file_get_contents(__DIR__.'/../fixtures/plan-golden.json'), self::render());
     }

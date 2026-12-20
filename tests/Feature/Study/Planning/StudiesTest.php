@@ -19,6 +19,18 @@ class StudiesTest extends TestCase
         $this->assertNull(Studies::find('x'));
     }
 
+    public function test_main_exports_its_design_names_and_24_scenarios(): void
+    {
+        $files = (new MainStudy)->exportFiles();
+
+        $this->assertSame(
+            ['study.json', 'names.json', ...array_map(fn (int $id) => sprintf('scenarios/s%02d.json', $id), range(1, 24))],
+            array_keys($files),
+        );
+        $this->assertSame('main', json_decode($files['study.json'], true)['study']);
+        $this->assertSame(file_get_contents(resource_path('study/main/names.json')), $files['names.json']);
+    }
+
     public function test_main_plans_4608_runs_for_24_scenarios(): void
     {
         $plan = (new MainStudy)->plan(1, 24);
