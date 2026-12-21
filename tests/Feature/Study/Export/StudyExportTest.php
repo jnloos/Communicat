@@ -87,9 +87,9 @@ class StudyExportTest extends TestCase
 
         $this->assertSame('mine', $files['runs.csv'][0]['tag Pipeline ']);
         $this->assertSame('ScorePipeline', $files['runs.csv'][0]['pipeline']);
-        $participants = collect($files['participants.csv'])->keyBy('expert_uuid');
-        $this->assertSame('many', $participants[$alex->uuid]['tag turns']);
-        $this->assertSame('1', $participants[$alex->uuid]['turns']);
+        $participants = collect($files['participants.csv'])->keyBy('expert_id');
+        $this->assertSame('many', $participants[$alex->id]['tag turns']);
+        $this->assertSame('1', $participants[$alex->id]['turns']);
     }
 
     public function test_token_sums_are_empty_when_any_call_of_the_turn_did_not_report(): void
@@ -118,13 +118,13 @@ class StudyExportTest extends TestCase
         $this->log($run, 2, ['expert_id' => $kim->id, 'seat' => 2, 'words' => 10, 'chars' => 50]);
         $run->removeContributingExpert($alex);
 
-        $participants = collect($this->export($run, $viewer)['participants.csv'])->keyBy('expert_uuid');
+        $participants = collect($this->export($run, $viewer)['participants.csv'])->keyBy('expert_id');
 
         $this->assertCount(2, $participants);
-        $this->assertSame('1', $participants[$alex->uuid]['turns']);
-        $this->assertSame('', $participants[$alex->uuid]['seat']);
-        $this->assertSame('30', $participants[$alex->uuid]['words']);
-        $this->assertSame('2', $participants[$kim->uuid]['seat']);
+        $this->assertSame('1', $participants[$alex->id]['turns']);
+        $this->assertSame('', $participants[$alex->id]['seat']);
+        $this->assertSame('30', $participants[$alex->id]['words']);
+        $this->assertSame('2', $participants[$kim->id]['seat']);
     }
 
     public function test_selector_signals_addressee_and_values(): void
@@ -144,19 +144,19 @@ class StudyExportTest extends TestCase
         $files = $this->export($run, $viewer);
         [$a, $b, $c] = $files['turns.csv'];
 
-        $this->assertSame($kim->uuid, $a['addressee_expert_uuid']);
+        $this->assertSame((string) $kim->id, $a['addressee_expert_id']);
         $this->assertSame("line one\nline, two \"quoted\"", $a['message']);
         $this->assertSame('12', $a['tokens_out']);
         $this->assertSame('1', $a['fallback']);
         $this->assertSame(4, json_decode($a['selection_json'], true)['signals']['bids']["E{$alex->id}"]);
-        $this->assertSame('', $b['addressee_expert_uuid']);
+        $this->assertSame('', $b['addressee_expert_id']);
         $this->assertSame('1', $b['fallback']);
         $this->assertSame('D', json_decode($c['selection_json'], true)['signals']['label']);
         $this->assertSame('0', $c['fallback']);
 
-        $participants = collect($files['participants.csv'])->keyBy('expert_uuid');
-        $this->assertSame('0.333333', $participants[$alex->uuid]['turn_share']);
-        $this->assertSame('0.6', $participants[$alex->uuid]['word_share']);
+        $participants = collect($files['participants.csv'])->keyBy('expert_id');
+        $this->assertSame('0.333333', $participants[$alex->id]['turn_share']);
+        $this->assertSame('0.6', $participants[$alex->id]['word_share']);
         $this->assertArrayHasKey('untouched', $files['runs.csv'][0]);
         $this->assertSame('', $files['runs.csv'][0]['untouched']);
     }
@@ -176,8 +176,8 @@ class StudyExportTest extends TestCase
         $this->assertSame("Hello, \"all\"\nof you", $one['message']);
         $this->assertSame('', $two['message']);
         $this->assertArrayNotHasKey('thought', $one);
-        $participants = collect($files['participants.csv'])->keyBy('expert_uuid');
-        $this->assertSame('A retired teacher.', $participants[$alex->uuid]['persona_description']);
+        $participants = collect($files['participants.csv'])->keyBy('expert_id');
+        $this->assertSame('A retired teacher.', $participants[$alex->id]['persona_description']);
     }
 
     public function test_the_archive_carries_the_files_of_the_exported_study(): void
@@ -234,9 +234,9 @@ class StudyExportTest extends TestCase
 
         $zip = new ZipArchive;
         $zip->open($path);
-        $this->assertStringStartsWith('run_uuid,title,', $zip->getFromName('runs.csv'));
-        $this->assertStringStartsWith('run_uuid,expert_uuid,expert_token,', $zip->getFromName('participants.csv'));
-        $this->assertStringStartsWith('run_uuid,turn_index,status,', $zip->getFromName('turns.csv'));
+        $this->assertStringStartsWith('run_id,title,', $zip->getFromName('runs.csv'));
+        $this->assertStringStartsWith('run_id,expert_id,expert_token,', $zip->getFromName('participants.csv'));
+        $this->assertStringStartsWith('run_id,turn_index,status,', $zip->getFromName('turns.csv'));
     }
 
     public function test_the_command_writes_the_three_files_with_only_the_users_runs(): void
@@ -253,7 +253,7 @@ class StudyExportTest extends TestCase
         $files = $this->read($path);
 
         $this->assertCount(1, $files['runs.csv']);
-        $this->assertSame($mine->uuid, $files['runs.csv'][0]['run_uuid']);
+        $this->assertSame((string) $mine->id, $files['runs.csv'][0]['run_id']);
         $this->assertSame([], $files['turns.csv']);
     }
 
@@ -288,11 +288,11 @@ class StudyExportTest extends TestCase
         $this->assertSame('1', $files['runs.csv'][0]['turns_interrupted']);
         $this->assertSame('abc123', $files['runs.csv'][0]['code_commit']);
 
-        $participants = collect($files['participants.csv'])->keyBy('expert_uuid');
-        $this->assertSame('true', $participants[$alex->uuid]['title-holder']);
-        $this->assertSame('', $participants[$kim->uuid]['title-holder']);
-        $this->assertSame('0', $participants[$kim->uuid]['turns']);
-        $this->assertSame('1', $participants[$alex->uuid]['turn_share']);
+        $participants = collect($files['participants.csv'])->keyBy('expert_id');
+        $this->assertSame('true', $participants[$alex->id]['title-holder']);
+        $this->assertSame('', $participants[$kim->id]['title-holder']);
+        $this->assertSame('0', $participants[$kim->id]['turns']);
+        $this->assertSame('1', $participants[$alex->id]['turn_share']);
 
         [$first, $failed] = $files['turns.csv'];
         $this->assertSame('10', $first['words']);
@@ -379,9 +379,8 @@ class StudyExportTest extends TestCase
         $participants = $this->export($run, $viewer)['participants.csv'];
         $header = array_keys($participants[0]);
 
-        $this->assertSame(['expert_uuid', 'expert_token'], array_slice($header, array_search('expert_uuid', $header), 2));
-        $this->assertNotContains('expert_id', $header);
-        $this->assertSame([$alex->uuid, $kim->uuid], array_column($participants, 'expert_uuid'));
+        $this->assertSame(['expert_id', 'expert_token'], array_slice($header, array_search('expert_id', $header), 2));
+        $this->assertSame([(string) $alex->id, (string) $kim->id], array_column($participants, 'expert_id'));
         $this->assertSame(['S1', 'S2'], array_column($participants, 'expert_token'));
     }
 }

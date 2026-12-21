@@ -15,7 +15,7 @@ use Illuminate\Support\Collection;
 final class RunTable
 {
     /** The columns before the project tag columns, and those after them. */
-    private const HEAD = ['run_uuid', 'title', 'description', 'pipeline', 'model', 'seed', 'turn_budget'];
+    private const HEAD = ['run_id', 'title', 'description', 'pipeline', 'model', 'seed', 'turn_budget'];
 
     private const TAIL = ['attribute_visibility', 'turns_spoken', 'turns_failed_without_speaking', 'turns_interrupted', 'code_commit'];
 
@@ -53,7 +53,7 @@ final class RunTable
             $report = $reports[$run->id];
 
             return [
-                'run_uuid' => $run->uuid,
+                'run_id' => $run->id,
                 'title' => $run->title,
                 'description' => $run->description,
                 'pipeline' => $run->pipeline,

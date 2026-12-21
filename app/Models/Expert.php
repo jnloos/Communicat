@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Models\Concerns\HasPublicUuid;
 use App\Models\Concerns\HasTags;
 use App\Services\PersonaAttributes\ValueProblem;
 use Illuminate\Database\Eloquent\Builder;
@@ -16,7 +15,7 @@ use InvalidArgumentException;
 
 class Expert extends Model
 {
-    use HasFactory, HasPublicUuid, HasTags;
+    use HasFactory, HasTags;
 
     protected $fillable = [
         'name',

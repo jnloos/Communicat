@@ -5,6 +5,7 @@ namespace Tests\Feature\Study\Planning;
 use App\Jobs\RunStudyProject;
 use App\Models\Project;
 use App\Models\StudyEvent;
+use App\Models\StudyRun;
 use App\Models\User;
 use App\Services\Study\Control\GiveUp;
 use App\Services\Study\Control\ReplaceRun;
@@ -36,7 +37,7 @@ class ReplaceStudyRunTest extends TestCase
         app(PlanWriter::class)->write($study, PlansBatches::range($study, 1, 1), $owner);
 
         $this->plan = PlansBatches::range($study, 1, 1)[5];
-        $this->original = Project::where('uuid', $this->plan->uuid)->firstOrFail();
+        $this->original = $this->runOf($this->plan->uuid);
     }
 
     public function test_a_replacement_keeps_the_plan_and_carries_the_attempt_suffix(): void
@@ -49,8 +50,8 @@ class ReplaceStudyRunTest extends TestCase
             ->assertSuccessful();
 
         $this->assertSame($projects + 1, Project::count());
-        $new = Project::where('uuid', $this->plan->withAttempt(2)->uuid)->firstOrFail();
-        $this->assertNotSame($this->original->uuid, $new->uuid);
+        $new = $this->runOf($this->plan->withAttempt(2)->uuid);
+        $this->assertNotSame($this->original->id, $new->id);
 
         foreach (['description', 'model', 'pipeline', 'turn_budget', 'seed'] as $column) {
             $this->assertSame($this->original->{$column}, $new->{$column}, $column);
@@ -85,7 +86,7 @@ class ReplaceStudyRunTest extends TestCase
     {
         app(GiveUp::class)->mark($this->original);
         $this->artisan('study:replace', ['project' => $this->original->id])->assertSuccessful();
-        $second = Project::where('uuid', $this->plan->withAttempt(2)->uuid)->firstOrFail();
+        $second = $this->runOf($this->plan->withAttempt(2)->uuid);
 
         // The first replacement is still running: no second one beside it.
         $this->artisan('study:replace', ['project' => $this->original->id])->assertFailed();
@@ -95,7 +96,7 @@ class ReplaceStudyRunTest extends TestCase
         $this->artisan('study:replace', ['project' => $second->id])
             ->expectsOutputToContain($this->plan->key.':a3')
             ->assertSuccessful();
-        $third = Project::where('uuid', $this->plan->withAttempt(3)->uuid)->firstOrFail();
+        $third = $this->runOf($this->plan->withAttempt(3)->uuid);
         $this->assertSame($this->original->experts->pluck('id')->all(), $third->experts->pluck('id')->all());
 
         $this->assertSame(66, Project::count());
@@ -110,7 +111,7 @@ class ReplaceStudyRunTest extends TestCase
 
             $this->artisan('study:replace', ['project' => $this->original->id])->expectsOutputToContain($this->plan->key.':a'.$attempt)->assertSuccessful();
 
-            $previous = Project::where('uuid', $this->plan->withAttempt($attempt)->uuid)->firstOrFail();
+            $previous = $this->runOf($this->plan->withAttempt($attempt)->uuid);
         }
 
         app(GiveUp::class)->mark($previous);
@@ -123,7 +124,7 @@ class ReplaceStudyRunTest extends TestCase
     public function test_a_run_that_is_in_no_plan_fails_clearly(): void
     {
         $stray = Project::find($this->original->id);
-        $stray->forceFill(['uuid' => (string) Str::uuid()])->save();
+        StudyRun::where('project_id', $stray->id)->update(['uuid' => (string) Str::uuid()]);
         app(GiveUp::class)->mark($stray);
 
         $this->artisan('study:replace', ['project' => $stray->id])
@@ -158,6 +159,11 @@ class ReplaceStudyRunTest extends TestCase
     }
 
     /** @return array<string, string> category name => value name */
+    private function runOf(string $uuid): Project
+    {
+        return Project::findOrFail(StudyRun::where('uuid', $uuid)->value('project_id'));
+    }
+
     private function tags(Project $project): array
     {
         return $project->tagValues()->with('category')->get()->mapWithKeys(fn ($value) => [$value->category->name => $value->name])->except([config('study.tags.superseded')])->sortKeys()->all();

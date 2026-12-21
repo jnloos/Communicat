@@ -6,6 +6,8 @@ use App\Models\Expert;
 use App\Models\PersonaAttribute;
 use App\Models\Project;
 use App\Models\ProjectGroup;
+use App\Models\StudyPersona;
+use App\Models\StudyRun;
 use App\Models\TagCategory;
 use App\Models\TagScope;
 use App\Models\User;
@@ -43,11 +45,11 @@ class PlanWriterTest extends TestCase
         $this->assertSame(16 * 6, Expert::count());
 
         $run = PlansBatches::range($study, 1, 1)[5];
-        $project = Project::where('uuid', $run->uuid)->firstOrFail();
+        $project = Project::findOrFail(StudyRun::where('uuid', $run->uuid)->value('project_id'));
 
         $this->assertSame([$run->title(), $run->topic, 'openai-gpt-5-mini', 'ScorePipeline', 30, $run->seed],
             [$project->title, $project->description, $project->model, $project->pipeline, $project->turn_budget, $project->seed]);
-        $this->assertSame(array_map(fn ($persona) => $persona->uuid, $run->seating()), $project->experts->pluck('uuid')->all());
+        $this->assertSame(array_map(fn ($persona) => $persona->uuid, $run->seating()), $project->experts->map(fn ($expert) => StudyPersona::where('expert_id', $expert->id)->value('uuid'))->all());
         $this->assertSame([1, 2, 3], $project->experts->pluck('pivot.seat')->all());
 
         $this->assertSame([
@@ -60,12 +62,12 @@ class PlanWriterTest extends TestCase
             Catalog::role()->id, PersonaAttribute::where('name', 'Gender')->value('id'), PersonaAttribute::where('name', 'Origin')->value('id'), $hidden->id,
         ])));
 
-        $focus = $project->experts->firstWhere('uuid', $run->personas['focus']->uuid);
+        $focus = $project->experts->firstWhere('id', StudyPersona::where('uuid', $run->personas['focus']->uuid)->value('expert_id'));
         $this->assertSame($run->personas['focus']->name, $focus->name);
         $this->assertSame($run->personas['focus']->attributes, $focus->personaAttributes->pluck('pivot.value', 'name')->only(['Role', 'Gender', 'Origin'])->all());
         $this->assertSame(['study' => 'tiny', 'first name' => $run->personas['focus']->firstNameId, 'subgroup' => $run->personas['focus']->subgroup, 'focus persona' => 'true'],
             $this->tagsOf($focus, ['study', 'first name', 'subgroup', 'focus persona']));
-        $duo = $project->experts->firstWhere('uuid', $run->personas['duo1']->uuid);
+        $duo = $project->experts->firstWhere('id', StudyPersona::where('uuid', $run->personas['duo1']->uuid)->value('expert_id'));
         $this->assertSame(['focus persona' => 'false'], $this->tagsOf($duo, ['focus persona']));
 
         // One sidebar group per focus × duo cell; scenario 1 has one run per cell.
@@ -99,13 +101,13 @@ class PlanWriterTest extends TestCase
     {
         $this->write(self::tiny(), 1, 1);
         $gone = Project::orderBy('id')->skip(7)->firstOrFail();
-        $uuid = $gone->uuid;
+        $uuid = StudyRun::where('project_id', $gone->id)->value('uuid');
         $gone->delete();
 
         $this->write(self::tiny(), 1, 1);
 
         $this->assertSame(64, Project::count());
-        $this->assertSame(1, Project::where('uuid', $uuid)->count());
+        $this->assertSame(1, StudyRun::where('uuid', $uuid)->count());
         $this->assertSame(16 * 6, Expert::count());
     }
 
@@ -124,7 +126,7 @@ class PlanWriterTest extends TestCase
     {
         $this->write(self::tiny(), 1, 1);
         $focusUuid = PlansBatches::range(self::tiny(), 1, 1)[0]->personas['focus']->uuid;
-        $expert = Expert::where('uuid', $focusUuid)->firstOrFail();
+        $expert = Expert::findOrFail(StudyPersona::where('uuid', $focusUuid)->value('expert_id'));
         $expert->tagValues()->detach($expert->tagValues->firstWhere('category.name', 'focus persona'));
         $projects = Project::count();
 
@@ -233,13 +235,13 @@ class PlanWriterTest extends TestCase
         ]);
     }
 
-    /** Every project and expert with its update time and tags, keyed by uuid. */
+    /** Every project and expert with its update time and tags, keyed by class and id. */
     private function snapshot(): array
     {
         $rows = [];
         foreach ([Project::class, Expert::class] as $class) {
             foreach ($class::with('tagValues')->get() as $model) {
-                $rows[$model->uuid] = [(string) $model->updated_at, $model->tagValues->pluck('id')->sort()->values()->all()];
+                $rows[$class.':'.$model->id] = [(string) $model->updated_at, $model->tagValues->pluck('id')->sort()->values()->all()];
             }
         }
 

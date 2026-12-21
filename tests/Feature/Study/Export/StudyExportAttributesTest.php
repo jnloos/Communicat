@@ -9,8 +9,8 @@ use App\Models\Project;
 use App\Models\TagCategory;
 use App\Models\TagScope;
 use App\Models\User;
-use App\Services\Study\Planning\Catalog;
 use App\Services\Study\Export\StudyExport;
+use App\Services\Study\Planning\Catalog;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -106,10 +106,10 @@ class StudyExportAttributesTest extends TestCase
         $live = Project::factory()->create(['user_id' => $viewer->id]);
         $live->setAttributeVisibilities([$role->id => AttributeVisibility::All, $gender->id => AttributeVisibility::Own]);
 
-        $rows = collect($this->export([$frozen, $live], $viewer)['runs.csv']['rows'])->pluck('attribute_visibility', 'run_uuid');
+        $rows = collect($this->export([$frozen, $live], $viewer)['runs.csv']['rows'])->pluck('attribute_visibility', 'run_id');
 
-        $this->assertSame('Role=all; gender=none', $rows[$frozen->uuid]);
-        $this->assertSame('Role=all; gender=own', $rows[$live->uuid]);
+        $this->assertSame('Role=all; gender=none', $rows[$frozen->id]);
+        $this->assertSame('Role=all; gender=own', $rows[$live->id]);
     }
 
     public function test_the_visibility_cell_is_empty_without_definitions(): void
@@ -117,9 +117,9 @@ class StudyExportAttributesTest extends TestCase
         $viewer = User::factory()->create();
         $run = Project::factory()->create(['user_id' => $viewer->id]);
 
-        $rows = collect($this->export([$run], $viewer)['runs.csv']['rows'])->pluck('attribute_visibility', 'run_uuid');
+        $rows = collect($this->export([$run], $viewer)['runs.csv']['rows'])->pluck('attribute_visibility', 'run_id');
 
-        $this->assertSame('', $rows[$run->uuid]);
+        $this->assertSame('', $rows[$run->id]);
     }
 
     public function test_the_attribute_values_are_read_in_one_query_however_many_runs(): void

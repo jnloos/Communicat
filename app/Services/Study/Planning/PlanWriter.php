@@ -4,8 +4,9 @@ namespace App\Services\Study\Planning;
 
 use App\Actions\Projects\OpenProject;
 use App\Models\Expert;
-use App\Models\Project;
 use App\Models\ProjectGroup;
+use App\Models\StudyPersona;
+use App\Models\StudyRun;
 use App\Models\User;
 use App\Services\Study\Studies\Persona;
 use App\Services\Study\Studies\Run;
@@ -72,7 +73,7 @@ final class PlanWriter
      */
     public function writeInstance(array $runs, CatalogIds $catalog, User $owner): void
     {
-        $existing = Project::whereIn('uuid', array_map(fn (Run $run) => $run->uuid(), $runs))->pluck('uuid')->flip();
+        $existing = StudyRun::whereIn('uuid', array_map(fn (Run $run) => $run->uuid(), $runs))->pluck('uuid')->flip();
         $experts = [];
 
         foreach ($runs as $run) {
@@ -82,7 +83,8 @@ final class PlanWriter
                 continue;
             }
 
-            $project = $this->openProject->handle($owner, $run->projectAttributes(), $seated, $catalog->projectTags($run), $catalog->visibilities, $run->uuid());
+            $project = $this->openProject->handle($owner, $run->projectAttributes(), $seated, $catalog->projectTags($run), $catalog->visibilities);
+            StudyRun::create(['project_id' => $project->id, 'uuid' => $run->uuid()]);
             $project->fileInGroupFor($owner, ProjectGroup::firstOrCreate(['user_id' => $owner->id, 'name' => $run->group()])->id);
         }
     }
@@ -90,11 +92,12 @@ final class PlanWriter
     /** @throws PlanRefused when the persona exists but no longer says what its uuid promises */
     private function persona(Persona $plan, CatalogIds $catalog): Expert
     {
-        $expert = Expert::where('uuid', $plan->uuid())->first();
+        $expertId = StudyPersona::where('uuid', $plan->uuid())->value('expert_id');
+        $expert = $expertId === null ? null : Expert::find($expertId);
 
         if ($expert === null) {
-            $expert = (new Expert)->forceFill(['uuid' => $plan->uuid(), 'name' => $plan->name(), 'description' => $plan->description()]);
-            $expert->save();
+            $expert = Expert::create(['name' => $plan->name(), 'description' => $plan->description()]);
+            StudyPersona::create(['expert_id' => $expert->id, 'uuid' => $plan->uuid()]);
             $expert->syncAttributeValues($catalog->attributeValues($plan));
             $expert->syncTags($catalog->personaTags($plan));
 
@@ -148,8 +151,10 @@ final class PlanWriter
 
         $problems = [];
         foreach (array_chunk(array_keys($planned), self::NAME_CHUNK) as $names) {
-            foreach (Expert::whereIn('name', $names)->get(['id', 'name', 'uuid']) as $expert) {
-                if (! isset($planned[$expert->name][$expert->uuid])) {
+            $experts = Expert::whereIn('name', $names)->get(['id', 'name']);
+            $uuids = StudyPersona::whereIn('expert_id', $experts->modelKeys())->pluck('uuid', 'expert_id');
+            foreach ($experts as $expert) {
+                if (! isset($planned[$expert->name][$uuids[$expert->id] ?? ''])) {
                     $problems[] = "{$expert->name} already exists as expert {$expert->id}, which is not this study's persona.";
                 }
             }

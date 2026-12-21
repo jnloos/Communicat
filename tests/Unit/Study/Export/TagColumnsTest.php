@@ -22,7 +22,7 @@ class TagColumnsTest extends TestCase
 
     public function test_a_category_takes_its_own_name(): void
     {
-        $columns = new TagColumns(collect([$this->category(1, 'status condition'), $this->category(2, 'Seat')]), ['run_uuid']);
+        $columns = new TagColumns(collect([$this->category(1, 'status condition'), $this->category(2, 'Seat')]), ['run_id']);
 
         $this->assertSame(['status condition', 'Seat'], $columns->headers());
     }

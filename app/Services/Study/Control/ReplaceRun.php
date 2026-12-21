@@ -5,6 +5,7 @@ namespace App\Services\Study\Control;
 use App\Jobs\RunStudyProject;
 use App\Models\Project;
 use App\Models\StudyEvent;
+use App\Models\StudyRun;
 use App\Models\User;
 use App\Services\Study\Planning\Catalog;
 use App\Services\Study\Planning\PlanWriter;
@@ -67,7 +68,7 @@ final class ReplaceRun
         $ids = DB::transaction(fn () => $this->catalog->ensure([$replacement]));
         DB::transaction(fn () => $this->writer->writeInstance([$replacement], $ids, $owner));
 
-        $new = Project::where('uuid', $replacement->uuid())->firstOrFail();
+        $new = Project::findOrFail(StudyRun::where('uuid', $replacement->uuid())->value('project_id'));
         StudyEvent::create([
             'kind' => 'run_replaced',
             'level' => 'warn',
@@ -95,9 +96,11 @@ final class ReplaceRun
      */
     private function planOf(Project $project, array $plans): ?Run
     {
+        $ownUuid = StudyRun::where('project_id', $project->id)->value('uuid');
+
         foreach ($plans as $plan) {
             foreach (range(1, self::MAX_ATTEMPT) as $attempt) {
-                if ($plan->withAttempt($attempt)->uuid() === $project->uuid) {
+                if ($plan->withAttempt($attempt)->uuid() === $ownUuid) {
                     return $plan;
                 }
             }
@@ -110,7 +113,8 @@ final class ReplaceRun
     private function nextAttempt(Run $plan): int
     {
         $attempts = collect(range(1, self::MAX_ATTEMPT))->mapWithKeys(fn (int $n) => [$n => $plan->withAttempt($n)->uuid()]);
-        $existing = Project::whereIn('uuid', $attempts->all())->get()->keyBy(fn (Project $p) => $attempts->search($p->uuid));
+        $uuids = StudyRun::whereIn('uuid', $attempts->all())->pluck('uuid', 'project_id');
+        $existing = Project::findMany($uuids->keys())->keyBy(fn (Project $p) => $attempts->search($uuids[$p->id]));
 
         $marked = $this->giveUp->marked($existing->modelKeys());
         $running = $existing->first(fn (Project $p) => ! in_array($p->id, $marked, true));

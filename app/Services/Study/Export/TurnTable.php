@@ -3,7 +3,6 @@
 namespace App\Services\Study\Export;
 
 use App\Discussion\Values\SelectionRecord;
-use App\Models\Expert;
 use App\Models\JobLog;
 use App\Models\Message;
 use App\Models\Project;
@@ -15,7 +14,7 @@ use Illuminate\Support\Collection;
  */
 final class TurnTable
 {
-    private const COLUMNS = ['run_uuid', 'turn_index', 'status', 'expert_uuid', 'addressee_expert_uuid', 'message', 'words', 'selector', 'fallback', 'selector_reasoning', 'selection_json', 'tokens_in', 'tokens_out', 'tokens_reasoning'];
+    private const COLUMNS = ['run_id', 'turn_index', 'status', 'expert_id', 'addressee_expert_id', 'message', 'words', 'selector', 'fallback', 'selector_reasoning', 'selection_json', 'tokens_in', 'tokens_out', 'tokens_reasoning'];
 
     public function __construct(private readonly TurnTokenSums $tokenSums) {}
 
@@ -31,42 +30,36 @@ final class TurnTable
      */
     public function rows(Collection $runs): iterable
     {
-        $expertUuids = Expert::pluck('uuid', 'id');
-
         foreach ($runs as $run) {
-            yield from $this->rowsOf($run, $expertUuids)->all();
+            yield from $this->rowsOf($run)->all();
         }
     }
 
-    /**
-     * @param  Collection<int, string>  $expertUuids  by expert id
-     * @return Collection<int, array<string, scalar|null>>
-     */
-    private function rowsOf(Project $run, Collection $expertUuids): Collection
+    /** @return Collection<int, array<string, scalar|null>> */
+    private function rowsOf(Project $run): Collection
     {
         $jobs = JobLog::where('project_id', $run->id)->orderBy('turn_index')->orderBy('id')->get();
         $tokens = $this->tokenSums->of($jobs->pluck('id'));
         $messages = Message::whereIn('job_log_id', $jobs->pluck('id'))->whereNotNull('expert_id')->get(['job_log_id', 'content', 'addressee_expert_id'])->keyBy('job_log_id');
 
-        return $jobs->map(fn (JobLog $job) => $this->row($run, $job, $tokens[$job->id] ?? [], $messages[$job->id] ?? null, $expertUuids));
+        return $jobs->map(fn (JobLog $job) => $this->row($run, $job, $tokens[$job->id] ?? [], $messages[$job->id] ?? null));
     }
 
     /**
      * @param  array<string, ?int>  $tokens  this job's exact token sums
      * @param  ?Message  $message  the spoken contribution of this turn
-     * @param  Collection<int, string>  $expertUuids  by expert id
      * @return array<string, scalar|null>
      */
-    private function row(Project $run, JobLog $job, array $tokens, ?Message $message, Collection $expertUuids): array
+    private function row(Project $run, JobLog $job, array $tokens, ?Message $message): array
     {
         $selection = SelectionRecord::fromArray($job->selection);
 
         return [
-            'run_uuid' => $run->uuid,
+            'run_id' => $run->id,
             'turn_index' => $job->turn_index,
             'status' => $job->status->value,
-            'expert_uuid' => self::uuidOf($expertUuids, $job->expert_id),
-            'addressee_expert_uuid' => self::uuidOf($expertUuids, $message?->addressee_expert_id),
+            'expert_id' => $job->expert_id,
+            'addressee_expert_id' => $message?->addressee_expert_id,
             'message' => $message?->content,
             'words' => $job->words,
             'selector' => $selection->selector(),
@@ -77,12 +70,6 @@ final class TurnTable
             'tokens_out' => $tokens['tokens_out'] ?? null,
             'tokens_reasoning' => $tokens['tokens_reasoning'] ?? null,
         ];
-    }
-
-    /** @param  Collection<int, string>  $expertUuids */
-    private static function uuidOf(Collection $expertUuids, mixed $id): ?string
-    {
-        return $id === null ? null : ($expertUuids[(int) $id] ?? null);
     }
 
     private static function flag(mixed $value): ?int

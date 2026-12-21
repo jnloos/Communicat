@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Discussion\Values\AttributeVisibility;
-use App\Models\Concerns\HasPublicUuid;
 use App\Models\Concerns\HasTags;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -16,7 +15,7 @@ use Illuminate\Support\Collection;
 
 class Project extends Model
 {
-    use HasFactory, HasPublicUuid, HasTags;
+    use HasFactory, HasTags;
 
     protected $fillable = [
         'title', 'description', 'user_id',

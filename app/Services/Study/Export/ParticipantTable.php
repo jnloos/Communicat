@@ -17,7 +17,7 @@ use Illuminate\Support\Collection;
 final class ParticipantTable
 {
     /** The columns before the persona tag columns, and those after them. */
-    private const HEAD = ['run_uuid', 'expert_uuid', 'expert_token', 'name', 'persona_description', 'seat'];
+    private const HEAD = ['run_id', 'expert_id', 'expert_token', 'name', 'persona_description', 'seat'];
 
     private const TAIL = ['turns', 'turn_share', 'words', 'word_share'];
 
@@ -74,8 +74,8 @@ final class ParticipantTable
     private function row(Project $run, SpeakerShare $share, Expert $expert): array
     {
         return [
-            'run_uuid' => $run->uuid,
-            'expert_uuid' => $expert->uuid,
+            'run_id' => $run->id,
+            'expert_id' => $expert->id,
             // The seat token the run's prompts and selection_json use; empty for one who left the run.
             'expert_token' => $share->seat === null ? null : Project::seatToken($share->seat),
             'name' => $expert->name,

@@ -8,6 +8,7 @@ use App\Models\Expert;
 use App\Models\JobLog;
 use App\Models\Project;
 use App\Models\StudyEvent;
+use App\Models\StudyRun;
 use App\Models\TagCategory;
 use App\Models\TagScope;
 use App\Models\User;
@@ -194,7 +195,7 @@ class DummyStudyTest extends TestCase
         $replacement = app(ReplaceRun::class)->replace($original);
 
         $planned = (new DummyStudy)->plan('A')[0];
-        $this->assertSame($planned->withAttempt(2)->uuid(), $replacement->project->uuid);
+        $this->assertSame($planned->withAttempt(2)->uuid(), StudyRun::where('project_id', $replacement->project->id)->value('uuid'));
         $this->assertSame($planned->withAttempt(2)->key(), $replacement->key);
         $this->assertSame($original->experts->pluck('id')->all(), $replacement->project->experts->pluck('id')->all());
         $this->assertSame($this->tagsOf($original), $this->tagsOf($replacement->project));

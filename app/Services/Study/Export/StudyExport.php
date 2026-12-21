@@ -15,7 +15,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
- * Raw data for outside analysis: runs, participants and turns as CSV joined by uuid, zipped with a README. Gathers
+ * Raw data for outside analysis: runs, participants and turns as CSV joined by database id, zipped with a README. Gathers
  * what the table classes share and hands them to StudyArchive.
  */
 final class StudyExport
