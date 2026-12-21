@@ -13,11 +13,6 @@
     <div class="pointer-events-none absolute inset-x-0 -top-6 h-6 bg-linear-to-t from-white to-transparent dark:from-zinc-800"></div>
     <div>
         <div class="mx-auto w-full max-w-3xl px-3 pb-3 sm:px-6 sm:pb-5">
-            @if ($notice)
-                <flux:callout variant="warning" icon="exclamation-triangle" class="mb-2" role="status">
-                    <flux:callout.text>{{ $notice }}</flux:callout.text>
-                </flux:callout>
-            @endif
             {{-- Three-column grid so the main action sits in the optical centre. --}}
             <div
                 class="grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-2xl bg-white px-4 py-2 shadow-xl dark:bg-zinc-900 [&_[data-flux-button]]:rounded-lg"

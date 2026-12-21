@@ -17,6 +17,7 @@ use App\Events\PipelineStageChanged;
 use App\Models\Expert;
 use App\Models\PersonaAttribute;
 use App\Models\Project;
+use App\Services\Study\Planning\Catalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -110,8 +111,8 @@ class PersonaAttributesTest extends TestCase
 
     public function test_the_role_is_an_ordinary_attribute_first_in_line_and_only_as_visible_as_the_level(): void
     {
-        $this->alice->setAttributeValue(PersonaAttribute::role(), 'Student');
-        $this->bob->setAttributeValue(PersonaAttribute::role(), 'Teacher');
+        $this->alice->setAttributeValue(Catalog::role(), 'Student');
+        $this->bob->setAttributeValue(Catalog::role(), 'Teacher');
 
         $this->assertStringNotContainsString('Student', $this->persona());
         $this->assertStringNotContainsString('Teacher', $this->roster());
@@ -290,7 +291,7 @@ class PersonaAttributesTest extends TestCase
         $this->reveal(AttributeVisibility::All);
         $this->project->update(['run_config' => ['pipeline' => 'RoundRobinPipeline']]);
 
-        foreach (['bogus', '', ['gender' => 'bogus', 'origin' => 7]] as $bad) {
+        foreach ([['gender' => 'bogus', 'origin' => 7]] as $bad) {
             $this->project->update(['run_config' => ['pipeline' => 'RoundRobinPipeline', 'attribute_visibility' => $bad]]);
             $project = $this->project->fresh();
 
@@ -306,26 +307,13 @@ class PersonaAttributesTest extends TestCase
         $this->assertSame(['gender' => AttributeVisibility::All, 'origin' => AttributeVisibility::All], PersonaLines::visibilitiesOf($this->project->fresh()));
     }
 
-    public function test_a_legacy_frozen_string_counts_for_every_attribute(): void
-    {
-        $this->project->update(['run_config' => ['pipeline' => 'RoundRobinPipeline', 'attribute_visibility' => 'all']]);
-        $lines = PersonaLines::for($this->project->fresh(), $this->alice);
-        $this->assertSame(['You are a woman.', 'You grew up in Owerri, Nigeria.'], $lines->selfLines());
-        $this->assertSame('woman, from Owerri, Nigeria', $lines->rosterText());
-
-        $this->project->update(['run_config' => ['pipeline' => 'RoundRobinPipeline', 'attribute_visibility' => 'none']]);
-        $lines = PersonaLines::for($this->project->fresh(), $this->alice);
-        $this->assertSame([], $lines->selfLines());
-        $this->assertNull($lines->rosterText());
-    }
-
     public function test_role_all_with_gender_own_shows_the_role_to_everyone_and_the_gender_only_to_its_owner(): void
     {
-        $this->alice->setAttributeValue(PersonaAttribute::role(), 'Student');
-        $this->bob->setAttributeValue(PersonaAttribute::role(), 'Teacher');
+        $this->alice->setAttributeValue(Catalog::role(), 'Student');
+        $this->bob->setAttributeValue(Catalog::role(), 'Teacher');
         $this->bob->setAttributeValue($this->gender, 'man');
         $this->project->setAttributeVisibilities([
-            PersonaAttribute::role()->id => AttributeVisibility::All,
+            Catalog::role()->id => AttributeVisibility::All,
             $this->gender->id => AttributeVisibility::Own,
         ]);
 
@@ -340,9 +328,9 @@ class PersonaAttributesTest extends TestCase
 
     public function test_role_none_with_gender_all_shows_the_gender_roster_only(): void
     {
-        $this->alice->setAttributeValue(PersonaAttribute::role(), 'Student');
+        $this->alice->setAttributeValue(Catalog::role(), 'Student');
         $this->project->setAttributeVisibilities([
-            PersonaAttribute::role()->id => AttributeVisibility::None,
+            Catalog::role()->id => AttributeVisibility::None,
             $this->gender->id => AttributeVisibility::All,
         ]);
 
@@ -404,16 +392,16 @@ class PersonaAttributesTest extends TestCase
         $this->assertTrue(AttributeVisibility::All->showsRoster());
     }
 
-    public function test_a_new_project_defaults_to_none(): void
+    public function test_a_new_project_defaults_to_all(): void
     {
         $levels = $this->project->fresh()->attributeVisibilities();
         $this->assertSame([$this->gender->id, $this->origin->id], array_keys($levels));
         $this->assertSame([AttributeVisibility::None], array_values(array_unique($levels, SORT_REGULAR)));
 
-        $role = PersonaAttribute::role();
+        $role = Catalog::role();
         $defaults = Project::defaultAttributeVisibilities();
         $this->assertSame(AttributeVisibility::All, $defaults[$role->id]);
-        $this->assertSame(AttributeVisibility::None, $defaults[$this->gender->id]);
+        $this->assertSame(AttributeVisibility::All, $defaults[$this->gender->id]);
     }
 
     public function test_setting_a_blank_value_removes_the_row_and_sync_sets_several(): void

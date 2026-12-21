@@ -3,7 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\Expert;
-use App\Models\PersonaAttribute;
+use App\Services\Study\Planning\Catalog;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 class ExpertFactory extends Factory
@@ -13,7 +13,7 @@ class ExpertFactory extends Factory
     /** Gives the expert a value for the Role attribute (created with its standard templates when missing). */
     public function withRole(string $role): static
     {
-        return $this->afterCreating(fn (Expert $expert) => $expert->setAttributeValue(PersonaAttribute::role(), $role));
+        return $this->afterCreating(fn (Expert $expert) => $expert->setAttributeValue(Catalog::role(), $role));
     }
 
     public function definition(): array

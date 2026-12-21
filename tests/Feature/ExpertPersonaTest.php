@@ -5,9 +5,9 @@ namespace Tests\Feature;
 use App\Discussion\Support\PromptRenderer;
 use App\Livewire\Experts\ExpertEditor;
 use App\Models\Expert;
-use App\Models\PersonaAttribute;
 use App\Models\Project;
 use App\Models\User;
+use App\Services\Study\Planning\Catalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
@@ -38,7 +38,7 @@ class ExpertPersonaTest extends TestCase
     public function test_editor_saves_name_role_attribute_and_description(): void
     {
         $this->actingAs(User::factory()->create(['is_admin' => true]));
-        $role = PersonaAttribute::role();
+        $role = Catalog::role();
 
         Livewire::test(ExpertEditor::class)
             ->call('edit')

@@ -132,8 +132,7 @@ class TurnRunner
             'summarize_oldest' => $project->summarizeOldest(),
             'system_prompt' => $this->prompts->system(),
             'attribute_visibility' => array_map(fn ($level) => $level->value, PersonaLines::liveVisibilitiesOf($project)),
-            // The prompts read topic and descriptions live; this is the record, and the
-            // locks on a started run (EditProject, Expert::isLocked()) keep the two equal.
+            // The prompts read topic and descriptions live; this is the record.
             'topic' => $project->description,
 
             // Seats with their attributes, including the role (the manipulation). Frozen

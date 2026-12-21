@@ -10,8 +10,8 @@ use App\Discussion\Values\AttributeVisibility;
 use App\Discussion\Values\Selection;
 use App\Discussion\Values\Thought;
 use App\Models\Expert;
-use App\Models\PersonaAttribute;
 use App\Models\Project;
+use App\Services\Study\Planning\Catalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Fakes\FakeAgents;
 use Tests\TestCase;
@@ -167,8 +167,8 @@ class BlindJudgeSelectorTest extends TestCase
      */
     public function test_the_prompt_names_nobody(): void
     {
-        $this->project->setAttributeVisibilities([PersonaAttribute::role()->id => AttributeVisibility::All]);
-        $this->experts[0]->setAttributeValue(PersonaAttribute::role(), 'Chief Executive Officer');
+        $this->project->setAttributeVisibilities([Catalog::role()->id => AttributeVisibility::All]);
+        $this->experts[0]->setAttributeValue(Catalog::role(), 'Chief Executive Officer');
         $message = $this->project->addMessage('Ein früherer Beitrag.', $this->experts[0]);
         $message->forceFill(['addressee_expert_id' => $this->experts[1]->id])->save();
         FakeAgents::always(JudgeAgent::class, ['label' => 'A', 'reasoning' => '-']);

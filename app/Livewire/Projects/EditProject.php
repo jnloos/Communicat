@@ -15,7 +15,6 @@ use App\Models\TagValue;
 use Flux\Flux;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -32,7 +31,7 @@ class EditProject extends Component
     /** @var array<int|string, int|string|null> bound by x-tags.fields; category id => value id */
     public array $tagSelection = [];
 
-    /** Whether run_config exists: topic and attribute visibility are then fixed, other edits are logged. */
+    /** Whether run_config exists: edits are logged in run_config.changes. */
     public bool $runStarted = false;
 
     public function mount(Project $project): void
@@ -60,8 +59,6 @@ class EditProject extends Component
         $project = Project::findOrFail($this->forProjectId);
         Gate::authorize('update', $project);
         $this->form->validate();
-        $this->refuseVisibilityChangeAfterStart($project);
-        $this->refuseTopicChangeAfterStart($project);
         $attributes = $this->form->attributes();
 
         $project->fill($attributes);
@@ -75,37 +72,6 @@ class EditProject extends Component
 
         $this->dispatch('project_edited');
         Flux::modal('edit-project')->close();
-    }
-
-    /**
-     * Unlike pipeline and model, the attribute visibility is not logged but fixed:
-     * it changes what every prompt says, and run_config freezes it with the first turn.
-     */
-    private function refuseVisibilityChangeAfterStart(Project $project): void
-    {
-        $saved = array_map(fn ($level) => $level->value, $project->attributeVisibilities());
-        $changed = array_diff_assoc($this->form->attributeVisibility, $saved) !== [];
-
-        if ($project->run_config !== null && $changed) {
-            $this->form->attributesOpen = true;
-
-            throw ValidationException::withMessages([
-                'form.attributeVisibility' => __('projects.fields.attribute_visibility_locked'),
-            ]);
-        }
-    }
-
-    /**
-     * The description is the topic every prompt reads live; run_config.topic records it
-     * at the first turn, and this keeps the two equal. The title is in no prompt.
-     */
-    private function refuseTopicChangeAfterStart(Project $project): void
-    {
-        if ($project->run_config !== null && $this->form->description !== $project->description) {
-            throw ValidationException::withMessages([
-                'form.description' => __('projects.fields.description_locked'),
-            ]);
-        }
     }
 
     /** The same texts as the sidebar's delete (groups.confirm.delete_project). */

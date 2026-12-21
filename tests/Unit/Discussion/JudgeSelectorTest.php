@@ -9,8 +9,8 @@ use App\Discussion\Values\AttributeVisibility;
 use App\Discussion\Values\Selection;
 use App\Discussion\Values\Thought;
 use App\Models\Expert;
-use App\Models\PersonaAttribute;
 use App\Models\Project;
+use App\Services\Study\Planning\Catalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Fakes\FakeAgents;
 use Tests\TestCase;
@@ -129,8 +129,8 @@ class JudgeSelectorTest extends TestCase
      */
     public function test_the_prompt_lists_the_participants_with_their_roles_at_visibility_all(): void
     {
-        $this->project->setAttributeVisibilities([PersonaAttribute::role()->id => AttributeVisibility::All]);
-        $this->experts[0]->setAttributeValue(PersonaAttribute::role(), 'Teacher');
+        $this->project->setAttributeVisibilities([Catalog::role()->id => AttributeVisibility::All]);
+        $this->experts[0]->setAttributeValue(Catalog::role(), 'Teacher');
         FakeAgents::always(JudgeAgent::class, ['speaker' => $this->project->promptIdOf($this->experts[0]), 'reasoning' => '-']);
 
         $this->judge();
@@ -141,7 +141,7 @@ class JudgeSelectorTest extends TestCase
 
     public function test_the_prompt_lists_names_without_roles_at_visibility_none(): void
     {
-        $this->experts[0]->setAttributeValue(PersonaAttribute::role(), 'Teacher');
+        $this->experts[0]->setAttributeValue(Catalog::role(), 'Teacher');
         FakeAgents::always(JudgeAgent::class, ['speaker' => $this->project->promptIdOf($this->experts[0]), 'reasoning' => '-']);
 
         $this->judge();

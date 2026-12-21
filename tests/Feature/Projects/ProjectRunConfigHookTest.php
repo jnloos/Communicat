@@ -4,7 +4,6 @@ namespace Tests\Feature\Projects;
 
 use App\Models\JobLog;
 use App\Models\Project;
-use App\Models\ProjectLocked;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -48,22 +47,6 @@ class ProjectRunConfigHookTest extends TestCase
             [['after_turn' => 0, 'field' => 'summarize_threshold', 'from' => 20, 'to' => 30]],
             $project->fresh()->run_config['changes'],
         );
-    }
-
-    public function test_the_topic_of_a_started_project_cannot_be_changed(): void
-    {
-        $project = $this->started(['description' => 'Topic']);
-
-        try {
-            $project->update(['description' => 'Other', 'model' => 'new-model']);
-            $this->fail('A started project must refuse a new topic.');
-        } catch (ProjectLocked) {
-            $this->addToAssertionCount(1);
-        }
-
-        $fresh = $project->fresh();
-        $this->assertSame('Topic', $fresh->description);
-        $this->assertArrayNotHasKey('changes', $fresh->run_config);
     }
 
     public function test_an_unstarted_project_changes_freely_and_logs_nothing(): void

@@ -74,31 +74,12 @@ class ControlChatTest extends TestCase
             ->assertDontSeeHtml('wire:poll');
     }
 
-    /**
-     * A bundle may import a project without a description; the bar explains instead of queuing a
-     * turn TurnRunner refuses.
-     */
-    public function test_starting_a_project_without_a_topic_shows_a_notice_and_starts_nothing(): void
-    {
-        $project = Project::factory()->create(['user_id' => $this->user->id, 'description' => '  ']);
-
-        $this->chat($project)
-            ->call('startGenerate')
-            ->assertSee(__('chat.controls.missing_topic'))
-            ->assertViewHas('showGenerate', true);
-
-        $this->assertFalse($this->loop()->isGenerating($project->id));
-        Bus::assertNotDispatched(MessageGenerator::class);
-        Event::assertNotDispatched(GenerationStarted::class);
-    }
-
     public function test_starting_a_project_with_a_topic_starts_the_loop(): void
     {
         $project = Project::factory()->create(['user_id' => $this->user->id]);
 
         $this->chat($project)
-            ->call('startGenerate')
-            ->assertDontSee(__('chat.controls.missing_topic'));
+            ->call('startGenerate');
 
         $this->assertTrue($this->loop()->isGenerating($project->id));
         Bus::assertDispatched(MessageGenerator::class);

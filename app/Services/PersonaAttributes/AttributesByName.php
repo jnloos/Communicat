@@ -24,18 +24,6 @@ class AttributesByName
             ->all();
     }
 
-    /**
-     * Returns the Role definition, creating it first in order if missing. For roles from outside the attribute system
-     * (old bundle `role`, init:experts).
-     */
-    public function ensureRole(): PersonaAttribute
-    {
-        $role = PersonaAttribute::role();
-        $this->definitions = null;
-
-        return $role;
-    }
-
     /** @param  bool  $overwrite  false keeps a value the expert already has for an attribute */
     public function assign(Expert $expert, mixed $values, bool $overwrite = true): SkippedAttributes
     {

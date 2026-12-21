@@ -17,6 +17,32 @@ use Illuminate\Support\Collection;
  */
 final class Catalog
 {
+    /** The attribute that holds the role ("Teacher", "CEO"). */
+    public const ROLE = 'Role';
+
+    public const ROLE_SELF_TEMPLATE = 'You are :value.';
+
+    public const ROLE_ROSTER_TEMPLATE = ':value';
+
+    /** The Role definition by name; created in front of the others when this database has none. */
+    public static function role(): PersonaAttribute
+    {
+        $existing = PersonaAttribute::query()->get()->first(fn (PersonaAttribute $attribute) => TagNames::same($attribute->name, self::ROLE));
+
+        if ($existing !== null) {
+            return $existing;
+        }
+
+        PersonaAttribute::query()->increment('position');
+
+        return PersonaAttribute::create([
+            'name' => self::ROLE,
+            'self_template' => self::ROLE_SELF_TEMPLATE,
+            'roster_template' => self::ROLE_ROSTER_TEMPLATE,
+            'position' => 0,
+        ]);
+    }
+
     /**
      * @param  list<Run>  $plans
      * @return list<string>
@@ -28,10 +54,10 @@ final class Catalog
         foreach ($definitions as $name => $templates) {
             $wanted = [$templates['self'], $templates['roster']];
             $existing = $this->definition($name);
-            // A missing Role is created by PersonaAttribute::role(), with its default templates.
+            // A missing Role is created by role(), with its default templates.
             $actual = match (true) {
                 $existing !== null => [$existing->self_template, $existing->roster_template],
-                $name === PersonaAttribute::ROLE => [PersonaAttribute::ROLE_SELF_TEMPLATE, PersonaAttribute::ROLE_ROSTER_TEMPLATE],
+                $name === self::ROLE => [self::ROLE_SELF_TEMPLATE, self::ROLE_ROSTER_TEMPLATE],
                 default => $wanted,
             };
 
@@ -99,8 +125,8 @@ final class Catalog
     {
         $ids = [];
         foreach ($this->definitions($plans)[0] as $name => $templates) {
-            $definition = $name === PersonaAttribute::ROLE
-                ? PersonaAttribute::role()
+            $definition = $name === self::ROLE
+                ? self::role()
                 : $this->definition($name) ?? PersonaAttribute::create(['name' => $name, 'self_template' => $templates['self'], 'roster_template' => $templates['roster']]);
             $ids[$name] = $definition->id;
         }

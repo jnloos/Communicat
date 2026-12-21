@@ -9,6 +9,7 @@ use App\Models\Project;
 use App\Models\TagCategory;
 use App\Models\TagScope;
 use App\Models\User;
+use App\Services\Study\Planning\Catalog;
 use App\Services\StudyExport\StudyExport;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -98,18 +99,16 @@ class StudyExportAttributesTest extends TestCase
     public function test_runs_carry_the_frozen_visibility_else_the_projects_as_one_cell(): void
     {
         $viewer = User::factory()->create();
-        $role = PersonaAttribute::role();
+        $role = Catalog::role();
         $gender = $this->attribute('gender');
         $frozen = Project::factory()->create(['user_id' => $viewer->id, 'run_config' => ['attribute_visibility' => ['Role' => 'all', 'gender' => 'none']]]);
         $frozen->setAttributeVisibilities([$gender->id => AttributeVisibility::Own]);
-        $legacy = Project::factory()->create(['user_id' => $viewer->id, 'run_config' => ['attribute_visibility' => 'own']]);
         $live = Project::factory()->create(['user_id' => $viewer->id]);
         $live->setAttributeVisibilities([$role->id => AttributeVisibility::All, $gender->id => AttributeVisibility::Own]);
 
-        $rows = collect($this->export([$frozen, $legacy, $live], $viewer)['runs.csv']['rows'])->pluck('attribute_visibility', 'run_uuid');
+        $rows = collect($this->export([$frozen, $live], $viewer)['runs.csv']['rows'])->pluck('attribute_visibility', 'run_uuid');
 
         $this->assertSame('Role=all; gender=none', $rows[$frozen->uuid]);
-        $this->assertSame('Role=own; gender=own', $rows[$legacy->uuid]);
         $this->assertSame('Role=all; gender=own', $rows[$live->uuid]);
     }
 
@@ -148,7 +147,7 @@ class StudyExportAttributesTest extends TestCase
     public function test_the_visibility_cells_cost_no_query_per_run(): void
     {
         $viewer = User::factory()->create();
-        $role = PersonaAttribute::role();
+        $role = Catalog::role();
         $this->attribute('gender');
         $queriesFor = function (int $runs) use ($viewer, $role): int {
             $made = Project::factory()->count($runs)->create(['user_id' => $viewer->id])

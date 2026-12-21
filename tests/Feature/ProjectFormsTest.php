@@ -385,14 +385,14 @@ class ProjectFormsTest extends TestCase
             ->assertHasErrors('form.model');
     }
 
-    public function test_a_new_project_defaults_the_role_to_everyone_and_saves_each_level(): void
+    public function test_a_new_project_defaults_every_attribute_to_everyone_and_saves_each_level(): void
     {
         $this->actingAs(User::factory()->create());
         $role = PersonaAttribute::factory()->create(['name' => 'Role']);
         $gender = PersonaAttribute::factory()->create(['name' => 'gender']);
 
         Livewire::test(CreateProject::class)
-            ->assertSet('form.attributeVisibility', [$role->id => 'all', $gender->id => 'none'])
+            ->assertSet('form.attributeVisibility', [$role->id => 'all', $gender->id => 'all'])
             ->set('form.title', 'A')
             ->set('form.description', 'B')
             ->set("form.attributeVisibility.{$gender->id}", 'own')
@@ -482,31 +482,6 @@ class ProjectFormsTest extends TestCase
             ->assertSeeHtml('<a href="'.route('settings.attributes').'"');
     }
 
-    public function test_the_attribute_levels_are_locked_once_the_run_has_started(): void
-    {
-        $owner = User::factory()->create();
-        $this->actingAs($owner);
-        $attribute = PersonaAttribute::factory()->create();
-        $project = Project::factory()->create([
-            'user_id' => $owner->id,
-            'run_config' => ['pipeline' => 'RoundRobinPipeline'],
-        ]);
-
-        Livewire::test(EditProject::class, ['project' => $project])
-            ->assertSee(__('projects.fields.attribute_visibility_locked'))
-            ->assertSeeHtmlInOrder(['form.attributeVisibility', 'disabled'])
-            ->assertSeeHtml('title="'.__('projects.fields.attribute_visibility_locked').'"')
-            ->assertSet('form.attributesOpen', false)
-            ->set("form.attributeVisibility.{$attribute->id}", 'all')
-            ->call('save')
-            ->assertHasErrors(['form.attributeVisibility'])
-            ->assertSet('form.attributesOpen', true);
-
-        $project = $project->fresh();
-        $this->assertSame([$attribute->id => AttributeVisibility::None], $project->attributeVisibilities());
-        $this->assertArrayNotHasKey('changes', $project->run_config);
-    }
-
     public function test_saving_other_fields_after_the_start_leaves_the_levels_and_the_log_alone(): void
     {
         $owner = User::factory()->create();
@@ -527,32 +502,5 @@ class ProjectFormsTest extends TestCase
         $this->assertSame('Neu', $project->title);
         $this->assertSame([$attribute->id => AttributeVisibility::Own], $project->attributeVisibilities());
         $this->assertArrayNotHasKey('changes', $project->run_config);
-    }
-
-    /** The description is the topic every prompt reads; run_config.topic records it at the first turn. */
-    public function test_the_description_is_locked_once_the_run_has_started_and_the_title_is_not(): void
-    {
-        $owner = User::factory()->create();
-        $this->actingAs($owner);
-        $project = Project::factory()->create([
-            'user_id' => $owner->id,
-            'description' => 'Handyverbot?',
-            'run_config' => ['pipeline' => 'RoundRobinPipeline'],
-        ]);
-
-        Livewire::test(EditProject::class, ['project' => $project])
-            ->assertSee(__('projects.fields.description_locked'))
-            ->set('form.description', 'Etwas anderes')
-            ->call('save')
-            ->assertHasErrors(['form.description']);
-
-        $this->assertSame('Handyverbot?', $project->fresh()->description);
-
-        Livewire::test(EditProject::class, ['project' => $project])
-            ->set('form.title', 'Neuer Titel')
-            ->call('save')
-            ->assertHasNoErrors();
-
-        $this->assertSame('Neuer Titel', $project->fresh()->title);
     }
 }

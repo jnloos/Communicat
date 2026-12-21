@@ -87,12 +87,12 @@ class Project extends Model
         $this->unsetRelation('attributeVisibilityRows');
     }
 
-    /** What a new project reveals: the role to everyone, every other attribute nothing. */
+    /** What a new project reveals: every attribute to everyone. */
     public static function defaultAttributeVisibilities(): array
     {
         return PersonaAttribute::ordered()->get()
             ->mapWithKeys(fn (PersonaAttribute $attribute) => [
-                $attribute->id => $attribute->isRole() ? AttributeVisibility::All : AttributeVisibility::None,
+                $attribute->id => AttributeVisibility::All,
             ])
             ->all();
     }
@@ -268,14 +268,10 @@ class Project extends Model
             $project->seed ??= random_int(1, 2_000_000_000);
         });
 
-        // A started run locks its topic and logs setting changes.
+        // A started run logs setting changes.
         static::updating(function (Project $project): void {
             if ($project->getOriginal('run_config') === null) {
                 return;
-            }
-
-            if ($project->isDirty('description')) {
-                throw ProjectLocked::for($project);
             }
 
             $project->noteRunConfigChanges();

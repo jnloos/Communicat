@@ -65,7 +65,7 @@ class StudyModeTest extends TestCase
     {
         $expert = Expert::factory()->create(['name' => 'Ada']);
 
-        foreach (['update', 'delete', 'updateTags'] as $ability) {
+        foreach (['update', 'delete'] as $ability) {
             $this->assertFalse($this->admin->can($ability, $expert), $ability);
         }
 

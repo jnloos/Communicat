@@ -6,6 +6,7 @@ use App\Models\Expert;
 use App\Models\PersonaAttribute;
 use App\Services\PersonaAttributes\AttributesByName;
 use App\Services\PersonaAttributes\SkippedAttributes;
+use App\Services\Study\Planning\Catalog;
 use App\Services\Tags\TagsByName;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -35,12 +36,11 @@ class InitExperts extends Command
             return 1;
         }
 
-        $roleAttribute = $attributes->ensureRole();
+        $roleAttribute = Catalog::role();
         $created = 0;
         $updated = 0;
         $skipped = [];
         $skippedAttributes = new SkippedAttributes;
-        $locked = [];
 
         foreach ($experts as $expert) {
             $avatarUrl = ! empty($expert['avatar_url']) ? asset($expert['avatar_url']) : null;
@@ -53,13 +53,6 @@ class InitExperts extends Command
                         ->where('persona_attributes.id', $roleAttribute->id)
                         ->where('expert_persona_attribute.value', $role))
                     ->first() ?? new Expert(['name' => $expert['name']]);
-
-                // A persona a started run has read stays as it was read; the rest of the file still applies.
-                if ($model->isLocked()) {
-                    $locked[] = "{$expert['name']} ({$role})";
-
-                    continue;
-                }
 
                 // One transaction per persona, so a rerun never finds a persona without its role.
                 [$unknownTags, $placed] = DB::transaction(function () use ($model, $expert, $role, $avatarUrl, $roleAttribute, $tags, $attributes) {
@@ -82,10 +75,6 @@ class InitExperts extends Command
         }
 
         $this->info("Experts initialized: {$created} created, {$updated} updated.");
-
-        foreach ($locked as $persona) {
-            $this->warn("Expert is locked by a started run and was skipped: {$persona}");
-        }
 
         foreach (array_unique($skipped) as $pair) {
             $this->warn("Tag does not exist and was skipped: {$pair}");

@@ -40,7 +40,6 @@ return [
         'busy_hint' => 'Ein anderer Vorgang läuft gerade. Bitte versuchen Sie es gleich noch einmal.',
         'waiting_hint' => 'Warte auf die aktuelle Expertennachricht…',
         'study_hint' => 'Study-Modus: Nachrichten erzeugt nur die Studie.',
-        'missing_topic' => 'Dieses Projekt hat keine Beschreibung. Sie ist das Thema der Diskussion; tragen Sie sie in den Projekteinstellungen ein und starten Sie dann erneut.',
     ],
 
     'indicator' => [

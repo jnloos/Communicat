@@ -6,7 +6,6 @@ use App\Discussion\Values\AttributeVisibility;
 use App\Models\Expert;
 use App\Models\PersonaAttribute;
 use App\Models\Project;
-use App\Services\Tags\TagNames;
 use Illuminate\Support\Collection;
 
 /**
@@ -33,21 +32,7 @@ final class PersonaLines
             return new self(self::snapshotFor($expert), self::visibilitiesOf($project));
         }
 
-        $entries = is_array($seat['attributes'] ?? null) ? $seat['attributes'] : [];
-        $legacyRole = self::legacyRole($seat, $entries);
-
-        if ($legacyRole === null) {
-            return new self($entries, self::visibilitiesOf($project));
-        }
-
-        $definitions = PersonaAttribute::ordered()->get();
-        $role = self::legacyRoleEntry($legacyRole, $definitions->first(fn (PersonaAttribute $definition) => $definition->isRole()));
-
-        // Legacy runs showed the fixed role to everyone, so the bridged entry is `all`.
-        return new self(
-            [$role, ...$entries],
-            [$role['attribute'] => AttributeVisibility::All] + self::visibilitiesOf($project, $definitions),
-        );
+        return new self(is_array($seat['attributes'] ?? null) ? $seat['attributes'] : [], self::visibilitiesOf($project));
     }
 
     /**
@@ -108,7 +93,7 @@ final class PersonaLines
     private static function frozenSeat(Project $project, Expert $expert): ?array
     {
         foreach ($project->run_config['cast'] ?? [] as $seat) {
-            if (($seat['expert_id'] ?? null) === $expert->id && (array_key_exists('attributes', $seat) || array_key_exists('role', $seat))) {
+            if (($seat['expert_id'] ?? null) === $expert->id && array_key_exists('attributes', $seat)) {
                 return $seat;
             }
         }
@@ -117,42 +102,8 @@ final class PersonaLines
     }
 
     /**
-     * The role of a run frozen while the role was a fixed field; null for later runs (no
-     * query).
-     *
-     * @param  list<array{attribute: string}>  $entries
-     */
-    private static function legacyRole(array $seat, array $entries): ?string
-    {
-        $role = trim((string) ($seat['role'] ?? ''));
-
-        if ($role === '' || collect($entries)->contains(fn ($entry) => TagNames::same((string) ($entry['attribute'] ?? ''), PersonaAttribute::ROLE))) {
-            return null;
-        }
-
-        return $role;
-    }
-
-    /** The Role entry such a run would have frozen, from the Role definition's templates (the defaults when this database has none). */
-    private static function legacyRoleEntry(string $role, ?PersonaAttribute $definition): array
-    {
-        $definition ??= new PersonaAttribute([
-            'name' => PersonaAttribute::ROLE,
-            'self_template' => PersonaAttribute::ROLE_SELF_TEMPLATE,
-            'roster_template' => PersonaAttribute::ROLE_ROSTER_TEMPLATE,
-        ]);
-
-        return [
-            'attribute' => $definition->name,
-            'value' => $role,
-            'self_line' => $definition->selfLine($role),
-            'roster' => $definition->rosterText($role),
-        ];
-    }
-
-    /**
-     * Visibility per attribute name: frozen map, legacy single string, or live settings.
-     * Unknown levels read as none, so a damaged run_config cannot break the export.
+     * Visibility per attribute name: the frozen map, else the live settings.
+     * Unknown levels read as the default, so a damaged run_config cannot break the export.
      *
      * @param  Collection<int, PersonaAttribute>|null  $definitions  every definition, in order; read only when the answer needs them
      * @return array<string, AttributeVisibility>
@@ -165,14 +116,7 @@ final class PersonaLines
             return array_map(fn ($level) => (is_string($level) ? AttributeVisibility::tryFrom($level) : null) ?? AttributeVisibility::default(), $frozen);
         }
 
-        if ($frozen === null) {
-            return self::liveVisibilitiesOf($project, $definitions);
-        }
-
-        $level = (is_string($frozen) ? AttributeVisibility::tryFrom($frozen) : null) ?? AttributeVisibility::default();
-        $definitions ??= PersonaAttribute::ordered()->get();
-
-        return $definitions->mapWithKeys(fn (PersonaAttribute $definition) => [$definition->name => $level])->all();
+        return self::liveVisibilitiesOf($project, $definitions);
     }
 
     /**

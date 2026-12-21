@@ -6,6 +6,7 @@ use App\Models\Expert;
 use App\Models\PersonaAttribute;
 use App\Models\TagCategory;
 use App\Models\TagScope;
+use App\Services\Study\Planning\Catalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
@@ -33,14 +34,14 @@ class InitExpertsCommandTest extends TestCase
     private function rolesOf(iterable $personas): array
     {
         return collect($personas)
-            ->map(fn (Expert $expert) => (string) $expert->personaAttributes()->where('persona_attributes.name', PersonaAttribute::ROLE)->first()?->pivot->value)
+            ->map(fn (Expert $expert) => (string) $expert->personaAttributes()->where('persona_attributes.name', Catalog::ROLE)->first()?->pivot->value)
             ->sort()->values()->all();
     }
 
     private function personaWithRole(string $name, string $role): Expert
     {
         return Expert::where('name', $name)
-            ->whereHas('personaAttributes', fn ($q) => $q->where('persona_attributes.name', PersonaAttribute::ROLE)->where('expert_persona_attribute.value', $role))
+            ->whereHas('personaAttributes', fn ($q) => $q->where('persona_attributes.name', Catalog::ROLE)->where('expert_persona_attribute.value', $role))
             ->sole();
     }
 
@@ -74,7 +75,7 @@ class InitExpertsCommandTest extends TestCase
         $this->runOn([$entry]);
         $this->runOn([$entry]);
 
-        $this->assertSame(1, PersonaAttribute::where('name', PersonaAttribute::ROLE)->count());
+        $this->assertSame(1, PersonaAttribute::where('name', Catalog::ROLE)->count());
         $this->assertSame(1, Expert::count());
     }
 

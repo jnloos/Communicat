@@ -3,7 +3,6 @@
     'providers', {{-- array<string, string>: provider key => label --}}
     'models', {{-- array<string, string>: model key => label, of the chosen provider only --}}
     'definitions' => [], {{-- array<int, string>: attribute id => name; none = nothing to reveal --}}
-    'locked' => false, {{-- the run has started: the attribute visibility is fixed --}}
     'withHelp' => false, {{-- the field descriptions, shown where a project is made, not where it is edited --}}
     'thresholdSuggestions' => [20, 30, 40, 60],
     'oldestSuggestions' => [10, 20, 30],
@@ -97,17 +96,11 @@
         @else
             <flux:text size="sm" data-attributes-intro>{{ __('projects.attributes.intro') }}</flux:text>
 
-            @if ($locked)
-                <flux:text size="sm">{{ __('projects.fields.attribute_visibility_locked') }}</flux:text>
-            @endif
-
             {{-- Same full-width select with a label above as pipeline, provider and model. --}}
             @foreach ($definitions as $id => $name)
                 <flux:select
                     wire:model.defer="form.attributeVisibility.{{ $id }}"
                     :label="__('projects.attributes.shown_to', ['name' => $name])"
-                    :disabled="$locked"
-                    :title="$locked ? __('projects.fields.attribute_visibility_locked') : null"
                     data-attribute-row="{{ $id }}"
                 >
                     @foreach (\App\Discussion\Values\AttributeVisibility::cases() as $case)

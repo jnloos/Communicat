@@ -5,7 +5,7 @@ namespace App\Discussion\Values;
 /**
  * Shape of job_logs.selection in one place; the signals per selector are listed below.
  * Experts are named by seat token ("S2", valid only within the run; `tokens` maps
- * token => expert id), and runs before seat tokens use "E" plus the id.
+ * token => expert id).
  *
  *   RoundRobinSelector    seat
  *   HighestBidSelector    bids (token => priority), fallbacks (tokens whose bid was unreadable)

@@ -20,9 +20,6 @@ class ControlChat extends Component
 
     public bool $isDispatching = false;
 
-    /** Why the last start was refused; shown in the bar until the next start. */
-    public ?string $notice = null;
-
     public function mount(Project $project): void
     {
         $this->projectId = $project->id;
@@ -39,16 +36,6 @@ class ControlChat extends Component
         if (config('study.lock_ui') || $this->loop()->isTurnRunning($this->projectId)) {
             return;
         }
-
-        // TurnRunner refuses a project without a topic (MissingTopic). In the
-        // queue that failure would go unseen, so the bar refuses it first.
-        if (! Project::findOrFail($this->projectId)->hasTopic()) {
-            $this->notice = __('chat.controls.missing_topic');
-
-            return;
-        }
-
-        $this->notice = null;
 
         // Raise the shared flag first: the job loop reads it; local flags only drive this browser's buttons.
         $this->loop()->start($this->projectId);

@@ -17,9 +17,7 @@ use Livewire\Attributes\Validate;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
-/**
- * The expert flyout: editable for admins, read only for others and for locked personas, whose tags saveTags() still writes.
- */
+/** The expert flyout: editable for admins, read only for others. */
 class ExpertEditor extends Component
 {
     use NeedsConfirmation, WithFileUploads;
@@ -103,19 +101,6 @@ class ExpertEditor extends Component
 
         $this->expertId = $expert->id;
         $this->avatarUrl = $expert->avatar_url;
-
-        $this->resetForm();
-        Flux::modal('edit-expert')->close();
-        $this->dispatch('expert_modified');
-    }
-
-    /** The way a locked persona's tags change: nothing else of the form is written. */
-    public function saveTags(): void
-    {
-        $expert = Expert::findOrFail($this->expertId);
-        $this->authorize('updateTags', $expert);
-
-        $expert->syncTags($this->tagSelection);
 
         $this->resetForm();
         Flux::modal('edit-expert')->close();
@@ -218,9 +203,6 @@ class ExpertEditor extends Component
         return view('livewire.experts.expert-editor', [
             'isUpdate' => ! is_null($this->expertId),
             'mayEdit' => $mayEdit,
-            'isLocked' => (bool) $expert?->isLocked(),
-            // Only a locked persona's tags save on their own; otherwise they travel with save().
-            'mayEditTagsOnly' => ! $mayEdit && $expert !== null && Gate::allows('updateTags', $expert),
             'mayDelete' => $expert !== null && Gate::allows('delete', $expert),
             'definitions' => PersonaAttribute::ordered()->get(),
             'tagCategories' => TagCategory::ofScope(TagScope::Persona)->with('values')->get(),

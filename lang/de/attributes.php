@@ -64,7 +64,6 @@ return [
     ],
 
     'errors' => [
-        'role_locked' => 'Das Attribut Role gehört zur Studie und lässt sich weder umbenennen noch löschen.',
         'missing_value' => ':attribute muss :placeholder enthalten.',
     ],
 ];

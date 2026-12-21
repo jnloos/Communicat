@@ -4,7 +4,6 @@ namespace App\Livewire\Settings;
 
 use App\Livewire\Concerns\NeedsConfirmation;
 use App\Models\PersonaAttribute;
-use App\Services\Tags\TagNames;
 use Closure;
 use Flux\Flux;
 use Illuminate\Support\Facades\Gate;
@@ -13,7 +12,7 @@ use Livewire\Component;
 
 /**
  * Settings → Attributes: admin register of persona attributes and their two templates (boot() checks every request).
- * The Role cannot be renamed or deleted; its templates stay editable.
+ * Read only while the UI is locked for the study.
  */
 class Attributes extends Component
 {
@@ -42,6 +41,17 @@ class Attributes extends Component
         Gate::authorize('admin');
     }
 
+    /** Whether the study locks the UI: every write below then answers 403. */
+    public function locked(): bool
+    {
+        return (bool) config('study.lock_ui');
+    }
+
+    private function refuseWhileLocked(): void
+    {
+        abort_if($this->locked(), 403);
+    }
+
     /** A corrected field loses its red border and message at once, not only after the next save. */
     public function updated(string $property): void
     {
@@ -53,6 +63,7 @@ class Attributes extends Component
     /** Opens the dialog empty (no id) or filled with one attribute. */
     public function edit(?int $attributeId = null): void
     {
+        $this->refuseWhileLocked();
         $this->resetValidation();
         $this->reset(self::FORM_FIELDS);
         $this->editingId = null;
@@ -70,6 +81,7 @@ class Attributes extends Component
 
     public function save(): void
     {
+        $this->refuseWhileLocked();
         $this->name = trim($this->name);
         $this->selfTemplate = trim($this->selfTemplate);
         $this->rosterTemplate = trim($this->rosterTemplate);
@@ -79,12 +91,6 @@ class Attributes extends Component
             'selfTemplate' => __('attributes.fields.self_template'),
             'rosterTemplate' => __('attributes.fields.roster_template'),
         ]);
-
-        if ($this->editingIsRole() && ! TagNames::same($this->name, PersonaAttribute::ROLE)) {
-            $this->addError('name', __('attributes.errors.role_locked'));
-
-            return;
-        }
 
         $fields = ['name' => $this->name, 'self_template' => $this->selfTemplate, 'roster_template' => $this->rosterTemplate];
 
@@ -100,8 +106,8 @@ class Attributes extends Component
 
     public function confirmDelete(int $attributeId): void
     {
+        $this->refuseWhileLocked();
         $attribute = PersonaAttribute::withCount('experts')->findOrFail($attributeId);
-        $this->refuseRoleDeletion($attribute);
 
         $this->confirmTitle = __('attributes.confirm.title');
         $this->confirmLabel = __('attributes.confirm.action');
@@ -116,34 +122,22 @@ class Attributes extends Component
     public function delete(int $attributeId): void
     {
         Gate::authorize('admin');
+        $this->refuseWhileLocked();
 
-        $attribute = PersonaAttribute::findOrFail($attributeId);
-        $this->refuseRoleDeletion($attribute);
-
-        $attribute->delete();
-    }
-
-    /** Answered 403 whatever the client sends: the UI offers no delete for the Role, so this is never a normal path. */
-    private function refuseRoleDeletion(PersonaAttribute $attribute): void
-    {
-        abort_if($attribute->isRole(), 403, __('attributes.errors.role_locked'));
-    }
-
-    /** Whether the dialog edits the Role definition (read by the view to lock the name field). */
-    public function editingIsRole(): bool
-    {
-        return $this->editingId !== null && PersonaAttribute::find($this->editingId)?->isRole() === true;
+        PersonaAttribute::findOrFail($attributeId)->delete();
     }
 
     /** wire:sort hands over the item key and its new 0-based position. */
     public function sort(int $attributeId, int $position): void
     {
+        $this->refuseWhileLocked();
         PersonaAttribute::findOrFail($attributeId)->moveTo($position);
     }
 
     /** Move up/down in the row menu, the way to sort without dragging: negative steps go up. */
     public function move(int $attributeId, int $steps): void
     {
+        $this->refuseWhileLocked();
         PersonaAttribute::findOrFail($attributeId)->moveBy($steps);
     }
 

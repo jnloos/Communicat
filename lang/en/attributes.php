@@ -64,7 +64,6 @@ return [
     ],
 
     'errors' => [
-        'role_locked' => 'The Role attribute is part of the study and cannot be renamed or deleted.',
         'missing_value' => 'The :attribute must contain :placeholder.',
     ],
 ];

@@ -6,6 +6,7 @@ use App\Livewire\Settings\Attributes;
 use App\Models\Expert;
 use App\Models\PersonaAttribute;
 use App\Models\User;
+use App\Services\Study\Planning\Catalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Arr;
 use Livewire\Livewire;
@@ -170,51 +171,32 @@ class AttributesPageTest extends TestCase
             ->assertHasErrors(['name']);
     }
 
-    public function test_the_role_cannot_be_renamed_but_its_templates_can_change(): void
+    public function test_the_study_lock_refuses_every_write(): void
     {
         $this->actingAs($this->admin());
-        $role = PersonaAttribute::role();
+        config(['study.lock_ui' => true]);
+        $attribute = PersonaAttribute::factory()->create(['name' => 'Origin']);
 
         Livewire::test(Attributes::class)
-            ->call('edit', $role->id)
-            ->assertSet('name', PersonaAttribute::ROLE)
-            ->set('name', 'Position')
-            ->call('save')
-            ->assertHasErrors(['name']);
-
-        $this->assertSame(PersonaAttribute::ROLE, $role->fresh()->name);
-
+            ->call('edit', $attribute->id)->assertForbidden();
         Livewire::test(Attributes::class)
-            ->call('edit', $role->id)
-            ->set('name', ' role ')
-            ->set('selfTemplate', 'You work as :value.')
-            ->call('save')
-            ->assertHasNoErrors();
-
-        $this->assertSame('You work as :value.', $role->fresh()->self_template);
-    }
-
-    public function test_the_role_cannot_be_deleted_not_even_past_the_confirmation(): void
-    {
-        $this->actingAs($this->admin());
-        $role = PersonaAttribute::role();
-
+            ->set('name', 'New')->set('selfTemplate', ':value')->set('rosterTemplate', ':value')
+            ->call('save')->assertForbidden();
         Livewire::test(Attributes::class)
-            ->call('confirmDelete', $role->id)
-            ->assertForbidden();
+            ->call('delete', $attribute->id)->assertForbidden();
         Livewire::test(Attributes::class)
-            ->call('delete', $role->id)
-            ->assertForbidden();
+            ->call('move', $attribute->id, 1)->assertForbidden();
 
-        $this->assertTrue($role->fresh()->exists);
+        $this->assertTrue($attribute->fresh()->exists);
+        $this->assertSame(1, PersonaAttribute::count());
     }
 
     public function test_the_role_templates_have_one_definition(): void
     {
-        $role = PersonaAttribute::role();
+        $role = Catalog::role();
 
-        $this->assertSame(PersonaAttribute::ROLE_SELF_TEMPLATE, $role->self_template);
-        $this->assertSame(PersonaAttribute::ROLE_ROSTER_TEMPLATE, $role->roster_template);
+        $this->assertSame(Catalog::ROLE_SELF_TEMPLATE, $role->self_template);
+        $this->assertSame(Catalog::ROLE_ROSTER_TEMPLATE, $role->roster_template);
         $this->assertSame('You are Teacher.', $role->selfLine('Teacher'));
     }
 

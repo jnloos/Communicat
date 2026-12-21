@@ -24,56 +24,6 @@ class Expert extends Model
         'description',
     ];
 
-    /** Per instance: it lives one request, and a started run locks the persona for good. */
-    private ?bool $locked = null;
-
-    /** The fields a prompt reads; tags and avatar stay changeable. */
-    private const PROMPT_FIELDS = ['name', 'description'];
-
-    protected static function booted(): void
-    {
-        static::updating(function (Expert $expert): void {
-            if ($expert->isDirty(self::PROMPT_FIELDS)) {
-                $expert->assertUnlocked();
-            }
-        });
-    }
-
-    /**
-     * Whether a started run read this persona: it sits in a project with run_config, or a turn names it.
-     * Mass updates bypass the lock.
-     */
-    public function isLocked(): bool
-    {
-        if (! $this->exists) {
-            return false;
-        }
-
-        return $this->locked ??= $this->projects()->whereNotNull('run_config')->exists()
-            || JobLog::where('expert_id', $this->id)->exists();
-    }
-
-    /** @throws PersonaLocked */
-    private function assertUnlocked(): void
-    {
-        if ($this->isLocked()) {
-            throw PersonaLocked::for($this);
-        }
-    }
-
-    /**
-     * Refused here rather than in a deleting hook: HasTags' own deleting hook runs
-     * first and would drop the tags of an expert that then stays.
-     *
-     * @throws PersonaLocked
-     */
-    public function delete(): ?bool
-    {
-        $this->assertUnlocked();
-
-        return parent::delete();
-    }
-
     public function summaries(): HasMany
     {
         return $this->hasMany(Summary::class);
@@ -91,11 +41,9 @@ class Expert extends Model
      * Sets (or with null/blank clears) this expert's value for one attribute.
      *
      * @throws InvalidArgumentException for a value over PersonaAttribute::VALUE_MAX or with a line break
-     * @throws PersonaLocked
      */
     public function setAttributeValue(PersonaAttribute $attribute, ?string $value): void
     {
-        $this->assertUnlocked();
         $value = self::checkedAttributeValue($value);
 
         if ($value === '') {
@@ -114,11 +62,9 @@ class Expert extends Model
      * @param  array<int|string, string|null>  $valuesByAttributeId  attribute id => value
      *
      * @throws InvalidArgumentException as setAttributeValue()
-     * @throws PersonaLocked
      */
     public function syncAttributeValues(array $valuesByAttributeId): void
     {
-        $this->assertUnlocked();
         array_map(self::checkedAttributeValue(...), $valuesByAttributeId);
 
         foreach (PersonaAttribute::whereKey(array_keys($valuesByAttributeId))->get() as $attribute) {

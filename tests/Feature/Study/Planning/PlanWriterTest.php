@@ -9,6 +9,7 @@ use App\Models\ProjectGroup;
 use App\Models\TagCategory;
 use App\Models\TagScope;
 use App\Models\User;
+use App\Services\Study\Planning\Catalog;
 use App\Services\Study\Planning\PlanRefused;
 use App\Services\Study\Planning\PlanWriter;
 use App\Services\Study\StudyRuns;
@@ -56,7 +57,7 @@ class PlanWriterTest extends TestCase
 
         $levels = collect($project->attributeVisibilities())->map->value->all();
         $this->assertSame(['all', 'all', 'all', 'none'], array_values(array_map(fn ($id) => $levels[$id], [
-            PersonaAttribute::findRole()->id, PersonaAttribute::where('name', 'Gender')->value('id'), PersonaAttribute::where('name', 'Origin')->value('id'), $hidden->id,
+            Catalog::role()->id, PersonaAttribute::where('name', 'Gender')->value('id'), PersonaAttribute::where('name', 'Origin')->value('id'), $hidden->id,
         ])));
 
         $focus = $project->experts->firstWhere('uuid', $run->personas['focus']->uuid);

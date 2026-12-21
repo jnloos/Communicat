@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Expert;
 use App\Models\PersonaAttribute;
+use App\Services\Study\Planning\Catalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Artisan;
@@ -37,7 +38,7 @@ class InitExpertsAttributesTest extends TestCase
     /** The expert's attribute values without the Role, which init:experts always writes. */
     private function values(Expert $expert): array
     {
-        return Arr::except($this->allValues($expert), [PersonaAttribute::ROLE]);
+        return Arr::except($this->allValues($expert), [Catalog::ROLE]);
     }
 
     private function allValues(Expert $expert): array
@@ -65,7 +66,7 @@ class InitExpertsAttributesTest extends TestCase
         $output = $this->runOn([$this->entry(['attributes' => ['origin' => 'Lagos']])]);
 
         $this->assertStringContainsString('Attribute does not exist and was skipped: origin: Lagos', $output);
-        $this->assertSame([PersonaAttribute::ROLE], PersonaAttribute::pluck('name')->all(), 'only the Role definition is created');
+        $this->assertSame([Catalog::ROLE], PersonaAttribute::pluck('name')->all(), 'only the Role definition is created');
         $this->assertSame([], $this->values(Expert::sole()));
     }
 
@@ -117,9 +118,9 @@ class InitExpertsAttributesTest extends TestCase
         $this->runOn($entries);
         $this->runOn($entries);
 
-        $this->assertSame(1, PersonaAttribute::where('name', PersonaAttribute::ROLE)->count());
+        $this->assertSame(1, PersonaAttribute::where('name', Catalog::ROLE)->count());
         $this->assertSame(2, Expert::count());
-        $this->assertSame(['Student', 'Teacher'], Expert::all()->map(fn ($e) => $this->allValues($e)[PersonaAttribute::ROLE])->sort()->values()->all());
+        $this->assertSame(['Student', 'Teacher'], Expert::all()->map(fn ($e) => $this->allValues($e)[Catalog::ROLE])->sort()->values()->all());
     }
 
     public function test_an_existing_role_definition_is_reused_ignoring_case(): void

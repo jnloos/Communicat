@@ -6,9 +6,9 @@ use App\Discussion\Support\PromptRenderer;
 use App\Discussion\Values\AttributeVisibility;
 use App\Discussion\Values\MemoryView;
 use App\Models\Expert;
-use App\Models\PersonaAttribute;
 use App\Models\Project;
 use App\Models\User;
+use App\Services\Study\Planning\Catalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -20,7 +20,7 @@ class PromptRendererTest extends TestCase
     {
         $expert = Expert::factory()->withRole('Kritiker & Prüfer')->create(['name' => "Devil's Advocate", 'description' => 'Hinterfragt alles.']);
         $project = Project::factory()->create();
-        $project->setAttributeVisibilities([PersonaAttribute::role()->id => AttributeVisibility::Own]);
+        $project->setAttributeVisibilities([Catalog::role()->id => AttributeVisibility::Own]);
 
         $prompt = (new PromptRenderer)->render('prompts.partials.persona', ['expert' => $expert, 'project' => $project]);
 
@@ -71,7 +71,7 @@ class PromptRendererTest extends TestCase
         $project->addContributingUser($owner);
         $project->addContributingUser($reader);
         $project->addContributingExpert(Expert::factory()->withRole('Teacher')->create(['name' => 'Cleo Expert']));
-        $project->setAttributeVisibilities([PersonaAttribute::role()->id => AttributeVisibility::All]);
+        $project->setAttributeVisibilities([Catalog::role()->id => AttributeVisibility::All]);
 
         $roster = (new PromptRenderer)->participants($project);
 
