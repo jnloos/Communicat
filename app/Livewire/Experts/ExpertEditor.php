@@ -203,6 +203,8 @@ class ExpertEditor extends Component
         return view('livewire.experts.expert-editor', [
             'isUpdate' => ! is_null($this->expertId),
             'mayEdit' => $mayEdit,
+            // An admin the study lock keeps out still sees the write controls, disabled.
+            'adminLocked' => (bool) auth()->user()?->is_admin && config('study.lock_ui'),
             'mayDelete' => $expert !== null && Gate::allows('delete', $expert),
             'definitions' => PersonaAttribute::ordered()->get(),
             'tagCategories' => TagCategory::ofScope(TagScope::Persona)->with('values')->get(),

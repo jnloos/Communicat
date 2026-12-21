@@ -52,6 +52,10 @@ class ControlChat extends Component
 
     public function stopGenerate(): void
     {
+        if (config('study.lock_ui')) {
+            return;
+        }
+
         // Shared stop: the loop halts after the current turn for every viewer.
         $this->loop()->stop($this->projectId);
         $this->keepGenerating = false;
@@ -115,9 +119,9 @@ class ControlChat extends Component
         $disableGenerate = config('study.lock_ui') || $jobRunning || $this->isDispatching;
 
         return view('livewire.projects.control-chat', [
-            // Stop must always stay clickable.
             'disableGenerate' => $disableGenerate,
-            'disableStop' => false,
+            // Outside study mode stop must always stay clickable.
+            'disableStop' => (bool) config('study.lock_ui'),
             'showGenerate' => ! $this->keepGenerating,
             'disabledControlsHint' => $disabledControlsHint,
             // Paused while a turn still runs: that turn broadcasts its end while

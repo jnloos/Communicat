@@ -30,17 +30,17 @@
 
                 {{-- Zone 2: the owner's alone. Someone who only reads the project
                      never sees it — and the gate is checked again server-side. --}}
-                @can('update', $project)
+                @if ($project->isOwner(auth()->user()))
                     <flux:menu.separator />
 
-                    <flux:menu.item icon="pencil-square" wire:click="$dispatchTo('projects.project-dialogs', 'rename-project', { project: {{ $project->id }} })">
+                    <flux:menu.item icon="pencil-square" :disabled="config('study.lock_ui')" data-rename-project wire:click="$dispatchTo('projects.project-dialogs', 'rename-project', { project: {{ $project->id }} })">
                         {{ __('groups.actions.rename') }}
                     </flux:menu.item>
 
-                    <flux:menu.item variant="danger" icon="trash" wire:click="$dispatchTo('projects.project-dialogs', 'delete-project', { project: {{ $project->id }} })">
+                    <flux:menu.item variant="danger" icon="trash" :disabled="config('study.lock_ui')" data-delete-project wire:click="$dispatchTo('projects.project-dialogs', 'delete-project', { project: {{ $project->id }} })">
                         {{ __('groups.actions.delete_project') }}
                     </flux:menu.item>
-                @endcan
+                @endif
             </flux:menu>
         </flux:dropdown>
     </div>

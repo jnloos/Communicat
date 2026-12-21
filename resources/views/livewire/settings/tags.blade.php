@@ -19,12 +19,13 @@
         <x-empty-state icon="tag">{{ __('tags.empty') }}</x-empty-state>
     @endif
 
+    @php($locked = $this->locked())
     {{-- Categories and their values sort separately; Move up/down in the row menu is the keyboard way. --}}
-    <div class="space-y-4" wire:sort="sortCategory">
+    <div class="space-y-4" @unless ($locked) wire:sort="sortCategory" @endunless>
         @foreach ($categories as $category)
             <flux:card size="sm" wire:key="tag-category-{{ $category->id }}" wire:sort:item="{{ $category->id }}">
                 <div class="group/category flex items-center gap-2">
-                    <span wire:sort:handle class="cursor-grab text-zinc-400 opacity-0 transition-opacity group-hover/category:opacity-100" title="{{ __('tags.actions.drag') }}">
+                    <span @unless ($locked) wire:sort:handle @endunless @class(['text-zinc-400 transition-opacity', 'cursor-grab opacity-0 group-hover/category:opacity-100' => ! $locked, 'cursor-not-allowed opacity-40' => $locked]) title="{{ __('tags.actions.drag') }}">
                         <flux:icon.bars-2 variant="micro" />
                     </span>
 
@@ -39,6 +40,7 @@
 
                         <x-tags.row-menu
                             :label="__('tags.actions.category_menu')"
+                            :disabled="$locked"
                             :rename="'startRenamingCategory('.$category->id.')'"
                             :delete="'confirmDeleteCategory('.$category->id.')'"
                         :move="'moveCategory('.$category->id.', %d)'"
@@ -48,10 +50,10 @@
                     @endif
                 </div>
 
-                <ul class="mt-2 divide-y divide-zinc-100 ps-6 dark:divide-white/10" wire:sort="sortValue">
+                <ul class="mt-2 divide-y divide-zinc-100 ps-6 dark:divide-white/10" @unless ($locked) wire:sort="sortValue" @endunless>
                     @foreach ($category->values as $value)
                         <li class="group/value flex min-h-9 items-center gap-2 py-1" wire:key="tag-value-{{ $value->id }}" wire:sort:item="{{ $value->id }}">
-                            <span wire:sort:handle class="cursor-grab text-zinc-400 opacity-0 transition-opacity group-hover/value:opacity-100" title="{{ __('tags.actions.drag') }}">
+                            <span @unless ($locked) wire:sort:handle @endunless @class(['text-zinc-400 transition-opacity', 'cursor-grab opacity-0 group-hover/value:opacity-100' => ! $locked, 'cursor-not-allowed opacity-40' => $locked]) title="{{ __('tags.actions.drag') }}">
                                 <flux:icon.bars-2 variant="micro" />
                             </span>
 
@@ -70,6 +72,7 @@
 
                                 <x-tags.row-menu
                                     :label="__('tags.actions.value_menu')"
+                                    :disabled="$locked"
                                     :rename="'startRenamingValue('.$value->id.')'"
                                     :delete="'confirmDeleteValue('.$value->id.')'"
                                     :move="'moveValue('.$value->id.', %d)'"
@@ -86,6 +89,7 @@
                     :submit="'createValue('.$category->id.')'"
                     :model="'newValueNames.'.$category->id"
                     :open="$errors->has('newValueNames.'.$category->id)"
+                    :disabled="$locked"
                     :button="__('tags.actions.add_value')"
                     :placeholder="__('tags.placeholders.new_value')"
                 />
@@ -99,6 +103,7 @@
         :submit="'createCategory'"
         :model="'newCategoryName'"
         :open="$errors->has('newCategoryName')"
+        :disabled="$locked"
         :button="__('tags.actions.add_category')"
         :placeholder="__('tags.placeholders.new_category')"
     />

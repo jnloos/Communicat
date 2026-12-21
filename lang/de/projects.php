@@ -57,6 +57,7 @@ return [
     ],
 
     'edit' => [
+        'study_mode' => 'Study-Modus: Projekte sind hier nur lesbar.',
         'heading' => 'Projekt bearbeiten',
         'subheading' => 'Änderungen gelten ab dem nächsten Expertenbeitrag.',
         'submit' => 'Projekt aktualisieren',

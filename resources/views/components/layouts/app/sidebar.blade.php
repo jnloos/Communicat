@@ -21,9 +21,12 @@
             </flux:sidebar.header>
 
             <flux:sidebar.nav>
-                @can('create', App\Models\Project::class)
-                    <flux:sidebar.item icon="squares-plus" :href="route('project.new')" :current="request()->routeIs('project.new')" wire:navigate>{{ __('navigation.new_project') }}</flux:sidebar.item>
-                @endcan
+                {{-- Visible but disabled while the study locks the UI. --}}
+                @if (config('study.lock_ui'))
+                    <flux:sidebar.item icon="squares-plus" disabled data-new-project>{{ __('navigation.new_project') }}</flux:sidebar.item>
+                @else
+                    <flux:sidebar.item icon="squares-plus" :href="route('project.new')" :current="request()->routeIs('project.new')" wire:navigate data-new-project>{{ __('navigation.new_project') }}</flux:sidebar.item>
+                @endif
                 <flux:sidebar.item icon="user-circle" :href="route('experts')" :current="request()->routeIs('experts')" wire:navigate>{{ __('navigation.edit_experts') }}</flux:sidebar.item>
             </flux:sidebar.nav>
 

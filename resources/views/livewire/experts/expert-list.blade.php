@@ -3,13 +3,13 @@
         :subheading="$hasFilters
             ? trans_choice('experts.list.count_filtered', $experts->total(), ['total' => $allCount])
             : trans_choice('experts.list.count', $allCount)" align="center">
-        @can('create', App\Models\Expert::class)
+        @if (auth()->user()->is_admin)
             <x-slot:actions>
-                <flux:button variant="primary" icon="plus" @click="$wire.dispatch('edit_expert')">
+                <flux:button variant="primary" icon="plus" :disabled="config('study.lock_ui')" data-create-expert @click="$wire.dispatch('edit_expert')">
                     {{ __('experts.list.create') }}
                 </flux:button>
             </x-slot:actions>
-        @endcan
+        @endif
     </x-page-header>
 
     <div class="my-6 space-y-5">

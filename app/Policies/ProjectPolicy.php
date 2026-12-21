@@ -40,6 +40,6 @@ class ProjectPolicy
     /** An invited contributor may leave; the owner cannot leave their own project. */
     public function leave(User $user, Project $project): bool
     {
-        return ! $project->isOwner($user);
+        return ! $project->isOwner($user) && ! config('study.lock_ui');
     }
 }

@@ -10,8 +10,8 @@
         <flux:tab.group class="w-full">
             <flux:tabs variant="segmented" class="w-full -mb-5">
                 <flux:tab name="experts" selected>{{ __('projects.contributors.tab_experts') }}</flux:tab>
-                @if ($mayManage)
-                    <flux:tab name="users">{{ __('projects.contributors.tab_users') }}</flux:tab>
+                @if ($isOwner)
+                    <flux:tab name="users" :disabled="! $mayManage" data-users-tab>{{ __('projects.contributors.tab_users') }}</flux:tab>
                 @endif
             </flux:tabs>
 
@@ -92,7 +92,7 @@
                 </div>
             </flux:tab.panel>
 
-            @if ($mayManage)
+            @if ($isOwner)
                 <flux:tab.panel name="users">
                     <div class="space-y-4">
                         <flux:input
@@ -116,6 +116,7 @@
                                 <x-contributors.contributors-card
                                     wire:key="user-{{ $user->id }}"
                                     :selected="$active"
+                                    :disabled="! $mayManage"
                                     :name="$user->name"
                                     :subtitle="$user->email"
                                     :avatar-url="$user->avatar_url"

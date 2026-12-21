@@ -57,6 +57,7 @@ return [
     ],
 
     'edit' => [
+        'study_mode' => 'Study mode: projects are read only here.',
         'heading' => 'Edit Project',
         'subheading' => 'Changes apply to the next expert turn.',
         'submit' => 'Update Project',

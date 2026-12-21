@@ -15,11 +15,9 @@
         @foreach ($definitions as $attribute)
             <flux:card size="sm" wire:key="persona-attribute-{{ $attribute->id }}" wire:sort:item="{{ $attribute->id }}">
                 <div class="group/attribute flex items-start gap-2">
-                    @unless ($locked)
-                    <span wire:sort:handle class="mt-1 cursor-grab text-zinc-400 opacity-0 transition-opacity group-hover/attribute:opacity-100 group-focus-within/attribute:opacity-100 [@media(hover:none)]:opacity-100" title="{{ __('attributes.actions.drag') }}">
+                    <span @unless ($locked) wire:sort:handle @endunless @class(['mt-1 text-zinc-400 transition-opacity', 'cursor-grab opacity-0 group-hover/attribute:opacity-100 group-focus-within/attribute:opacity-100 [@media(hover:none)]:opacity-100' => ! $locked, 'cursor-not-allowed opacity-40' => $locked]) title="{{ __('attributes.actions.drag') }}">
                         <flux:icon.bars-2 variant="micro" />
                     </span>
-                    @endunless
 
                     <div class="min-w-0 flex-1 space-y-1">
                         <div class="font-medium text-zinc-800 dark:text-white">{{ $attribute->name }}</div>
@@ -31,9 +29,8 @@
                         {{ trans_choice('attributes.usage', $attribute->experts_count, ['count' => $attribute->experts_count]) }}
                     </flux:text>
 
-                    @unless ($locked)
                     <flux:dropdown position="bottom" align="end">
-                        <x-more-button :label="__('attributes.actions.menu', ['name' => $attribute->name])" />
+                        <x-more-button :label="__('attributes.actions.menu', ['name' => $attribute->name])" :disabled="$locked" data-attribute-menu />
 
                         <flux:menu>
                             <flux:menu.item icon="pencil-square" wire:click="edit({{ $attribute->id }})">{{ __('attributes.actions.edit') }}</flux:menu.item>
@@ -43,15 +40,12 @@
                             <flux:menu.item variant="danger" icon="trash" wire:click="confirmDelete({{ $attribute->id }})">{{ __('attributes.actions.delete') }}</flux:menu.item>
                         </flux:menu>
                     </flux:dropdown>
-                    @endunless
                 </div>
             </flux:card>
         @endforeach
     </div>
 
-    @unless ($locked)
-        <flux:button class="mt-4" size="sm" variant="ghost" icon="plus" wire:click="edit">{{ __('attributes.actions.add') }}</flux:button>
-    @endunless
+    <flux:button class="mt-4" size="sm" variant="ghost" icon="plus" wire:click="edit" :disabled="$locked" data-add-attribute>{{ __('attributes.actions.add') }}</flux:button>
 
     <flux:modal name="persona-attribute" class="md:w-[32rem]">
         <form wire:submit.prevent="save" class="space-y-6">

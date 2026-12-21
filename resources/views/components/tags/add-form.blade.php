@@ -4,6 +4,7 @@
     'button',      {{-- label of the quiet button that reveals the input --}}
     'placeholder',
     'open' => false, {{-- start revealed, e.g. to show a validation error --}}
+    'disabled' => false,
 ])
 
 {{-- A quiet "+ Add …" button that turns into the input, so the tag list reads
@@ -15,6 +16,8 @@
         variant="ghost"
         icon="plus"
         x-show="! adding"
+        :disabled="$disabled"
+        data-add-button
         x-on:click="adding = true; $nextTick(() => $root.querySelector('input')?.focus())"
     >{{ $button }}</flux:button>
 

@@ -5,13 +5,13 @@
             :heading="! $mayEdit ? __('experts.editor.view') : ($isUpdate ? __('experts.editor.update') : __('experts.editor.create'))"
             :subheading="$mayEdit ? __('experts.editor.subheading') : __('experts.editor.read_only')"
         >
-            @if ($isUpdate && $mayDelete)
+            @if ($isUpdate && ($mayDelete || $adminLocked))
                 {{-- What this modal does to the expert, as opposed to what the form does. --}}
                 <x-slot:actions>
                     <flux:dropdown position="bottom" align="end">
                         <x-more-button size="sm" />
                         <flux:menu>
-                            <flux:menu.item variant="danger" icon="trash" wire:click="confirmDelete">
+                            <flux:menu.item variant="danger" icon="trash" wire:click="confirmDelete" :disabled="! $mayDelete" data-delete-expert>
                                 {{ __('experts.editor.delete') }}
                             </flux:menu.item>
                         </flux:menu>
@@ -21,17 +21,19 @@
         </x-modal-header>
 
         <div class="flex flex-col gap-6 sm:flex-row sm:items-start">
-            @if (! $mayEdit)
+            @if (! $mayEdit && ! $adminLocked)
                 <x-contributors.contributors-avatar :name="$name" :avatar-url="$avatarUrl" class="size-28 shrink-0 self-center sm:self-start"/>
             @else
                 <div class="flex shrink-0 flex-col items-center gap-2">
-                    <input type="file" class="hidden" wire:model="avatarUpload" accept="image/*" x-ref="fileInput"/>
+                    <input type="file" class="hidden" wire:model="avatarUpload" accept="image/*" x-ref="fileInput" @disabled(! $mayEdit)/>
                     <x-contributors.avatar-button
                         size="xl"
                         :name="$name"
                         :avatar-url="$avatarUrl"
                         wire:key="avatar-{{ $avatarUrl ?? 'initials-' . $name }}"
                         x-on:click="$refs.fileInput.click()"
+                        :disabled="! $mayEdit"
+                        data-avatar-upload
                         :aria-label="__('experts.editor.change_avatar')"
                         wire:loading.class="opacity-60"
                         wire:target="avatarUpload"
@@ -106,9 +108,9 @@
         @endif
 
         <x-modal-footer>
-            @if ($mayEdit)
+            @if ($mayEdit || $adminLocked)
                 <flux:button variant="filled" x-on:click="$store.unsaved.request('edit-expert')">{{ __('common.actions.cancel') }}</flux:button>
-                <flux:button type="submit" variant="primary">
+                <flux:button type="submit" variant="primary" :disabled="! $mayEdit" data-save-expert>
                     {{ $isUpdate ? __('experts.editor.update') : __('experts.editor.create') }}
                 </flux:button>
             @else

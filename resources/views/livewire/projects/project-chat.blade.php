@@ -8,7 +8,7 @@
     @endif
 
     <header class="flex shrink-0 items-center gap-2 border-b border-zinc-200 px-4 py-3 sm:gap-3 sm:px-6 dark:border-zinc-700">
-        @can('update', $this->project)
+        @if ($this->project->isOwner(auth()->user()))
             <flux:button
                 variant="subtle"
                 icon="cog-6-tooth"
@@ -27,8 +27,10 @@
                 tooltip:position="bottom"
                 :aria-label="__('chat.header.leave_project')"
                 wire:click="confirmLeave"
+                :disabled="config('study.lock_ui')"
+                data-leave-project
             />
-        @endcan
+        @endif
 
         <flux:heading size="lg" level="1" class="min-w-0 flex-1 truncate sm:text-xl" :title="$this->project->title">
             {{ $this->project->title }}

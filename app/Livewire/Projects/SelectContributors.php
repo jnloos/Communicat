@@ -119,6 +119,8 @@ class SelectContributors extends Component
                 ->search($this->search)->orderBy('name')->paginate(10),
             'users' => $users,
             'invitedUserIds' => array_flip($project->users()->pluck('users.id')->all()),
+            // Who owns the run decides what is shown; the study lock only disables it.
+            'isOwner' => $project->isOwner(auth()->user()),
             'mayManage' => Gate::allows('manageContributors', $project),
             'hasFilters' => trim($this->search) !== '',
             'canAddExpert' => $project->canAddExpert(),

@@ -6,6 +6,7 @@
     'withHelp' => false, {{-- the field descriptions, shown where a project is made, not where it is edited --}}
     'thresholdSuggestions' => [20, 30, 40, 60],
     'oldestSuggestions' => [10, 20, 30],
+    'disabled' => false, {{-- read only, e.g. the edit flyout while the study locks the UI --}}
 ])
 
 {{-- Run settings of the create and edit forms, bound to ProjectForm. --}}
@@ -23,7 +24,7 @@
             <flux:icon.cpu-chip class="size-5"/> {{ __('projects.groups.ai_pipeline') }}
         </div>
     </flux:accordion.heading>
-    <flux:accordion.content class="my-4 space-y-4">
+    <flux:accordion.content class="my-4"><fieldset @disabled($disabled) class="m-0 min-w-0 space-y-4 border-0 p-0">
         <flux:select wire:model.defer="form.pipeline" :label="__('projects.fields.pipeline')">
             @foreach ($pipelines as $name => $label)
                 <option value="{{ $name }}">{{ $label }}</option>
@@ -51,7 +52,7 @@
                 @endforeach
             </flux:select>
         </div>
-    </flux:accordion.content>
+    </fieldset></flux:accordion.content>
 </flux:accordion.item>
 
 <flux:accordion.item transition="true">
@@ -60,7 +61,7 @@
             <flux:icon.arrows-pointing-in class="size-5"/> {{ __('projects.groups.reduction') }}
         </div>
     </flux:accordion.heading>
-    <flux:accordion.content class="my-4 space-y-4">
+    <flux:accordion.content class="my-4"><fieldset @disabled($disabled) class="m-0 min-w-0 space-y-4 border-0 p-0">
         <flux:autocomplete wire:model.defer="form.summarizeThreshold" :label="__('projects.fields.summarize_threshold')" :description="$help('summarize_threshold')">
             @foreach ($thresholdSuggestions as $suggestion)
                 <flux:autocomplete.item>{{ $suggestion }}</flux:autocomplete.item>
@@ -72,7 +73,7 @@
                 <flux:autocomplete.item>{{ $suggestion }}</flux:autocomplete.item>
             @endforeach
         </flux:autocomplete>
-    </flux:accordion.content>
+    </fieldset></flux:accordion.content>
 </flux:accordion.item>
 
 <flux:accordion.item transition="true" wire:model="form.attributesOpen">
@@ -81,7 +82,7 @@
             <flux:icon.identification class="size-5"/> {{ __('projects.groups.attributes') }}
         </div>
     </flux:accordion.heading>
-    <flux:accordion.content class="my-4 space-y-4">
+    <flux:accordion.content class="my-4"><fieldset @disabled($disabled) class="m-0 min-w-0 space-y-4 border-0 p-0">
         @if ($definitions === [])
             {{-- Nothing to reveal: the levels stay as they are. --}}
             <flux:text data-attributes-none>
@@ -109,5 +110,5 @@
                 </flux:select>
             @endforeach
         @endif
-    </flux:accordion.content>
+    </fieldset></flux:accordion.content>
 </flux:accordion.item>
