@@ -9,8 +9,7 @@ use App\Models\Project;
 use Illuminate\Support\Collection;
 
 /**
- * Attribute text of one expert, filtered by per-attribute visibility. Lines frozen in
- * run_config win over live templates.
+ * Attribute text of one expert, filtered by per-attribute visibility, computed live.
  */
 final class PersonaLines
 {
@@ -26,22 +25,15 @@ final class PersonaLines
     /** The project is required on purpose: a prompt rendered without one must fail, not silently drop the attributes. */
     public static function for(Project $project, Expert $expert): self
     {
-        $seat = self::frozenSeat($project, $expert);
-
-        if ($seat === null) {
-            return new self(self::snapshotFor($expert), self::visibilitiesOf($project));
-        }
-
-        return new self(is_array($seat['attributes'] ?? null) ? $seat['attributes'] : [], self::visibilitiesOf($project));
+        return new self(self::entriesFor($expert), self::visibilitiesOf($project));
     }
 
     /**
-     * The rendered lines of every attribute the expert has a value for, in
-     * attribute order, whatever the visibility -- what the run_config freezes.
+     * The rendered lines of every attribute the expert has a value for, in attribute order, whatever the visibility.
      *
      * @return list<array{attribute: string, value: string, self_line: string, roster: string}>
      */
-    public static function snapshotFor(Expert $expert): array
+    private static function entriesFor(Expert $expert): array
     {
         return $expert->personaAttributes
             ->map(fn (PersonaAttribute $attribute) => [
@@ -89,43 +81,13 @@ final class PersonaLines
         return $lines;
     }
 
-    /** The cast entry of this expert in the frozen run_config, or null when there is no snapshot or it lacks the expert. */
-    private static function frozenSeat(Project $project, Expert $expert): ?array
-    {
-        foreach ($project->run_config['cast'] ?? [] as $seat) {
-            if (($seat['expert_id'] ?? null) === $expert->id && array_key_exists('attributes', $seat)) {
-                return $seat;
-            }
-        }
-
-        return null;
-    }
-
     /**
-     * Visibility per attribute name: the frozen map, else the live settings.
-     * Unknown levels read as the default, so a damaged run_config cannot break the export.
-     *
-     * @param  Collection<int, PersonaAttribute>|null  $definitions  every definition, in order; read only when the answer needs them
-     * @return array<string, AttributeVisibility>
-     */
-    public static function visibilitiesOf(Project $project, ?Collection $definitions = null): array
-    {
-        $frozen = $project->run_config['attribute_visibility'] ?? null;
-
-        if (is_array($frozen)) {
-            return array_map(fn ($level) => (is_string($level) ? AttributeVisibility::tryFrom($level) : null) ?? AttributeVisibility::default(), $frozen);
-        }
-
-        return self::liveVisibilitiesOf($project, $definitions);
-    }
-
-    /**
-     * The project's live settings by attribute name; this is what TurnRunner freezes.
+     * The project's visibility by attribute name.
      *
      * @param  Collection<int, PersonaAttribute>|null  $definitions  every definition, in order; read once when null
      * @return array<string, AttributeVisibility>
      */
-    public static function liveVisibilitiesOf(Project $project, ?Collection $definitions = null): array
+    public static function visibilitiesOf(Project $project, ?Collection $definitions = null): array
     {
         $definitions ??= PersonaAttribute::ordered()->get();
         $byId = $project->attributeVisibilities($definitions);

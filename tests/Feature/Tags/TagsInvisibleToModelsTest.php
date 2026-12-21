@@ -44,7 +44,7 @@ class TagsInvisibleToModelsTest extends TestCase
     }
 
     #[DataProvider('pipelineNames')]
-    public function test_no_tag_reaches_a_prompt_or_the_run_config(string $name): void
+    public function test_no_tag_reaches_a_prompt(string $name): void
     {
         Event::fake([PipelineStageChanged::class, JobLogged::class]);
         $this->fakeAnswers();
@@ -67,14 +67,12 @@ class TagsInvisibleToModelsTest extends TestCase
         }
 
         $prompts = PromptLog::pluck('prompt')->implode("\n");
-        $runConfig = (string) json_encode($project->fresh()->run_config);
 
         $this->assertNotSame('', $prompts);
         $this->assertTrue(PromptLog::where('purpose', 'summarize')->exists(), 'The summarize prompt never ran, so this test proves less than it claims.');
 
         foreach (self::MARKERS as $marker) {
             $this->assertStringNotContainsString($marker, $prompts);
-            $this->assertStringNotContainsString($marker, $runConfig);
         }
     }
 }

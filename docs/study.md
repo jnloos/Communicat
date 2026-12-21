@@ -276,9 +276,8 @@ up to 20 run ids) and exits FAILURE on any. Rules:
 
 | Key | Rule |
 |---|---|
-| `provenance` | All started runs of one batch share one commit, one prompt hash (`run_config.provenance`) and one model (`run_config.model.key` and `.model`), and none has `dirty: true`. The runs outside the most common value are listed. |
 | `overrun` | No run has more spoken turns (`SpokenTurns`) than its `turn_budget`. |
-| `foreign_speaker` | Every spoken turn's speaker is in the run's recorded cast (`run_config.cast`, written at the start), so a persona who spoke and left stays legitimate, as in `SpokenTurns`. A run without a cast falls back to its seated experts. |
+| `foreign_speaker` | Every spoken turn's speaker is one of the run's seated experts (a persona who spoke and then left is reported). |
 
 Run it before an export and after anything unusual. It neither pauses nor alerts.
 
@@ -291,7 +290,7 @@ The ZIP also carries `study/<name>/` (`study.json` from the study class, `names.
 whose runs it holds (by the `study` tag, `Studies::find()`), so the archive explains its own design.
 Each table keeps only what an analysis or a reader needs (columns of 19.12.2026): `runs.csv` run_uuid, run_id, title,
 description, pipeline, model, seed, turn_budget, the tag columns, attribute_visibility, turns_spoken,
-turns_failed_without_speaking, turns_interrupted, code_commit; `participants.csv` run_uuid, run_id, expert_uuid,
+turns_failed_without_speaking, turns_interrupted; `participants.csv` run_uuid, run_id, expert_uuid,
 expert_id, expert_token, name, persona_description, seat, the tag and attribute columns, turns, turn_share, words,
 word_share; `turns.csv` run_uuid, run_id, turn_index, status, expert_uuid, expert_id, addressee_expert_uuid,
 addressee_expert_id, message, words,

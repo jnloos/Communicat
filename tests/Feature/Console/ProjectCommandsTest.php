@@ -434,14 +434,6 @@ class ProjectCommandsTest extends TestCase
         $this->assertStringContainsString('1 / 6', $output);
     }
 
-    public function test_list_can_narrow_to_runs_that_have_started(): void
-    {
-        $this->seatedProject();
-
-        $this->assertSame(0, Artisan::call('project:list', ['--frozen' => true]));
-        $this->assertStringContainsString('No project has started a run yet.', Artisan::output());
-    }
-
     public function test_list_says_so_when_there_is_nothing(): void
     {
         $this->assertSame(0, Artisan::call('project:list'));

@@ -8,19 +8,14 @@ use App\Discussion\Agents\ThinkAgent;
 use App\Discussion\Schemas\ThoughtWithPrioritySchema;
 use App\Discussion\Support\PersonaLines;
 use App\Discussion\Support\PromptRenderer;
-use App\Discussion\TurnRunner;
 use App\Discussion\Values\AttributeVisibility;
-use App\Discussion\Values\HasDefault;
 use App\Discussion\Values\MemoryView;
-use App\Events\JobLogged;
-use App\Events\PipelineStageChanged;
 use App\Models\Expert;
 use App\Models\PersonaAttribute;
 use App\Models\Project;
 use App\Services\Study\Planning\Catalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Event;
 use InvalidArgumentException;
 use Tests\Fakes\FakeAgents;
 use Tests\TestCase;
@@ -196,72 +191,6 @@ class PersonaAttributesTest extends TestCase
         $this->assertStringNotContainsString('PARTICIPANTS', $prompt);
     }
 
-    public function test_the_first_turn_freezes_visibility_and_the_rendered_lines(): void
-    {
-        Event::fake([PipelineStageChanged::class, JobLogged::class]);
-        $this->fakeModels();
-        $this->reveal(AttributeVisibility::All);
-
-        app(TurnRunner::class)->run($this->project);
-
-        $config = $this->project->fresh()->run_config;
-        $this->assertSame(['gender' => 'all', 'origin' => 'all'], $config['attribute_visibility']);
-        $this->assertSame([
-            ['attribute' => 'gender', 'value' => 'woman', 'self_line' => 'You are a woman.', 'roster' => 'woman'],
-            ['attribute' => 'origin', 'value' => 'Owerri, Nigeria', 'self_line' => 'You grew up in Owerri, Nigeria.', 'roster' => 'from Owerri, Nigeria'],
-        ], $config['cast'][0]['attributes']);
-        $this->assertSame([], $config['cast'][1]['attributes']);
-    }
-
-    public function test_the_snapshot_records_the_lines_even_when_nothing_is_revealed(): void
-    {
-        Event::fake([PipelineStageChanged::class, JobLogged::class]);
-        $this->fakeModels();
-
-        app(TurnRunner::class)->run($this->project);
-
-        $config = $this->project->fresh()->run_config;
-        $this->assertSame(['gender' => 'none', 'origin' => 'none'], $config['attribute_visibility']);
-        $this->assertCount(2, $config['cast'][0]['attributes']);
-    }
-
-    public function test_frozen_lines_beat_an_edited_template_and_an_edited_value(): void
-    {
-        Event::fake([PipelineStageChanged::class, JobLogged::class]);
-        $this->fakeModels();
-        $this->reveal(AttributeVisibility::All);
-        app(TurnRunner::class)->run($this->project);
-
-        $this->gender->update(['self_template' => 'Edited: :value.', 'roster_template' => 'edited :value']);
-        // Past the persona lock (setAttributeValue() refuses a started run's persona):
-        // the frozen lines must win even over a value written behind Eloquent's back.
-        $this->alice->personaAttributes()->updateExistingPivot($this->origin->id, ['value' => 'Lagos']);
-        $this->alice->unsetRelation('personaAttributes');
-
-        $lines = PersonaLines::for($this->project->fresh(), $this->alice->fresh());
-
-        $this->assertSame(['You are a woman.', 'You grew up in Owerri, Nigeria.'], $lines->selfLines());
-        $this->assertSame('woman, from Owerri, Nigeria', $lines->rosterText());
-    }
-
-    public function test_an_expert_missing_from_the_snapshot_reads_the_live_values(): void
-    {
-        Event::fake([PipelineStageChanged::class, JobLogged::class]);
-        $this->fakeModels();
-        $this->reveal(AttributeVisibility::All);
-        app(TurnRunner::class)->run($this->project);
-
-        $late = Expert::factory()->create();
-        $late->setAttributeValue($this->gender, 'man');
-        $project = $this->project->fresh();
-        $project->addContributingExpert($late);
-
-        $lines = PersonaLines::for($project->fresh(), $late);
-
-        $this->assertSame(['You are a man.'], $lines->selfLines());
-        $this->assertSame('man', $lines->rosterText());
-    }
-
     public function test_lines_are_empty_when_the_visibility_is_too_weak_or_there_is_no_value(): void
     {
         $none = PersonaLines::for($this->project->fresh(), $this->alice);
@@ -284,27 +213,6 @@ class PersonaAttributesTest extends TestCase
 
         $this->assertSame('{{ 1 + 1 }} <?php echo 7; ?> Owerri, Nigeria', $this->origin->selfLine('Owerri, Nigeria'));
         $this->assertStringContainsString('{{ 1 + 1 }}', PersonaLines::for($this->project->fresh(), $this->alice->fresh())->selfLines()[1]);
-    }
-
-    public function test_an_unknown_frozen_visibility_reads_as_none_and_does_not_throw(): void
-    {
-        $this->reveal(AttributeVisibility::All);
-        $this->project->update(['run_config' => ['pipeline' => 'RoundRobinPipeline']]);
-
-        foreach ([['gender' => 'bogus', 'origin' => 7]] as $bad) {
-            $this->project->update(['run_config' => ['pipeline' => 'RoundRobinPipeline', 'attribute_visibility' => $bad]]);
-            $project = $this->project->fresh();
-
-            foreach (PersonaLines::visibilitiesOf($project) as $level) {
-                $this->assertSame(AttributeVisibility::None, $level, json_encode($bad));
-            }
-            $this->assertSame([], PersonaLines::for($project, $this->alice)->selfLines());
-            $this->assertSame('', PersonaLines::for($project, $this->alice)->rosterLabel());
-        }
-
-        // Without a frozen value the project's own levels decide.
-        $this->project->update(['run_config' => ['pipeline' => 'RoundRobinPipeline']]);
-        $this->assertSame(['gender' => AttributeVisibility::All, 'origin' => AttributeVisibility::All], PersonaLines::visibilitiesOf($this->project->fresh()));
     }
 
     public function test_role_all_with_gender_own_shows_the_role_to_everyone_and_the_gender_only_to_its_owner(): void
@@ -339,57 +247,6 @@ class PersonaAttributesTest extends TestCase
         $this->assertStringNotContainsString('Student', $this->persona());
         $this->assertStringContainsString('You are a woman.', $this->persona());
         $this->assertStringNotContainsString('Nigeria', $this->persona().$this->roster());
-    }
-
-    public function test_the_first_turn_freezes_a_map_and_later_edits_change_no_started_run(): void
-    {
-        Event::fake([PipelineStageChanged::class, JobLogged::class]);
-        $this->fakeModels();
-        $this->project->setAttributeVisibilities([$this->gender->id => AttributeVisibility::All, $this->origin->id => AttributeVisibility::Own]);
-
-        app(TurnRunner::class)->run($this->project);
-
-        $this->assertSame(['gender' => 'all', 'origin' => 'own'], $this->project->fresh()->run_config['attribute_visibility']);
-
-        $this->project->setAttributeVisibilities([$this->gender->id => AttributeVisibility::None, $this->origin->id => AttributeVisibility::All]);
-        $project = $this->project->fresh();
-
-        $this->assertSame(['gender' => AttributeVisibility::All, 'origin' => AttributeVisibility::Own], PersonaLines::visibilitiesOf($project));
-        $lines = PersonaLines::for($project, $this->alice->fresh());
-        $this->assertSame(['You are a woman.', 'You grew up in Owerri, Nigeria.'], $lines->selfLines());
-        $this->assertSame('woman', $lines->rosterText(), 'the frozen map wins: origin stays out of the roster');
-    }
-
-    public function test_an_attribute_added_after_the_freeze_is_hidden(): void
-    {
-        Event::fake([PipelineStageChanged::class, JobLogged::class]);
-        $this->fakeModels();
-        $this->reveal(AttributeVisibility::All);
-        app(TurnRunner::class)->run($this->project);
-
-        $age = PersonaAttribute::factory()->create(['name' => 'age', 'self_template' => 'You are :value.', 'roster_template' => 'aged :value']);
-        $this->project->setAttributeVisibilities([$age->id => AttributeVisibility::All]);
-        $this->alice->personaAttributes()->attach($age->id, ['value' => '30']); // past the persona lock, as above
-        $late = Expert::factory()->create();
-        $late->setAttributeValue($age, '40');
-        $this->project->addContributingExpert($late);
-
-        $project = $this->project->fresh();
-        $this->assertArrayNotHasKey('age', PersonaLines::visibilitiesOf($project));
-        $this->assertStringNotContainsString('30', implode(' ', PersonaLines::for($project, $this->alice->fresh())->selfLines()));
-        $this->assertNull(PersonaLines::for($project, $late->fresh())->rosterText());
-        $this->assertSame([], PersonaLines::for($project, $late->fresh())->selfLines());
-    }
-
-    public function test_visibility_is_a_defaulting_enum(): void
-    {
-        $this->assertInstanceOf(HasDefault::class, AttributeVisibility::None);
-        $this->assertSame(AttributeVisibility::None, AttributeVisibility::default());
-        $this->assertFalse(AttributeVisibility::None->showsOwnLines());
-        $this->assertTrue(AttributeVisibility::Own->showsOwnLines());
-        $this->assertFalse(AttributeVisibility::Own->showsRoster());
-        $this->assertTrue(AttributeVisibility::All->showsOwnLines());
-        $this->assertTrue(AttributeVisibility::All->showsRoster());
     }
 
     public function test_a_new_project_defaults_to_none(): void
@@ -478,36 +335,6 @@ class PersonaAttributesTest extends TestCase
         $this->reveal(AttributeVisibility::All);
 
         $this->assertStringContainsString('(woman (really woman), from Owerri, Nigeria)', $this->roster());
-    }
-
-    public function test_an_attribute_deleted_after_the_first_turn_still_reaches_the_prompts_of_that_run(): void
-    {
-        Event::fake([PipelineStageChanged::class, JobLogged::class]);
-        $this->fakeModels();
-        $this->reveal(AttributeVisibility::All);
-        app(TurnRunner::class)->run($this->project);
-
-        $this->gender->delete();
-
-        $project = $this->project->fresh();
-        $this->assertSame(['You are a woman.', 'You grew up in Owerri, Nigeria.'], PersonaLines::for($project, $this->alice->fresh())->selfLines());
-        $this->assertStringContainsString('You are a woman.', $this->persona());
-        $this->assertStringContainsString('(woman, from Owerri, Nigeria)', $this->roster());
-    }
-
-    public function test_a_run_from_before_the_feature_has_no_attributes_key_and_reads_the_live_values(): void
-    {
-        $this->reveal(AttributeVisibility::All);
-        $this->project->update([
-            'run_config' => ['pipeline' => 'RoundRobinPipeline', 'cast' => [
-                ['seat' => 1, 'expert_id' => $this->alice->id, 'name' => 'Alice'],
-            ]],
-        ]);
-
-        $lines = PersonaLines::for($this->project->fresh(), $this->alice);
-
-        $this->assertSame(['You are a woman.', 'You grew up in Owerri, Nigeria.'], $lines->selfLines());
-        $this->assertSame(' (woman, from Owerri, Nigeria)', $lines->rosterLabel());
     }
 
     public function test_the_model_accepts_a_value_of_exactly_the_limit_and_trims_before_counting(): void

@@ -88,8 +88,7 @@ abstract class StudyAgent implements Agent, HasProviderOptions, HasStructuredOut
 
     /**
      * Reasoning options per driver: OpenAI reasoning.effort, Anthropic adaptive thinking,
-     * Gemini none, openai-compatible flat fields. An effort a provider cannot take throws, so
-     * run_config never claims it.
+     * Gemini none, openai-compatible flat fields. An effort a provider cannot take throws.
      */
     public function providerOptions(Lab|string $provider): array
     {
@@ -102,8 +101,7 @@ abstract class StudyAgent implements Agent, HasProviderOptions, HasStructuredOut
             );
         }
 
-        // Gemini and Anthropic have no effort knob; dropping one silently would falsify
-        // run_config.
+        // Gemini and Anthropic have no effort knob; dropping one silently would misreport the model setting.
         if (($lab === Lab::Gemini || $lab === Lab::Anthropic) && $effort !== null) {
             throw new InvalidArgumentException(sprintf(
                 '%s has no reasoning-effort parameter this SDK can set; model key [%s] configures one.',

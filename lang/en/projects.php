@@ -34,7 +34,6 @@ return [
         'summarize_threshold_help' => 'Once this many messages are still unsummarized, the summarization runs.',
         'summarize_oldest' => 'Messages to summarize',
         'summarize_oldest_help' => 'That many of the oldest messages then move into the long-term memory; it must be smaller than the threshold.',
-        'run_started_help' => 'The discussion has already started. A change is recorded in the run_config snapshot with the turn number.',
     ],
 
     'attribute_visibility' => [

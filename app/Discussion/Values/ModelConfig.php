@@ -136,7 +136,7 @@ final readonly class ModelConfig
         return in_array($this->lab(), [Lab::OpenAI, Lab::OpenAICompatible], true);
     }
 
-    /** Snapshot for prompt_logs.config and projects.run_config. */
+    /** Snapshot for prompt_logs.config. */
     public function toArray(): array
     {
         return [

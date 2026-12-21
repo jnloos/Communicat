@@ -99,8 +99,7 @@ return [
     /*
     | Selectable models: one entry per model, never per provider. The key names the
     | model, the label is what the dropdown shows, and "model" is a literal model id —
-    | not an env() placeholder, so a stored key always means the same model and an old
-    | run_config stays readable. Adding a model is one line here; the provider dropdown
+    | not an env() placeholder, so a stored key always means the same model. Adding a model is one line here; the provider dropdown
     | groups the entries by their "provider" on its own (see ModelConfig::providers()).
     |
     | temperature = null means: do not send the parameter. Current Anthropic models and

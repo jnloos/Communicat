@@ -60,7 +60,7 @@ return [
     'confirm' => [
         'title' => 'Delete attribute?',
         'action' => 'Delete attribute',
-        'message' => '{0}The attribute “:name” is not used by any expert and will be deleted.|{1}The attribute “:name” will be deleted and its value is lost for 1 expert. Runs that have already started are not affected: their lines are frozen.|[2,*]The attribute “:name” will be deleted and its values are lost for :count experts. Runs that have already started are not affected: their lines are frozen.',
+        'message' => '{0}The attribute “:name” is not used by any expert and will be deleted.|{1}The attribute “:name” will be deleted and its value is lost for 1 expert.|[2,*]The attribute “:name” will be deleted and its values are lost for :count experts.',
     ],
 
     'errors' => [

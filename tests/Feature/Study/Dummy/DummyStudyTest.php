@@ -18,7 +18,6 @@ use App\Services\Study\Control\ReplaceRun;
 use App\Services\Study\Export\StudyExport;
 use App\Services\Study\Planning\StudyPlanning;
 use App\Services\Study\Studies\Studies;
-use App\Services\Study\Verify\IntegrityCheck;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
@@ -151,22 +150,6 @@ class DummyStudyTest extends TestCase
         $this->actingAs(User::factory()->create())->get('/study')->assertForbidden();
     }
 
-    public function test_verify_judges_the_provenance_per_batch(): void
-    {
-        $runs = $this->plan();
-        foreach ($runs as $run) {
-            $this->stamp($run, 'aaa');
-        }
-
-        $this->artisan('study:verify', ['--study' => 'dummy'])->expectsOutput('No violations.')->assertSuccessful();
-
-        $this->stamp($runs[0], 'bbb');
-
-        $this->assertSame(['Batch A: runs differ in commit'], collect(app(IntegrityCheck::class)->run('dummy'))->pluck('message')
-            ->map(fn (string $message) => explode(' (', $message)[0])->all());
-        $this->artisan('study:verify', ['--study' => 'dummy'])->expectsOutputToContain('Batch A')->assertFailed();
-    }
-
     public function test_it_exports_with_its_own_design_and_columns(): void
     {
         $this->plan();
@@ -272,11 +255,6 @@ class DummyStudyTest extends TestCase
                 ]);
             }
         }
-    }
-
-    private function stamp(Project $run, string $commit): void
-    {
-        $run->update(['run_config' => ['provenance' => ['commit' => $commit, 'dirty' => false, 'prompt_views' => 'p1'], 'model' => ['key' => 'm1', 'model' => 'm1']]]);
     }
 
     /** @return array<string, string> tag category => value */

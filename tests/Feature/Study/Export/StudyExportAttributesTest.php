@@ -96,19 +96,16 @@ class StudyExportAttributesTest extends TestCase
         $this->assertContains('attribute attribute origin', $header);
     }
 
-    public function test_runs_carry_the_frozen_visibility_else_the_projects_as_one_cell(): void
+    public function test_runs_carry_the_projects_visibility_as_one_cell(): void
     {
         $viewer = User::factory()->create();
         $role = Catalog::role();
         $gender = $this->attribute('gender');
-        $frozen = Project::factory()->create(['user_id' => $viewer->id, 'run_config' => ['attribute_visibility' => ['Role' => 'all', 'gender' => 'none']]]);
-        $frozen->setAttributeVisibilities([$gender->id => AttributeVisibility::Own]);
         $live = Project::factory()->create(['user_id' => $viewer->id]);
         $live->setAttributeVisibilities([$role->id => AttributeVisibility::All, $gender->id => AttributeVisibility::Own]);
 
-        $rows = collect($this->export([$frozen, $live], $viewer)['runs.csv']['rows'])->pluck('attribute_visibility', 'run_id');
+        $rows = collect($this->export([$live], $viewer)['runs.csv']['rows'])->pluck('attribute_visibility', 'run_id');
 
-        $this->assertSame('Role=all; gender=none', $rows[$frozen->id]);
         $this->assertSame('Role=all; gender=own', $rows[$live->id]);
     }
 
@@ -152,7 +149,6 @@ class StudyExportAttributesTest extends TestCase
         $queriesFor = function (int $runs) use ($viewer, $role): int {
             $made = Project::factory()->count($runs)->create(['user_id' => $viewer->id])
                 ->each(fn (Project $run) => $run->setAttributeVisibilities([$role->id => AttributeVisibility::All]));
-            $made[0]->update(['run_config' => ['attribute_visibility' => 'own']]);
             $count = 0;
             DB::listen(function (QueryExecuted $query) use (&$count) {
                 if (str_contains($query->sql, 'persona_attributes') && ! str_contains($query->sql, 'expert_persona_attribute')

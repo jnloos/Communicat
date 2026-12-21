@@ -58,26 +58,6 @@ class TurnRunnerTest extends TestCase
         }
     }
 
-    /** The seat roles are the manipulation, so the run freezes them; personas may change later. */
-    public function test_the_snapshot_records_who_sat_where_under_which_role(): void
-    {
-        app(TurnRunner::class)->run($this->project);
-
-        $cast = $this->project->fresh()->run_config['cast'];
-
-        $this->assertCount(2, $cast);
-        $this->assertSame([1, 2], array_column($cast, 'seat'), 'ordered by seat');
-        $this->assertArrayNotHasKey('role', $cast[0]);
-        $this->assertSame(
-            [['Role', 'Lehrerin'], ['Role', 'Schüler']],
-            array_map(fn (array $entry) => [$entry['attributes'][0]['attribute'], $entry['attributes'][0]['value']], $cast),
-        );
-        $this->assertSame(
-            $this->project->contributingExperts()->pluck('name')->all(),
-            array_column($cast, 'name'),
-        );
-    }
-
     public function test_a_turn_produces_a_message_and_its_measurement(): void
     {
         $result = app(TurnRunner::class)->run($this->project);
@@ -232,66 +212,6 @@ class TurnRunnerTest extends TestCase
         $this->assertTrue($second->stop);
         $this->assertSame('turn_budget', $second->reason);
         $this->assertSame(1, JobLog::count());
-    }
-
-    public function test_the_first_turn_snapshots_the_run_configuration(): void
-    {
-        app(TurnRunner::class)->run($this->project);
-
-        $config = $this->project->fresh()->run_config;
-
-        $this->assertSame('RoundRobinPipeline', $config['pipeline']);
-        $this->assertCount(5, $config['stages']);
-        $this->assertSame($this->project->model, $config['model']['key']);
-        $this->assertSame(config('ai.models')[$this->project->model]['model'], $config['model']['model']);
-        $this->assertSame(config('discussion.summarize_threshold'), $config['summarize_threshold']);
-        $this->assertSame(config('discussion.summarize_oldest'), $config['summarize_oldest']);
-        $this->assertArrayNotHasKey('changes', $config);
-        $this->assertStringContainsString('discussion simulation', $config['system_prompt']);
-    }
-
-    public function test_the_snapshot_records_the_projects_own_summarize_settings(): void
-    {
-        $this->project->update(['summarize_threshold' => 12, 'summarize_oldest' => 5]);
-
-        app(TurnRunner::class)->run($this->project);
-
-        $config = $this->project->fresh()->run_config;
-
-        $this->assertSame(12, $config['summarize_threshold']);
-        $this->assertSame(5, $config['summarize_oldest']);
-    }
-
-    /** What the run read besides the prompt templates: code, topic, persona cores. */
-    public function test_the_snapshot_records_provenance_topic_and_descriptions(): void
-    {
-        app(TurnRunner::class)->run($this->project);
-
-        $config = $this->project->fresh()->run_config;
-
-        $this->assertSame(['commit', 'dirty', 'laravel_ai', 'endpoint', 'prompt_views'], array_keys($config['provenance']));
-        $this->assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $config['provenance']['prompt_views']);
-        $this->assertSame($this->project->description, $config['topic']);
-        $this->assertSame(
-            array_map(fn (Expert $expert) => $expert->description, $this->experts),
-            array_column($config['cast'], 'description'),
-        );
-    }
-
-    /** Runs frozen before provenance existed carry none of the new keys and must keep running. */
-    public function test_a_run_with_an_older_snapshot_keeps_running(): void
-    {
-        app(TurnRunner::class)->run($this->project);
-        $config = $this->project->fresh()->run_config;
-        unset($config['provenance'], $config['topic']);
-        $config['cast'] = array_map(fn (array $entry) => array_diff_key($entry, ['description' => true]), $config['cast']);
-        $this->project->forceFill(['run_config' => $config])->save();
-
-        $result = app(TurnRunner::class)->run($this->project->fresh());
-
-        $this->assertFalse($result->stop);
-        $this->assertSame(2, JobLog::where('status', JobStatus::Success)->count());
-        $this->assertArrayNotHasKey('provenance', $this->project->fresh()->run_config);
     }
 
     /**

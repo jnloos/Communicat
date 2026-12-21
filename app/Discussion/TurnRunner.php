@@ -4,16 +4,10 @@ namespace App\Discussion;
 
 use App\Discussion\Metrics\SpokenTurns;
 use App\Discussion\Pipelines\PipelineRegistry;
-use App\Discussion\Pipelines\TurnPipeline;
-use App\Discussion\Support\CodeProvenance;
-use App\Discussion\Support\PersonaLines;
-use App\Discussion\Support\PromptRenderer;
 use App\Discussion\Support\TextLength;
 use App\Discussion\Values\JobStatus;
-use App\Discussion\Values\ModelConfig;
 use App\Discussion\Values\TurnResult;
 use App\Events\JobLogged;
-use App\Models\Expert;
 use App\Models\JobLog;
 use App\Models\Project;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -36,9 +30,7 @@ class TurnRunner
 
     public function __construct(
         private readonly PipelineRegistry $pipelines,
-        private readonly PromptRenderer $prompts,
         private readonly SpokenTurns $spokenTurns,
-        private readonly CodeProvenance $provenance,
     ) {}
 
     public function run(Project $project): TurnResult
@@ -58,8 +50,6 @@ class TurnRunner
         }
 
         $pipeline = $this->pipelines->resolve($project->pipeline);
-
-        $this->snapshotRunConfig($project, $pipeline);
 
         // The unique (project_id, turn_index) index is the guard: a job that lost the race for the
         // index runs no turn and calls no model, the winner owns the run.
@@ -111,47 +101,6 @@ class TurnRunner
         $done = $this->spokenTurns->of($project)->count();
 
         return $done >= $project->turn_budget;
-    }
-
-    /** Freeze what this run means, once, so it stays reproducible after the code moves on. */
-    private function snapshotRunConfig(Project $project, TurnPipeline $pipeline): void
-    {
-        if ($project->run_config !== null) {
-            return;
-        }
-
-        $model = ModelConfig::fromConfig($project->model);
-
-        $project->run_config = [
-            'pipeline' => $project->pipeline,
-            'stages' => $pipeline->stages(),
-            'model' => $model->toArray(),
-            // Code and prompt texts this run started with.
-            'provenance' => $this->provenance->toArray($model),
-            'summarize_threshold' => $project->summarizeThreshold(),
-            'summarize_oldest' => $project->summarizeOldest(),
-            'system_prompt' => $this->prompts->system(),
-            'attribute_visibility' => array_map(fn ($level) => $level->value, PersonaLines::liveVisibilitiesOf($project)),
-            // The prompts read topic and descriptions live; this is the record.
-            'topic' => $project->description,
-
-            // Seats with their attributes, including the role (the manipulation). Frozen
-            // because personas may change after the run.
-            'cast' => $project->contributingExperts()
-                ->map(fn (Expert $expert) => [
-                    'seat' => $expert->pivot?->seat,
-                    'expert_id' => $expert->id,
-                    'name' => $expert->name,
-                    'description' => $expert->description,
-                    // The rendered attribute lines, whatever the visibility, so
-                    // PersonaLines reads these and never a template edited later.
-                    'attributes' => PersonaLines::snapshotFor($expert),
-                ])
-                ->sortBy('seat')
-                ->values()
-                ->all(),
-        ];
-        $project->save();
     }
 
     private function finish(JobLog $log, TurnPayload $payload, JobStatus $status, ?string $error): void

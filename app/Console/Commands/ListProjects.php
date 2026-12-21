@@ -7,11 +7,11 @@ use App\Models\Project;
 use Illuminate\Console\Command;
 
 /**
- * Lists every discussion with its run config and progress. Progress counts spoken turns (SpokenTurns rule), not finished jobs.
+ * Lists every discussion with its settings and progress. Progress counts spoken turns (SpokenTurns rule), not finished jobs.
  */
 class ListProjects extends Command
 {
-    protected $signature = 'project:list {--frozen : Only projects whose run_config is already frozen}';
+    protected $signature = 'project:list';
 
     protected $description = 'List the discussions with their pipeline, model, seed and progress.';
 
@@ -19,14 +19,10 @@ class ListProjects extends Command
     {
         $query = Project::query()->withCount('experts')->orderBy('id');
 
-        if ($this->option('frozen')) {
-            $query->whereNotNull('run_config');
-        }
-
         $projects = $query->get();
 
         if ($projects->isEmpty()) {
-            $this->warn($this->option('frozen') ? 'No project has started a run yet.' : 'No projects.');
+            $this->warn('No projects.');
 
             return self::SUCCESS;
         }
@@ -34,7 +30,7 @@ class ListProjects extends Command
         $spoken = $spokenTurns->counts($projects);
 
         $this->table(
-            ['Id', 'Title', 'Pipeline', 'Model', 'Seed', 'Seats', 'Spoken', 'Started'],
+            ['Id', 'Title', 'Pipeline', 'Model', 'Seed', 'Seats', 'Spoken'],
             $projects->map(fn (Project $project) => [
                 $project->id,
                 str($project->title)->limit(34),
@@ -43,7 +39,6 @@ class ListProjects extends Command
                 $project->seed,
                 $project->experts_count,
                 ($spoken[$project->id] ?? 0).($project->turn_budget === null ? '' : ' / '.$project->turn_budget),
-                $project->run_config === null ? 'no' : 'yes',
             ])->all(),
         );
 

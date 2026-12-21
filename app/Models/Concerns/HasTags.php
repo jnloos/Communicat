@@ -15,7 +15,7 @@ use InvalidArgumentException;
 /**
  * Global tags on a model: at most one value per category, and only categories
  * of the model's own scope. Tags describe a run after the fact — nothing that
- * builds a prompt or a run_config may read them.
+ * builds a prompt may read them.
  */
 trait HasTags
 {

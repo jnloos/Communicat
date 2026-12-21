@@ -22,10 +22,6 @@
             <flux:input wire:model.defer="form.title" :label="__('common.fields.title')"/>
             <flux:textarea wire:model.defer="form.description" :label="__('common.fields.description')" rows="10"/>
 
-            @if ($runStarted)
-                <flux:text size="sm" class="text-zinc-500 dark:text-zinc-400">{{ __('projects.fields.run_started_help') }}</flux:text>
-            @endif
-
             <flux:accordion>
                 <x-projects.run-settings :pipelines="$pipelines" :providers="$providers" :models="$models" :definitions="$definitions"/>
                 @if ($tagCategories->isNotEmpty())

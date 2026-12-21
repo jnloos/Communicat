@@ -17,7 +17,7 @@ final class RunTable
     /** The columns before the project tag columns, and those after them. */
     private const HEAD = ['run_uuid', 'run_id', 'title', 'description', 'pipeline', 'model', 'seed', 'turn_budget'];
 
-    private const TAIL = ['attribute_visibility', 'turns_spoken', 'turns_failed_without_speaking', 'turns_interrupted', 'code_commit'];
+    private const TAIL = ['attribute_visibility', 'turns_spoken', 'turns_failed_without_speaking', 'turns_interrupted'];
 
     private readonly TagColumns $tags;
 
@@ -67,8 +67,6 @@ final class RunTable
                 'turns_spoken' => $report->spokenTurns,
                 'turns_failed_without_speaking' => $report->failedTurns,
                 'turns_interrupted' => (int) ($interrupted[$run->id] ?? 0),
-                // Runs frozen without provenance stay empty, never guessed.
-                'code_commit' => $run->run_config['provenance']['commit'] ?? null,
             ];
         })->values()->all();
     }

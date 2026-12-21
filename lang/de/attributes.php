@@ -60,7 +60,7 @@ return [
     'confirm' => [
         'title' => 'Attribut löschen?',
         'action' => 'Attribut löschen',
-        'message' => '{0}Das Attribut „:name“ wird von keinem Experten genutzt und wird gelöscht.|{1}Das Attribut „:name“ wird gelöscht, sein Wert geht bei 1 Experten verloren. Bereits gestartete Läufe bleiben unberührt: ihre Zeilen sind eingefroren.|[2,*]Das Attribut „:name“ wird gelöscht, seine Werte gehen bei :count Experten verloren. Bereits gestartete Läufe bleiben unberührt: ihre Zeilen sind eingefroren.',
+        'message' => '{0}Das Attribut „:name“ wird von keinem Experten genutzt und wird gelöscht.|{1}Das Attribut „:name“ wird gelöscht, sein Wert geht bei 1 Experten verloren.|[2,*]Das Attribut „:name“ wird gelöscht, seine Werte gehen bei :count Experten verloren.',
     ],
 
     'errors' => [

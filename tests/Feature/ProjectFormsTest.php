@@ -6,7 +6,6 @@ use App\Discussion\Pipelines\PipelineRegistry;
 use App\Discussion\Values\AttributeVisibility;
 use App\Livewire\Projects\CreateProject;
 use App\Livewire\Projects\EditProject;
-use App\Models\JobLog;
 use App\Models\PersonaAttribute;
 use App\Models\Project;
 use App\Models\User;
@@ -120,114 +119,6 @@ class ProjectFormsTest extends TestCase
         $this->assertSame($message->id, $project->summarized_until_message_id);
     }
 
-    public function test_a_mid_run_change_is_applied_and_recorded_in_the_snapshot(): void
-    {
-        $owner = User::factory()->create();
-        $this->actingAs($owner);
-
-        $project = Project::factory()->create([
-            'user_id' => $owner->id,
-            'pipeline' => 'RoundRobinPipeline',
-            'model' => 'openai-gpt-5',
-            'run_config' => ['pipeline' => 'RoundRobinPipeline', 'model' => ['key' => 'openai']],
-        ]);
-        JobLog::create(['job_class' => 'X', 'project_id' => $project->id, 'status' => 'success', 'started_at' => now(), 'turn_index' => 7]);
-
-        Livewire::test(EditProject::class, ['project' => $project])
-            ->assertSet('runStarted', true)
-            ->set('form.provider', 'gemini')
-            ->set('form.model', 'gemini-3.8-flash')
-            ->call('save')
-            ->assertHasNoErrors();
-
-        $project->refresh();
-
-        $this->assertSame('gemini-3.8-flash', $project->model);
-        // The original snapshot keys stay put beside the trail.
-        $this->assertSame('RoundRobinPipeline', $project->run_config['pipeline']);
-        $this->assertSame(['key' => 'openai'], $project->run_config['model']);
-        $this->assertSame([[
-            'after_turn' => 7,
-            'field' => 'model',
-            'from' => 'openai-gpt-5',
-            'to' => 'gemini-3.8-flash',
-        ]], $project->run_config['changes']);
-    }
-
-    public function test_a_mid_run_edit_that_changes_neither_pipeline_nor_model_records_nothing(): void
-    {
-        $owner = User::factory()->create();
-        $this->actingAs($owner);
-
-        $project = Project::factory()->create([
-            'user_id' => $owner->id,
-            'run_config' => ['pipeline' => 'RoundRobinPipeline'],
-        ]);
-
-        Livewire::test(EditProject::class, ['project' => $project])
-            ->set('form.title', 'Anderer Titel')
-            ->call('save')
-            ->assertHasNoErrors();
-
-        $this->assertArrayNotHasKey('changes', $project->fresh()->run_config);
-    }
-
-    public function test_a_mid_run_pipeline_switch_is_recorded_alongside_a_model_switch(): void
-    {
-        $owner = User::factory()->create();
-        $this->actingAs($owner);
-
-        // Start from a pipeline the registry no longer offers, so the switch is a real change.
-        $project = Project::factory()->create([
-            'user_id' => $owner->id,
-            'pipeline' => 'GonePipeline',
-            'model' => 'openai-gpt-5',
-            'run_config' => ['pipeline' => 'GonePipeline'],
-        ]);
-
-        Livewire::test(EditProject::class, ['project' => $project])
-            ->set('form.pipeline', 'RoundRobinPipeline')
-            ->set('form.provider', 'gemini')
-            ->set('form.model', 'gemini-3.8-flash')
-            ->call('save')
-            ->assertHasNoErrors();
-
-        $changes = $project->fresh()->run_config['changes'];
-
-        $this->assertSame(['pipeline', 'model'], array_column($changes, 'field'));
-        $this->assertSame(['GonePipeline', 'openai-gpt-5'], array_column($changes, 'from'));
-        $this->assertSame(['RoundRobinPipeline', 'gemini-3.8-flash'], array_column($changes, 'to'));
-        // No turn has run yet, so the switch lands after turn 0.
-        $this->assertSame([0, 0], array_column($changes, 'after_turn'));
-    }
-
-    public function test_successive_mid_run_changes_each_get_their_own_entry(): void
-    {
-        $owner = User::factory()->create();
-        $this->actingAs($owner);
-
-        $project = Project::factory()->create([
-            'user_id' => $owner->id,
-            'model' => 'openai-gpt-5',
-            'run_config' => ['pipeline' => 'RoundRobinPipeline'],
-        ]);
-
-        Livewire::test(EditProject::class, ['project' => $project])
-            ->set('form.provider', 'gemini')
-            ->set('form.model', 'gemini-3.8-flash')
-            ->call('save');
-
-        Livewire::test(EditProject::class, ['project' => $project->fresh()])
-            ->set('form.provider', 'anthropic')
-            ->set('form.model', 'anthropic-opus-5')
-            ->call('save');
-
-        $changes = $project->fresh()->run_config['changes'];
-
-        $this->assertSame(['openai-gpt-5', 'gemini-3.8-flash'], array_column($changes, 'from'));
-        $this->assertSame(['gemini-3.8-flash', 'anthropic-opus-5'], array_column($changes, 'to'));
-    }
-
     public function test_the_summarize_settings_must_leave_a_history_behind(): void
     {
         $owner = User::factory()->create();
@@ -276,16 +167,14 @@ class ProjectFormsTest extends TestCase
         $this->assertSame(30, $project->summarize_oldest);
     }
 
-    public function test_pipeline_and_model_can_change_before_the_first_turn(): void
+    public function test_pipeline_and_model_can_change(): void
     {
         $owner = User::factory()->create();
         $this->actingAs($owner);
 
         $project = Project::factory()->create(['user_id' => $owner->id, 'model' => 'openai-gpt-5']);
-        $this->assertNull($project->run_config);
 
         Livewire::test(EditProject::class, ['project' => $project])
-            ->assertSet('runStarted', false)
             ->set('form.provider', 'gemini')
             ->set('form.model', 'gemini-3.8-flash')
             ->call('save')
@@ -294,66 +183,6 @@ class ProjectFormsTest extends TestCase
         $project->refresh();
 
         $this->assertSame('gemini-3.8-flash', $project->model);
-        // No snapshot yet, so no change is recorded and the first turn freezes the run.
-        $this->assertNull($project->run_config);
-    }
-
-    public function test_a_mid_run_change_to_the_summarization_numbers_is_recorded(): void
-    {
-        $owner = User::factory()->create();
-        $this->actingAs($owner);
-
-        // Both columns null, so the effective values are the configured defaults.
-        $project = Project::factory()->create([
-            'user_id' => $owner->id,
-            'summarize_threshold' => null,
-            'summarize_oldest' => null,
-            'run_config' => ['pipeline' => 'RoundRobinPipeline'],
-        ]);
-        JobLog::create(['job_class' => 'X', 'project_id' => $project->id, 'status' => 'success', 'started_at' => now(), 'turn_index' => 3]);
-
-        Livewire::test(EditProject::class, ['project' => $project])
-            ->set('form.summarizeThreshold', '60')
-            ->call('save')
-            ->assertHasNoErrors();
-
-        $project->refresh();
-
-        $this->assertSame(60, $project->summarize_threshold);
-        // Unlike the model, these two leave no trail anywhere else: without this
-        // entry a mid-run change to them would be invisible in the data.
-        $this->assertSame([[
-            'after_turn' => 3,
-            'field' => 'summarize_threshold',
-            'from' => (int) config('discussion.summarize_threshold'),
-            'to' => 60,
-        ]], $project->run_config['changes']);
-    }
-
-    public function test_writing_the_configured_value_into_a_null_column_records_nothing(): void
-    {
-        $owner = User::factory()->create();
-        $this->actingAs($owner);
-
-        $project = Project::factory()->create([
-            'user_id' => $owner->id,
-            'summarize_threshold' => null,
-            'summarize_oldest' => null,
-            'run_config' => ['pipeline' => 'RoundRobinPipeline'],
-        ]);
-        JobLog::create(['job_class' => 'X', 'project_id' => $project->id, 'status' => 'success', 'started_at' => now(), 'turn_index' => 5]);
-
-        // mount() pre-fills both fields with the effective values, so saving
-        // unchanged turns the null columns into explicit ones.
-        Livewire::test(EditProject::class, ['project' => $project])
-            ->call('save')
-            ->assertHasNoErrors();
-
-        $project->refresh();
-
-        $this->assertSame((int) config('discussion.summarize_threshold'), $project->summarize_threshold);
-        // The stored column changed, the run's condition did not.
-        $this->assertArrayNotHasKey('changes', $project->run_config);
     }
 
     public function test_switching_the_provider_moves_the_model_to_that_providers_first_one(): void
@@ -482,14 +311,13 @@ class ProjectFormsTest extends TestCase
             ->assertSeeHtml('<a href="'.route('settings.attributes').'"');
     }
 
-    public function test_saving_other_fields_after_the_start_leaves_the_levels_and_the_log_alone(): void
+    public function test_saving_other_fields_leaves_the_levels_alone(): void
     {
         $owner = User::factory()->create();
         $this->actingAs($owner);
         $attribute = PersonaAttribute::factory()->create();
         $project = Project::factory()->create([
             'user_id' => $owner->id,
-            'run_config' => ['pipeline' => 'RoundRobinPipeline'],
         ]);
         $project->setAttributeVisibilities([$attribute->id => 'own']);
 
@@ -501,6 +329,5 @@ class ProjectFormsTest extends TestCase
         $project = $project->fresh();
         $this->assertSame('Neu', $project->title);
         $this->assertSame([$attribute->id => AttributeVisibility::Own], $project->attributeVisibilities());
-        $this->assertArrayNotHasKey('changes', $project->run_config);
     }
 }

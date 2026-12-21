@@ -38,12 +38,10 @@ final class StudyArchive
         attribute (its value for that agent, empty when it has none; the name gets
         the prefix "attribute " when it matches another column). runs.csv has
         attribute_visibility: one cell like "Role=all; gender=own", per attribute
-        none, own or all, what the run's prompts revealed of it (the setting frozen
-        when the run started; empty when no attribute is defined).
+        none, own or all, what the run's prompts revealed of it (empty when no attribute is defined).
         turns_interrupted counts turns lost to an infrastructure error (connection,
         overload, timeout); they are no failure of the model and are not in
-        turns_failed_without_speaking. code_commit is the commit the run started on
-        (empty for runs started before 15.11.2026 or without git).
+        turns_failed_without_speaking.
 
         participants.csv, expert_token: the prompts name an agent by its seat ("S2"),
         which is unique only within its run; expert_uuid identifies the persona

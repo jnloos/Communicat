@@ -19,13 +19,9 @@ class Project extends Model
 
     protected $fillable = [
         'title', 'description', 'user_id',
-        'model', 'pipeline', 'turn_budget', 'seed', 'run_config',
+        'model', 'pipeline', 'turn_budget', 'seed',
         'long_term_memory', 'summarized_until_message_id',
         'summarize_threshold', 'summarize_oldest',
-    ];
-
-    protected $casts = [
-        'run_config' => 'array',
     ];
 
     public const MAX_CONTRIBUTING_EXPERTS = 4;
@@ -256,59 +252,6 @@ class Project extends Model
             $project->model ??= config('ai.default_model');
             $project->seed ??= random_int(1, 2_000_000_000);
         });
-
-        // A started run logs setting changes.
-        static::updating(function (Project $project): void {
-            if ($project->getOriginal('run_config') === null) {
-                return;
-            }
-
-            $project->noteRunConfigChanges();
-        });
-    }
-
-    /**
-     * Appends one run_config.changes entry per changed pipeline, model or summarize setting (effective values).
-     * after_turn is the last turn index at save time: read it as "from this turn on".
-     */
-    private function noteRunConfigChanges(): void
-    {
-        if ($this->isDirty('run_config')) {
-            return;
-        }
-
-        $fields = [
-            'pipeline' => [$this->getOriginal('pipeline'), $this->pipeline],
-            'model' => [$this->getOriginal('model'), $this->model],
-            'summarize_threshold' => [
-                self::effective($this->getOriginal('summarize_threshold'), 'summarize_threshold'),
-                $this->summarizeThreshold(),
-            ],
-            'summarize_oldest' => [
-                self::effective($this->getOriginal('summarize_oldest'), 'summarize_oldest'),
-                $this->summarizeOldest(),
-            ],
-        ];
-
-        $changed = array_filter($fields, fn (array $pair) => $pair[0] !== $pair[1]);
-
-        if ($changed === []) {
-            return;
-        }
-
-        $afterTurn = (int) JobLog::where('project_id', $this->id)->max('turn_index');
-        $snapshot = $this->run_config;
-
-        foreach ($changed as $field => [$from, $to]) {
-            $snapshot['changes'][] = [
-                'after_turn' => $afterTurn,
-                'field' => $field,
-                'from' => $from,
-                'to' => $to,
-            ];
-        }
-
-        $this->run_config = $snapshot;
     }
 
     public function addMessage(string $content, Expert|User|null $sender = null): Message
@@ -330,8 +273,7 @@ class Project extends Model
 
     /**
      * How many unsummarized messages must pile up before Summarize folds (x).
-     * The single place the config fallback lives — the stage and the run_config
-     * snapshot both read the effective value from here.
+     * The single place the config fallback lives.
      */
     public function summarizeThreshold(): int
     {

@@ -31,14 +31,10 @@ class EditProject extends Component
     /** @var array<int|string, int|string|null> bound by x-tags.fields; category id => value id */
     public array $tagSelection = [];
 
-    /** Whether run_config exists: edits are logged in run_config.changes. */
-    public bool $runStarted = false;
-
     public function mount(Project $project): void
     {
         $this->forProjectId = $project->id;
         $this->form->fillFrom($project);
-        $this->runStarted = $project->run_config !== null;
         $this->tagSelection = $project->tagSelection();
     }
 

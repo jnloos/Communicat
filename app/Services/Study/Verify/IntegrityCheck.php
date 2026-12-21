@@ -11,8 +11,8 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * study:verify rules over the newest study: one provenance per batch, no run over budget, no speaker outside the
- * cast. Duplicate turn indexes are already prevented by a unique index.
+ * study:verify rules over the newest study: no run over budget, no speaker outside the
+ * seated experts. Duplicate turn indexes are already prevented by a unique index.
  */
 final class IntegrityCheck
 {
@@ -58,40 +58,12 @@ final class IntegrityCheck
         return "{$finding['rule']}: {$finding['message']}".($finding['runs'] === [] ? '' : ' (runs '.implode(', ', $finding['runs']).')');
     }
 
-    /** One batch: provenance and, per chunk of its runs, the turn rules. */
+    /** One batch: the turn rules, per chunk of its runs. */
     private function scanBatch(string $study, string $batch): void
     {
-        $provenance = ['commit' => [], 'prompt hash' => [], 'model' => []];
-        $dirty = [];
-
-        StudyRuns::of($study, $batch)->select('id', 'pipeline', 'turn_budget', 'run_config')->chunkById(self::CHUNK, function (Collection $runs) use (&$provenance, &$dirty) {
-            foreach ($runs->whereNotNull('run_config') as $run) {
-                $config = $run->run_config;
-                $stamp = $config['provenance'] ?? [];
-
-                $provenance['commit'][(string) ($stamp['commit'] ?? 'unknown')][] = $run->id;
-                $provenance['prompt hash'][(string) ($stamp['prompt_views'] ?? 'unknown')][] = $run->id;
-                $provenance['model'][($config['model']['key'] ?? '?').' / '.($config['model']['model'] ?? '?')][] = $run->id;
-
-                if (($stamp['dirty'] ?? false) === true) {
-                    $dirty[] = $run->id;
-                }
-            }
-
+        StudyRuns::of($study, $batch)->select('id', 'pipeline', 'turn_budget')->chunkById(self::CHUNK, function (Collection $runs) {
             $this->scanTurns($runs);
         }, 'id');
-
-        foreach ($provenance as $what => $groups) {
-            if (count($groups) > 1) {
-                // The runs outside the most common value are the odd ones.
-                $groups = collect($groups)->sortByDesc(fn (array $ids) => count($ids))->values();
-                $this->violations[] = $this->finding('provenance', "Batch {$batch}: runs differ in {$what} ({$groups->count()} values)", $groups->slice(1)->flatten()->all());
-            }
-        }
-
-        if ($dirty !== []) {
-            $this->violations[] = $this->finding('provenance', "Batch {$batch}: ".count($dirty).' run(s) started on a dirty checkout', $dirty);
-        }
     }
 
     /** @param  Collection<int, Project>  $runs */
@@ -105,18 +77,14 @@ final class IntegrityCheck
             }
         }
 
-        // The cast recorded when the run started (TurnRunner), so a persona who spoke and left stays legitimate,
-        // as in SpokenTurns. A run without a cast (not started, or written by hand) falls back to its seated experts.
-        $cast = $runs->mapWithKeys(fn (Project $run) => [$run->id => collect($run->run_config['cast'] ?? [])->pluck('expert_id')->filter()->map(fn ($id) => (int) $id)->all()]);
-        $bare = $cast->filter(fn (array $ids) => $ids === [])->keys()->all();
-        $seated = $bare === [] ? collect() : DB::table('project_contributors')
-            ->where('contributor_type', (new Expert)->getMorphClass())->whereIn('project_id', $bare)
+        $seated = DB::table('project_contributors')
+            ->where('contributor_type', (new Expert)->getMorphClass())->whereIn('project_id', $runs->modelKeys())
             ->get(['project_id', 'contributor_id'])
             ->groupBy('project_id')
             ->map(fn (Collection $rows) => $rows->pluck('contributor_id')->map(fn ($id) => (int) $id)->all());
 
         foreach ($this->spokenTurns->speakers($runs) as $projectId => $experts) {
-            if (array_diff($experts, $cast[$projectId] ?: ($seated[$projectId] ?? [])) !== []) {
+            if (array_diff($experts, $seated[$projectId] ?? []) !== []) {
                 $this->strangers[$projectId] = true;
             }
         }
