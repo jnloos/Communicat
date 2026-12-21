@@ -45,14 +45,14 @@ class ProjectCommandsTest extends TestCase
         FakeAgents::always(SummarizeAgent::class, ['summary' => 'Bisher ging es um das Thema.']);
     }
 
-    public function test_create_shows_every_attribute_to_everyone(): void
+    public function test_create_hides_every_attribute_by_default(): void
     {
         $role = PersonaAttribute::factory()->create(['name' => 'Role']);
         $gender = PersonaAttribute::factory()->create(['name' => 'gender']);
 
         $this->artisan('project:create', ['title' => 'T', '--description' => 'Ein Thema.'])->assertSuccessful();
 
-        $this->assertSame([$role->id => AttributeVisibility::All, $gender->id => AttributeVisibility::All], Project::sole()->attributeVisibilities());
+        $this->assertSame([$role->id => AttributeVisibility::None, $gender->id => AttributeVisibility::None], Project::sole()->attributeVisibilities());
     }
 
     public function test_create_applies_one_level_to_every_attribute(): void

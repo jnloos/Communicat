@@ -385,14 +385,14 @@ class ProjectFormsTest extends TestCase
             ->assertHasErrors('form.model');
     }
 
-    public function test_a_new_project_defaults_every_attribute_to_everyone_and_saves_each_level(): void
+    public function test_a_new_project_hides_every_attribute_by_default_and_saves_each_level(): void
     {
         $this->actingAs(User::factory()->create());
         $role = PersonaAttribute::factory()->create(['name' => 'Role']);
         $gender = PersonaAttribute::factory()->create(['name' => 'gender']);
 
         Livewire::test(CreateProject::class)
-            ->assertSet('form.attributeVisibility', [$role->id => 'all', $gender->id => 'all'])
+            ->assertSet('form.attributeVisibility', [$role->id => 'none', $gender->id => 'none'])
             ->set('form.title', 'A')
             ->set('form.description', 'B')
             ->set("form.attributeVisibility.{$gender->id}", 'own')
@@ -400,7 +400,7 @@ class ProjectFormsTest extends TestCase
             ->assertHasNoErrors();
 
         $this->assertSame(
-            [$role->id => AttributeVisibility::All, $gender->id => AttributeVisibility::Own],
+            [$role->id => AttributeVisibility::None, $gender->id => AttributeVisibility::Own],
             Project::sole()->attributeVisibilities(),
         );
     }

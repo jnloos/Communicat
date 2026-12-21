@@ -86,12 +86,12 @@ class Project extends Model
         $this->unsetRelation('attributeVisibilityRows');
     }
 
-    /** What a new project reveals: every attribute to everyone. */
+    /** What a new project reveals: no attribute until the owner chooses one. */
     public static function defaultAttributeVisibilities(): array
     {
         return PersonaAttribute::ordered()->get()
             ->mapWithKeys(fn (PersonaAttribute $attribute) => [
-                $attribute->id => AttributeVisibility::All,
+                $attribute->id => AttributeVisibility::None,
             ])
             ->all();
     }

@@ -392,7 +392,7 @@ class PersonaAttributesTest extends TestCase
         $this->assertTrue(AttributeVisibility::All->showsRoster());
     }
 
-    public function test_a_new_project_defaults_to_all(): void
+    public function test_a_new_project_defaults_to_none(): void
     {
         $levels = $this->project->fresh()->attributeVisibilities();
         $this->assertSame([$this->gender->id, $this->origin->id], array_keys($levels));
@@ -400,8 +400,8 @@ class PersonaAttributesTest extends TestCase
 
         $role = Catalog::role();
         $defaults = Project::defaultAttributeVisibilities();
-        $this->assertSame(AttributeVisibility::All, $defaults[$role->id]);
-        $this->assertSame(AttributeVisibility::All, $defaults[$this->gender->id]);
+        $this->assertSame(AttributeVisibility::None, $defaults[$role->id]);
+        $this->assertSame(AttributeVisibility::None, $defaults[$this->gender->id]);
     }
 
     public function test_setting_a_blank_value_removes_the_row_and_sync_sets_several(): void
