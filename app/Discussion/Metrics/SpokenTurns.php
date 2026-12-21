@@ -3,7 +3,6 @@
 namespace App\Discussion\Metrics;
 
 use App\Discussion\Values\JobStatus;
-use App\Discussion\Values\TurnRange;
 use App\Models\Expert;
 use App\Models\JobLog;
 use App\Models\Project;
@@ -89,22 +88,6 @@ class SpokenTurns
     public function inOrder(Project $project): Builder
     {
         return $this->of($project)->orderBy('turn_index')->orderBy('id');
-    }
-
-    /**
-     * Spoken turns inside the window, in order; null means the whole run. The only place a
-     * window is applied.
-     *
-     * @return Builder<JobLog>
-     */
-    public function window(Project $project, ?TurnRange $turns = null): Builder
-    {
-        $turns ??= new TurnRange;
-
-        // SQLite rejects an OFFSET without a LIMIT, so an open window gets the largest one.
-        return $this->inOrder($project)
-            ->offset($turns->from - 1)
-            ->limit($turns->to === null ? PHP_INT_MAX : max(0, $turns->to - $turns->from + 1));
     }
 
     /** Failed turns without words, reported as a failure rate (Campedelli2024). */

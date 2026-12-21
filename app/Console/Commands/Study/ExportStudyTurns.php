@@ -1,11 +1,11 @@
 <?php
 
-namespace App\Console\Commands;
+namespace App\Console\Commands\Study;
 
 use App\Console\Commands\Concerns\ResolvesActingUser;
-use App\Discussion\Values\ProjectFilter;
-use App\Services\StudyExport\ExportRuns;
-use App\Services\StudyExport\StudyExport;
+use App\Services\Study\Export\ProjectFilter;
+use App\Services\Study\Export\ExportRuns;
+use App\Services\Study\Export\StudyExport;
 use Illuminate\Console\Command;
 
 class ExportStudyTurns extends Command

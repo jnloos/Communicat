@@ -3,7 +3,6 @@
 namespace App\Services\Study\Watch;
 
 use App\Models\StudyEvent;
-use App\Notifications\StudyAlert;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Throwable;

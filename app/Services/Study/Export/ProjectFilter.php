@@ -1,6 +1,8 @@
 <?php
 
-namespace App\Discussion\Values;
+namespace App\Services\Study\Export;
+
+use App\Discussion\Values\TagFilter;
 
 /**
  * Which runs a question reads: project tags (TagFilter rules), any of the

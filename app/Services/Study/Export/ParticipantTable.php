@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\StudyExport;
+namespace App\Services\Study\Export;
 
 use App\Discussion\Values\ShareReport;
 use App\Discussion\Values\SpeakerShare;

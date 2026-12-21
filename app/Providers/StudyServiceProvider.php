@@ -2,15 +2,16 @@
 
 namespace App\Providers;
 
-use App\Events\BreakerTripped;
 use App\Jobs\RunStudyProject;
 use App\Livewire\Study\ProgressPage;
 use App\Services\Study\Control\BreakerStreak;
+use App\Services\Study\Control\BreakerTripped;
 use App\Services\Study\Control\CircuitBreaker;
 use App\Services\Study\Control\PauseFlag;
 use App\Services\Study\Smoke\FakeLlm;
 use App\Services\Study\Watch\AnnounceHalt;
 use App\Services\Study\Watch\WorkerHeartbeat;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Queue\Events\Looping;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
@@ -76,5 +77,11 @@ class StudyServiceProvider extends ServiceProvider
             ->group(base_path('routes/study.php'));
 
         Event::listen(BreakerTripped::class, [AnnounceHalt::class, 'handle']);
+
+        // Study monitoring (docs/study.md): scheduled only while STUDY_MODE is on.
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
+            $schedule->command('study:watch')->everyMinute()->withoutOverlapping(5);
+            $schedule->command('study:feed')->everyMinute()->withoutOverlapping(5);
+        });
     }
 }

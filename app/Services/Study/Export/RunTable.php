@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\StudyExport;
+namespace App\Services\Study\Export;
 
 use App\Discussion\Support\PersonaLines;
 use App\Discussion\Values\JobStatus;

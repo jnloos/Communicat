@@ -2,9 +2,9 @@
 
 namespace Tests\Feature\Study\Watch;
 
-use App\Events\BreakerTripped;
 use App\Models\Project;
 use App\Models\StudyEvent;
+use App\Services\Study\Control\BreakerTripped;
 use App\Services\Study\Control\PauseFlag;
 use App\Services\Study\Watch\StudyWatcher;
 use Carbon\CarbonImmutable;

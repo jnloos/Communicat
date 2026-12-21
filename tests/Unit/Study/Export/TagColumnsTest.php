@@ -1,10 +1,10 @@
 <?php
 
-namespace Tests\Unit\StudyExport;
+namespace Tests\Unit\Study\Export;
 
 use App\Models\TagCategory;
 use App\Models\TagValue;
-use App\Services\StudyExport\TagColumns;
+use App\Services\Study\Export\TagColumns;
 use Tests\TestCase;
 
 /** How tag categories become CSV headers that never overwrite each other. */

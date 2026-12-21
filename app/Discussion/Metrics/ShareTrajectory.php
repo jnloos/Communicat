@@ -6,7 +6,6 @@ use App\Discussion\Values\Participant;
 use App\Discussion\Values\ShareSeries;
 use App\Discussion\Values\Trajectory;
 use App\Discussion\Values\TrajectoryPoint;
-use App\Discussion\Values\TurnRange;
 use App\Models\Expert;
 use App\Models\JobLog;
 use App\Models\Project;
@@ -24,7 +23,7 @@ class ShareTrajectory
      * @param  int|null  $window  spoken turns a rolling share spans; null reads
      *                            config('discussion.share_window')
      */
-    public function forProject(Project $project, ?int $window = null, ?TurnRange $turns = null): Trajectory
+    public function forProject(Project $project, ?int $window = null): Trajectory
     {
         $window ??= (int) config('discussion.share_window');
 
@@ -36,22 +35,21 @@ class ShareTrajectory
             ->map(fn (Expert $expert) => new Participant($expert->id, $expert->name, $expert->pivot?->seat))
             ->all();
 
-        $spoken = $this->spoken->window($project, $turns)->get(['expert_id', 'words'])->all();
+        $spoken = $this->spoken->inOrder($project)->get(['expert_id', 'words'])->all();
 
         return new Trajectory(
             participants: $participants,
             window: $window,
-            points: $this->points($spoken, $participants, $window, ($turns ?? new TurnRange)->from),
+            points: $this->points($spoken, $participants, $window),
         );
     }
 
     /**
      * @param  list<JobLog>  $turns
      * @param  list<Participant>  $participants
-     * @param  int  $firstTurn  the real number of $turns[0], so a point names its turn in the run, not in the window
      * @return list<TrajectoryPoint>
      */
-    private function points(array $turns, array $participants, int $window, int $firstTurn): array
+    private function points(array $turns, array $participants, int $window): array
     {
         $ids = array_map(fn (Participant $p) => $p->expertId, $participants);
         $allTurns = $allWords = $recentTurns = $recentWords = [];
@@ -67,7 +65,7 @@ class ShareTrajectory
             }
 
             $points[] = new TrajectoryPoint(
-                turn: $firstTurn + $index,
+                turn: $index + 1,
                 speakerId: (int) $turn->expert_id,
                 shares: [
                     ShareSeries::CumulativeTurns->value => $this->shares($allTurns, $ids),

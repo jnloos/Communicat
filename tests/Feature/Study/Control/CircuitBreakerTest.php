@@ -4,10 +4,10 @@ namespace Tests\Feature\Study\Control;
 
 use App\Discussion\ModelDrifted;
 use App\Discussion\Values\JobStatus;
-use App\Events\BreakerTripped;
 use App\Models\JobLog;
 use App\Models\StudyEvent;
 use App\Services\Study\Control\BreakerStreak;
+use App\Services\Study\Control\BreakerTripped;
 use App\Services\Study\Control\CircuitBreaker;
 use App\Services\Study\Control\PauseFlag;
 use Illuminate\Foundation\Testing\RefreshDatabase;

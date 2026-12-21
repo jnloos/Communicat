@@ -1,11 +1,11 @@
 <?php
 
-namespace Tests\Unit\StudyExport;
+namespace Tests\Unit\Study\Export;
 
 use App\Models\JobLog;
 use App\Models\Project;
 use App\Models\PromptLog;
-use App\Services\StudyExport\TurnTokenSums;
+use App\Services\Study\Export\TurnTokenSums;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 

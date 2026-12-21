@@ -1,15 +1,15 @@
 <?php
 
-namespace Tests\Unit\StudyExport;
+namespace Tests\Unit\Study\Export;
 
-use App\Discussion\Values\ProjectFilter;
+use App\Services\Study\Export\ProjectFilter;
 use App\Discussion\Values\TagFilter;
 use App\Models\Project;
 use App\Models\ProjectGroup;
 use App\Models\TagCategory;
 use App\Models\TagScope;
 use App\Models\User;
-use App\Services\StudyExport\ExportRuns;
+use App\Services\Study\Export\ExportRuns;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 

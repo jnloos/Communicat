@@ -2,7 +2,7 @@
 
 namespace App\Services\Study\Watch;
 
-use App\Events\BreakerTripped;
+use App\Services\Study\Control\BreakerTripped;
 use App\Services\Study\Control\PauseFlag;
 use Illuminate\Support\Facades\Log;
 use Throwable;

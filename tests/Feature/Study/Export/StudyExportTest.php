@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature\StudyExport;
+namespace Tests\Feature\Study\Export;
 
 use App\Models\Expert;
 use App\Models\JobLog;
@@ -10,7 +10,7 @@ use App\Models\PromptLog;
 use App\Models\TagCategory;
 use App\Models\TagScope;
 use App\Models\User;
-use App\Services\StudyExport\StudyExport;
+use App\Services\Study\Export\StudyExport;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;

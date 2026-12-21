@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Events;
+namespace App\Services\Study\Control;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Events\Dispatchable;

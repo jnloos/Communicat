@@ -1,9 +1,8 @@
 <?php
 
-namespace App\Notifications;
+namespace App\Services\Study\Watch;
 
 use App\Notifications\Channels\DiscordChannel;
-use App\Services\Study\Watch\Alert;
 use Illuminate\Notifications\Notification;
 
 /** Thesis study, see docs/study.md. One monitoring message, sent to the study's Discord channel. */

@@ -14,10 +14,10 @@ use App\Models\User;
 use App\Services\Study\Control\BatchFeed;
 use App\Services\Study\Control\GiveUp;
 use App\Services\Study\Control\ReplaceRun;
+use App\Services\Study\Export\StudyExport;
 use App\Services\Study\Planning\StudyPlanning;
 use App\Services\Study\Studies\Studies;
 use App\Services\Study\Verify\IntegrityCheck;
-use App\Services\StudyExport\StudyExport;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
@@ -209,7 +209,7 @@ class DummyStudyTest extends TestCase
     {
         $generic = [
             ...glob(app_path('Services/Study/{Planning,Control,Progress,Verify,Watch}/*.php'), GLOB_BRACE),
-            ...glob(app_path('Services/StudyExport/*.php')),
+            ...glob(app_path('Services/Study/Export/*.php')),
             ...glob(app_path('Console/Commands/Study/*.php')),
             ...glob(app_path('Services/Study/*.php')),
             app_path('Livewire/Study/StandardDashboard.php'),

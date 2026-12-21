@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Services\StudyExport;
+namespace App\Services\Study\Export;
 
-use App\Discussion\Values\ProjectFilter;
+use App\Services\Study\Export\ProjectFilter;
 use App\Models\Project;
 use App\Models\User;
 use Illuminate\Support\Collection;

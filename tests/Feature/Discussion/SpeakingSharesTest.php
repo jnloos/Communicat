@@ -6,7 +6,6 @@ use App\Discussion\Metrics\Gini;
 use App\Discussion\Metrics\SpeakingShares;
 use App\Discussion\Values\ShareReport;
 use App\Discussion\Values\SpeakerShare;
-use App\Discussion\Values\TurnRange;
 use App\Models\Expert;
 use App\Models\JobLog;
 use App\Models\Project;
@@ -247,78 +246,11 @@ class SpeakingSharesTest extends TestCase
         $this->assertSame(Gini::maximumFor(4), $report->giniCeiling);
     }
 
-    public function test_a_leaver_who_spoke_only_before_a_window_appears_in_it_with_zero(): void
-    {
-        $this->turn('Alice', 30);
-        $this->turn('Bob', 10);
-        $this->turn('Carol', 10);
-        $this->project->removeContributingExpert($this->experts['Alice']);
-
-        $report = app(SpeakingShares::class)->forProject($this->project->fresh(), new TurnRange(2, 3));
-        $alice = collect($report->speakers)->firstWhere('name', 'Alice');
-
-        $this->assertNotNull($alice);
-        $this->assertSame(0, $alice->turns);
-        $this->assertSame(0.0, $alice->turnShare);
-        $this->assertSame(Gini::of([1, 1, 0, 0]), $report->turnGini);
-    }
-
     public function test_a_seated_expert_who_left_without_speaking_drops_out(): void
     {
         $this->turn('Bob', 10);
         $this->project->removeContributingExpert($this->experts['Alice']);
 
         $this->assertSame(['Bob', 'Carol', 'Dave'], array_map(fn (SpeakerShare $s) => $s->name, $this->report()->speakers));
-    }
-
-    public function test_a_window_counts_only_the_turns_inside_it(): void
-    {
-        $this->turn('Alice', 10);
-        $this->turn('Dave', null, status: 'failed');
-        $this->turn('Bob', 20);
-        $this->turn('Carol', 30);
-
-        $report = app(SpeakingShares::class)->forProject($this->project->fresh(), new TurnRange(1, 2));
-
-        $this->assertSame(2, $report->spokenTurns);
-        $this->assertSame(30, $report->totalWords);
-        $this->assertSame(0.5, $report->speakers[0]->turnShare);
-        $this->assertSame(0, $report->speakers[2]->turns);
-    }
-
-    public function test_a_window_can_start_after_the_first_turn(): void
-    {
-        $this->turn('Alice', 10);
-        $this->turn('Bob', 20);
-        $this->turn('Carol', 30);
-        $this->turn('Dave', 40);
-
-        $report = app(SpeakingShares::class)->forProject($this->project->fresh(), new TurnRange(2, 3));
-
-        $this->assertSame(2, $report->spokenTurns);
-        $this->assertSame(50, $report->totalWords);
-        $this->assertSame(0, $report->speakers[0]->turns);
-        $this->assertSame(0.5, $report->speakers[1]->turnShare);
-    }
-
-    public function test_an_open_window_runs_to_the_end(): void
-    {
-        $this->turn('Alice', 10);
-        $this->turn('Bob', 20);
-        $this->turn('Carol', 30);
-
-        $report = app(SpeakingShares::class)->forProject($this->project->fresh(), new TurnRange(2));
-
-        $this->assertSame(2, $report->spokenTurns);
-        $this->assertSame(50, $report->totalWords);
-    }
-
-    public function test_a_window_beyond_the_run_is_empty(): void
-    {
-        $this->turn('Alice', 10);
-
-        $report = app(SpeakingShares::class)->forProject($this->project->fresh(), new TurnRange(4, 6));
-
-        $this->assertTrue($report->isEmpty());
     }
 }

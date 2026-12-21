@@ -153,11 +153,6 @@ class Project extends Model
         return $this->user_id === $user->id;
     }
 
-    public function isPersistent(): bool
-    {
-        return $this->experts()->count() > 0 || $this->users()->count() > 1;
-    }
-
     public function addContributingExpert(Expert $expert): void
     {
         if ($this->experts()->whereKey($expert->id)->exists()) {
@@ -250,11 +245,6 @@ class Project extends Model
         $this->users()->detach($user->id);
     }
 
-    public function contributingUsers(): Collection
-    {
-        return $this->users()->get();
-    }
-
     public function hasContributor(User $user): bool
     {
         return $this->isOwner($user) || $this->users()->whereKey($user->id)->exists();
@@ -337,11 +327,6 @@ class Project extends Model
         return $this->messages()->where(function ($q) {
             $q->whereNotNull('expert_id')->orWhereNotNull('user_id');
         });
-    }
-
-    public function latestParticipantMessage(): ?Message
-    {
-        return $this->participantMessages()->latest('id')->first();
     }
 
     /**

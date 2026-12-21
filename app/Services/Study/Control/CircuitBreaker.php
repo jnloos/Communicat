@@ -3,7 +3,6 @@
 namespace App\Services\Study\Control;
 
 use App\Discussion\AbortsRun;
-use App\Events\BreakerTripped;
 use App\Models\JobLog;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Log;
