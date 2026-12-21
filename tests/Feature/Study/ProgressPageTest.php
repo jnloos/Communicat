@@ -3,6 +3,7 @@
 namespace Tests\Feature\Study;
 
 use App\Livewire\Study\MainStudyDashboard;
+use App\Livewire\Study\MiniStudyDashboard;
 use App\Models\Expert;
 use App\Models\JobLog;
 use App\Models\Project;
@@ -14,6 +15,7 @@ use App\Models\User;
 use App\Services\Study\Control\GiveUp;
 use App\Services\Study\Planning\StudyPlanning;
 use App\Services\Study\Studies\Main\MainPersona;
+use App\Services\Study\Studies\MiniStudy;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
@@ -169,6 +171,27 @@ class ProgressPageTest extends TestCase
 
         $this->assertEquals(['plus' => 50.0, 'minus' => 100.0, 'diff' => -50.0], $shares['focus']['S']);
         $this->assertEquals(['plus' => 100.0, 'minus' => 50.0, 'diff' => 50.0], $shares['duo']['S']);
+    }
+
+    public function test_the_mini_share_table_compares_status_only(): void
+    {
+        $this->asAdmin();
+        $persona = TagCategory::create(['scope' => TagScope::Persona, 'name' => MainPersona::FOCUS_CATEGORY]);
+        $focus = Expert::factory()->create();
+        $focus->setTag($persona, $persona->values()->create(['name' => 'true']));
+        $this->cell('ScorePipeline', $this->value('focus profile', 'S+G+E+'), $this->value('duo profile', 'S−G+E+'), spoken: 1, focusExpert: $focus);
+        $this->cell('ScorePipeline', $this->value('focus profile', 'S−G+E+'), $this->value('duo profile', 'S+G+E+'), spoken: 2, focusExpert: $focus);
+
+        $shares = Livewire::test(MiniStudyDashboard::class)->assertSee('data-shares', false)->viewData('report')['shares']['ScorePipeline'];
+
+        $this->assertSame(['S'], array_keys($shares['focus']));
+        $this->assertSame(['S'], array_keys($shares['duo']));
+        $this->assertEquals(['plus' => 50.0, 'minus' => 100.0, 'diff' => -50.0], $shares['focus']['S']);
+    }
+
+    public function test_mini_names_its_own_dashboard(): void
+    {
+        $this->assertSame(MiniStudyDashboard::class, (new MiniStudy)->dashboard());
     }
 
     private function asAdmin(): void
