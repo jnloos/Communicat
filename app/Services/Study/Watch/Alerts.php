@@ -18,7 +18,9 @@ class Alerts
         $signalFresh = $snapshot->workerSeenAt !== null && ! $snapshot->workerSilent();
 
         return new Alert('standstill', AlertLevel::Crit,
-            __('study.watch.standstill.title', ['ago' => $lastTurn === null ? __('study.watch.never') : Carbon::parse($lastTurn)->diffForHumans(syntax: Carbon::DIFF_ABSOLUTE)]),
+            $lastTurn === null
+                ? __('study.watch.standstill.title_never')
+                : __('study.watch.standstill.title', ['ago' => Carbon::parse($lastTurn)->diffForHumans(syntax: Carbon::DIFF_ABSOLUTE)]),
             __('study.watch.standstill.signal', ['ago' => $this->ago($snapshot->workerSeenAt)]).' '
                 .__($signalFresh ? 'study.watch.standstill.alive' : 'study.watch.standstill.dead'));
     }

@@ -29,10 +29,10 @@ class StandardDashboard extends Component
 
     /** Tint of a run state's cells, as `$states` in the views. Flux's own badge colours, so text keeps AA contrast in both themes. */
     public const STATE_TINTS = [
-        'done' => 'bg-green-400/20 text-green-800 dark:bg-green-400/40 dark:text-green-200',
-        'started' => 'bg-sky-400/20 text-sky-800 dark:bg-sky-400/40 dark:text-sky-200',
-        'open' => 'bg-zinc-400/15 text-zinc-700 dark:bg-zinc-400/40 dark:text-zinc-200',
-        'given_up' => 'bg-red-400/20 text-red-700 dark:bg-red-400/40 dark:text-red-200',
+        'done' => 'bg-green-200 text-green-900 dark:bg-green-500/40 dark:text-green-100',
+        'started' => 'bg-sky-200 text-sky-900 dark:bg-sky-500/40 dark:text-sky-100',
+        'open' => 'bg-zinc-100 text-zinc-700 dark:bg-zinc-700 dark:text-zinc-100',
+        'given_up' => 'bg-red-200 text-red-900 dark:bg-red-500/40 dark:text-red-100',
     ];
 
     /** What the last control action did, or why it did nothing. */
@@ -246,7 +246,30 @@ class StandardDashboard extends Component
             'panels' => $this->panels(),
             'study' => $this->study,
             'states' => self::STATE_TINTS,
+            'banner' => $this->banner($snapshot),
         ])->title(__('study.progress.heading'));
+    }
+
+    /**
+     * The one status banner. Green only with a worker heartbeat and open runs; no heartbeat with open runs is amber, a
+     * standstill red, nothing open grey. A pause has its own callout.
+     *
+     * @return array{state: string, variant: string|null, icon: string, heading: string, text: string}
+     */
+    private function banner(StudySnapshot $snapshot): array
+    {
+        $turns = $snapshot->remaining();
+
+        return match (true) {
+            $snapshot->standstill() => ['state' => 'stale', 'variant' => 'danger', 'icon' => 'exclamation-triangle',
+                'heading' => __('study.progress.stale_heading'), 'text' => __('study.progress.stale', ['minutes' => config('study.stale_after_minutes')]).' '.__('study.progress.stale_hint')],
+            $turns === 0 => ['state' => 'idle', 'variant' => null, 'icon' => 'moon',
+                'heading' => __('study.progress.idle_heading'), 'text' => __('study.progress.running_idle')],
+            $snapshot->workerSeenAt === null || $snapshot->workerSilent() => ['state' => 'nosignal', 'variant' => 'warning', 'icon' => 'signal-slash',
+                'heading' => __('study.progress.nosignal_heading'), 'text' => __('study.progress.nosignal', ['turns' => $turns])],
+            default => ['state' => 'ok', 'variant' => 'success', 'icon' => 'play-circle',
+                'heading' => __('study.progress.running_heading'), 'text' => __('study.progress.running', ['turns' => $turns])],
+        };
     }
 
     /** The Blade view of the dashboard; a custom one `@include`s the partials it wants. */
