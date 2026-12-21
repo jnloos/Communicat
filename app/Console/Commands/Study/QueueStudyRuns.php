@@ -12,16 +12,8 @@ use Illuminate\Console\Command;
 use InvalidArgumentException;
 
 /**
- * Two ways to queue study runs on the `study` queue, one RunStudyProject each. Rerunning is safe: finished and
- * superseded runs are skipped, and a run already queued is not queued again (the job is unique per project until
- * it starts).
- *
- * With a study name it starts the batch feed (BatchFeed): only the lowest batch that has open runs is queued now,
- * study:feed queues the next one when it is done; --batches restricts the feed to some batches. With --project
- * ids or a --group it queues exactly those runs.
- *
- * --order-seed mixes the order reproducibly, so time on the clock is not tied to
- * a condition; record the seed with the batch.
+ * Queues study runs (one RunStudyProject each); finished, superseded and already queued runs are skipped.
+ * `--order-seed` shuffles reproducibly.
  */
 class QueueStudyRuns extends Command
 {

@@ -5,11 +5,8 @@ namespace App\Discussion\Schemas;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 
 /**
- * Thought plus a bid for the floor, for the Score pipeline.
- *
- * The bid is nullable on purpose. HighestBidSelector owns what happens when one
- * is missing and records it in the selection signals, so the study can tell a
- * real bid from a substituted one -- a schema default would hide exactly that.
+ * Thought plus a bid, for the Score pipeline. The bid stays nullable so HighestBidSelector can
+ * record a missing bid instead of a hidden default.
  */
 class ThoughtWithPrioritySchema implements ResponseSchema
 {

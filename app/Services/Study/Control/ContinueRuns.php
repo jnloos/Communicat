@@ -9,8 +9,6 @@ use App\Models\StudyEvent;
 use Illuminate\Support\Collection;
 
 /**
- * Thesis study, see docs/study.md.
- *
  * Restarts given-up runs (tag `superseded`): what `study:continue` does, shared with the dashboard.
  * The run goes on from its last spoken turn to its budget, in a fresh job: its attempts start at 0 again.
  */

@@ -5,12 +5,8 @@ namespace App\Services\Study\Studies\Main;
 use App\Services\Study\Studies\MainStudy;
 
 /**
- * Thesis study, see docs/study.md.
- *
- * The pure function at the heart of the main study's planning (spec 2): run key → cast. It
- * reads the study and nothing else -- no database, no global RNG -- so the
- * same study always yields the same runs, and study:replace can recompute
- * a run at any time.
+ * Pure planning function of the main study: run key to cast. Reads only the study (no DB, no global RNG), so
+ * study:replace can recompute any run.
  */
 final class Planner
 {
@@ -58,9 +54,8 @@ final class Planner
     }
 
     /**
-     * The focus seat, drawn with neither status cell nor pipeline in the key, so the focus keeps it
-     * over all twelve runs of a block and the seat cancels out of the status and the pipeline
-     * comparison alike; the duo takes the other seats, duo1 the lower one.
+     * Focus seat drawn per scenario and block, not per cell or pipeline, so it cancels out of both comparisons. The
+     * duo takes the other seats, duo1 the lower.
      *
      * @return list<'focus'|'duo1'|'duo2'> places in seat order
      */

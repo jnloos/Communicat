@@ -3,8 +3,6 @@
 namespace App\Services\Study\Studies\Main;
 
 /**
- * Thesis study, see docs/study.md.
- *
  * One drawn person of a place: a first and a last name from one subgroup.
  */
 final class DrawnName

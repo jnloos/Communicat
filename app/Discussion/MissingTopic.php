@@ -6,9 +6,8 @@ use App\Models\Project;
 use RuntimeException;
 
 /**
- * A project without a description cannot run: the description is the topic
- * every prompt carries, and the title -- the only other candidate -- is the
- * researcher's label for a cell, which would hand the agents their condition.
+ * The description is every prompt's topic. The title would reveal the cell's condition, so it
+ * is no fallback.
  */
 class MissingTopic extends RuntimeException
 {

@@ -50,10 +50,7 @@ class BuildSuite extends Command
         $test->save();
         $this->info("Test user created: $test->name ($test->email)");
 
-        // No demo discussions are seeded. What makes a run comparable is its
-        // topic, pipeline, model, seed and seat order -- so a project is created
-        // deliberately, through the UI or `project:create`, never found lying
-        // around from a seeder.
+        // No demo discussions are seeded: a comparable run is created deliberately (UI or `project:create`).
 
         return 0;
     }

@@ -6,11 +6,8 @@ use App\Models\Project;
 use App\Models\User;
 
 /**
- * Who may do what with a project. Everyone with a part in it (owner or
- * invited contributor) reads it, follows its channel and exports it; the
- * owner alone changes, deletes and casts it. Project::scopeAccessibleBy() is
- * view() as a query. While the study runs (STUDY_MODE), projects come from
- * study:plan alone: nobody creates, changes or deletes one in the browser.
+ * Contributors read, follow and export a project; only the owner changes, deletes and casts it.
+ * scopeAccessibleBy() is view() as a query.
  */
 class ProjectPolicy
 {

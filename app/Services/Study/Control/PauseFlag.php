@@ -6,8 +6,6 @@ use App\Jobs\RunStudyProject;
 use Illuminate\Support\Facades\Queue;
 
 /**
- * Thesis study, see docs/study.md.
- *
  * The study's pause is Laravel's pause of the study queue (`queue:pause study:study`, `queue:continue study:study`):
  * no worker takes a job from it. It lives in the cache, so cache:clear and optimize:clear lift it.
  */

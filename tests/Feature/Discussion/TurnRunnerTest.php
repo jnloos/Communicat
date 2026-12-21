@@ -58,11 +58,7 @@ class TurnRunnerTest extends TestCase
         }
     }
 
-    /**
-     * The role each seat carried is the study's manipulation, so it is frozen
-     * with the run rather than reconstructed afterwards from the personas --
-     * a persona can be renamed or re-described later, this snapshot cannot.
-     */
+    /** The seat roles are the manipulation, so the run freezes them; personas may change later. */
     public function test_the_snapshot_records_who_sat_where_under_which_role(): void
     {
         app(TurnRunner::class)->run($this->project);
@@ -182,9 +178,7 @@ class TurnRunnerTest extends TestCase
     }
 
     /**
-     * The topic partial used to fall back to the title, which is the
-     * researcher's label for the cell and names its condition. A run without a
-     * description must not start at all, and must not leave a turn behind.
+     * The title names the condition, so a run without a description must not start or leave a turn.
      */
     public function test_refuses_to_run_a_project_without_a_description(): void
     {
@@ -215,9 +209,7 @@ class TurnRunnerTest extends TestCase
 
     public function test_a_turn_that_speaks_but_then_fails_in_summarize_still_consumes_budget(): void
     {
-        // Force Summarize to actually run: pending participant messages must
-        // reach summarize_threshold once this turn's own message is added
-        // (same trick as SummarizeTest).
+        // Fill pending messages up to summarize_threshold so that Summarize runs this turn.
         config(['discussion.summarize_threshold' => 3, 'discussion.summarize_oldest' => 1]);
         $this->project->update(['turn_budget' => 1]);
         $this->project->addMessage('eins', $this->experts[0]);

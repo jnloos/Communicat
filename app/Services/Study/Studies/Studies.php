@@ -3,8 +3,6 @@
 namespace App\Services\Study\Studies;
 
 /**
- * Thesis study, see docs/study.md.
- *
  * The registered studies, config('study.studies'), resolved through the container.
  */
 final class Studies

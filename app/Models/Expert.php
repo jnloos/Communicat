@@ -24,10 +24,10 @@ class Expert extends Model
         'description',
     ];
 
-    /** The fields a prompt reads; tags and avatar reach no model and stay changeable. */
     /** Per instance: it lives one request, and a started run locks the persona for good. */
     private ?bool $locked = null;
 
+    /** The fields a prompt reads; tags and avatar stay changeable. */
     private const PROMPT_FIELDS = ['name', 'description'];
 
     protected static function booted(): void
@@ -40,10 +40,8 @@ class Expert extends Model
     }
 
     /**
-     * Whether a started run has read this persona: it sits in a project with a
-     * run_config, or a turn names it (who spoke and then left the run). Its
-     * prompt fields then stay as the run read them. A mass update or delete
-     * past Eloquent bypasses this; the code has none.
+     * Whether a started run read this persona: it sits in a project with run_config, or a turn names it.
+     * Mass updates bypass the lock.
      */
     public function isLocked(): bool
     {
@@ -110,9 +108,8 @@ class Expert extends Model
     }
 
     /**
-     * Writes a form's values. Every attribute that appears as a key is set; ''
-     * or null clears it, attributes not in the array stay as they are. Unknown ids are ignored.
-     * All values are checked first, so a bad one throws before anything is written.
+     * Sets the listed attributes ('' or null clears), keeps the rest, ignores unknown ids.
+     * Validates all first, so a bad value writes nothing.
      *
      * @param  array<int|string, string|null>  $valuesByAttributeId  attribute id => value
      *

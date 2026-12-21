@@ -10,20 +10,8 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Collection;
 
 /**
- * Narrowing a list by tag values, in one of two modes (cut or merge).
- *
- * The host component must declare both properties itself, because only it
- * knows where they persist (#[Session] in the sidebar, #[Url] on the experts
- * page):
- *
- *     public array $tagFilter = [];
- *     public string $tagFilterMode = TagFilterMode::Cut->value;
- *
- * $tagFilter holds the picked value ids (bound to the menu's checkboxes),
- * $tagFilterMode is a TagFilterMode value: cut (a row matches every picked category, any picked value
- * within one) or merge (any one picked value is enough). The queried model
- * must use HasTags, and the host must use WithPagination: a changed filter
- * sends every list it paginates back to page 1.
+ * Filters a paginated list by tag values (cut or merge). Hosts declare $tagFilter and $tagFilterMode
+ * (#[Session] or #[Url]) and use WithPagination; the model uses HasTags.
  */
 trait FiltersByTags
 {
@@ -88,10 +76,7 @@ trait FiltersByTags
     }
 
     /**
-     * Both filter properties are client-writable and persisted (session or
-     * URL), so each render first puts them back into shape: anything but merge
-     * reads as the default mode, and values that no longer exist are
-     * forgotten, so the persisted state does not carry them on.
+     * Cleans the client-writable filter each render: any mode but merge reads as cut, deleted values drop out.
      *
      * @param  Collection<int, TagCategory>  $categories  the categories of the list's scope with their values
      * @return TagFilter the chosen values that still apply

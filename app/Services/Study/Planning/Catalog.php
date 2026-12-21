@@ -12,14 +12,8 @@ use App\Services\Tags\TagNames;
 use Illuminate\Support\Collection;
 
 /**
- * Thesis study, see docs/study.md.
- *
- * The tag categories, tag values and attribute definitions study:plan writes with
- * (spec 3), the categories as the study's runs and personas declare them: matched by name like everywhere else, created where missing, never
- * changed. The attribute definitions are those the planned personas bring (Persona::attributeTemplates()), in order
- * of first appearance. A definition whose templates differ from the personas' refuses the
- * plan, because started runs have frozen the existing templates and the
- * prompts would no longer be the ones the study describes. So does a name that two personas define differently.
+ * Finds or creates the tag categories, values and attribute definitions a plan needs, matched by name, never changed.
+ * Differing attribute templates refuse the plan: started runs froze the old ones.
  */
 final class Catalog
 {

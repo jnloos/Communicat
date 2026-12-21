@@ -9,10 +9,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * Pins the Laravel behaviour the pause relies on: a queue paused with Queue::pause (PauseFlag)
- * makes Worker::daemon take no job from it. `--once` never
- * fires Looping, so these tests run the daemon with --stop-when-empty: it stops after
- * the first round that took no job.
+ * Pins that Worker::daemon takes no job from a queue paused with Queue::pause. It runs with
+ * --stop-when-empty, because --once never fires Looping.
  */
 class LoopingHookTest extends TestCase
 {

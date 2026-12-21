@@ -32,7 +32,7 @@ class EditProject extends Component
     /** @var array<int|string, int|string|null> bound by x-tags.fields; category id => value id */
     public array $tagSelection = [];
 
-    /** Only informs the user that edits mid-run are recorded — nothing is frozen. */
+    /** Whether run_config exists: topic and attribute visibility are then fixed, other edits are logged. */
     public bool $runStarted = false;
 
     public function mount(Project $project): void

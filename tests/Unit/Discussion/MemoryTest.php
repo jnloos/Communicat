@@ -82,9 +82,8 @@ class MemoryTest extends TestCase
 
         $view = (new Memory)->viewFor($project, $expert);
 
-        // The positions count participant messages only, so the system notice
-        // is not one of them: "Alte Nachricht" was the first, and it has been
-        // folded away -- the window therefore opens at two.
+        // Positions count participant messages only; the first was folded away, so the window opens
+        // at 2.
         $this->assertSame([
             ['position' => 2, 'token' => "U{$user->id}", 'name' => 'Jana', 'content' => 'Frage', 'addressee' => null],
             ['position' => 3, 'token' => 'S1', 'name' => 'Alice', 'content' => 'Antwort', 'addressee' => null],
@@ -143,11 +142,8 @@ class MemoryTest extends TestCase
     }
 
     /**
-     * Each turn carries its position in the whole discussion, so an agent can
-     * see the order rather than infer it. The count runs over the discussion,
-     * not over the visible window: once older turns have been folded into
-     * Long-Term, the history starts somewhere in the middle, and a window-local
-     * number would tell an agent "(1)" for the forty-first contribution.
+     * Positions count over the whole discussion, not the visible window, so a later turn never
+     * reads (1).
      */
     public function test_the_history_numbers_turns_by_their_place_in_the_whole_discussion(): void
     {

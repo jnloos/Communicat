@@ -26,10 +26,7 @@ class Users extends Component
 
     public bool $is_admin = false;
 
-    /**
-     * Livewire boots the component on every request, the mount and each update
-     * alike; the route's admin middleware guards only the first of them.
-     */
+    /** Every request, updates included: route middleware guards only the first. */
     public function boot(): void
     {
         Gate::authorize('admin');

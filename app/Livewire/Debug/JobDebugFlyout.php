@@ -9,12 +9,7 @@ use Livewire\Attributes\On;
 use Livewire\Component;
 
 /**
- * The job report for one discussion, opened from the chat's control bar.
- *
- * The same report also has a standalone page (JobDebugPanel). The difference is
- * scope, not content: the page lets you pick a project, this one is pinned to the
- * discussion you are watching, so the report belongs to the run in front of you
- * instead of being a place you navigate away to.
+ * The job report pinned to the open discussion; JobDebugPanel is the standalone page with a project picker.
  */
 class JobDebugFlyout extends Component
 {
@@ -46,11 +41,7 @@ class JobDebugFlyout extends Component
     }
 
     /**
-     * A closed flyout has nothing to show, so a live update need not reach it.
-     *
-     * Being open is the whole condition here: unlike the standalone page, this
-     * flyout has no pause control, so there is no second way for it to fall
-     * behind the run it is pinned to.
+     * Frozen while closed; the flyout has no pause switch.
      */
     protected function jobReportIsFrozen(): bool
     {

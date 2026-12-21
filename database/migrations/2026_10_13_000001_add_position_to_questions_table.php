@@ -7,12 +7,7 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * A manual order for the statistics page's lists: the templates are
-     * ordered once for everyone, each user's own questions among themselves.
-     * Existing rows keep the order they were shown in: templates by name,
-     * questions most recently changed first.
-     */
+    /** Manual list order; existing rows keep their shown order. */
     public function up(): void
     {
         Schema::table('questions', function (Blueprint $table) {

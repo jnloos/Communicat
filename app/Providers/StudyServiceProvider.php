@@ -19,10 +19,8 @@ use Laravel\Pail\Files;
 use Livewire\Livewire;
 
 /**
- * Thesis study, see docs/study.md. What Laravel does not find by itself: the `study`
- * queue connection, the worker hooks, and, while STUDY_MODE is on, the pages and
- * the alert listener. Config, views, translations, migrations and
- * commands sit in Laravel's own places; study:watch is scheduled in routes/console.php.
+ * Thesis study (docs/study.md): registers what Laravel does not discover.
+ * Always the `study` connection and worker hooks; with STUDY_MODE on, the pages and alert listener.
  */
 class StudyServiceProvider extends ServiceProvider
 {
@@ -42,10 +40,8 @@ class StudyServiceProvider extends ServiceProvider
     }
 
     /**
-     * Pail (dev only) copies every log line into storage/pail/*.pail and unlinks a stale
-     * one non-atomically: study workers logging at once race on it, and the warning fails
-     * the turn. A study worker has no live viewer, so it gets an empty directory instead.
-     * Here in boot(), so it overrides Pail's own binding whatever the provider order.
+     * Study workers get an empty Pail directory: concurrent workers race on Pail's
+     * non-atomic unlink, and its warning fails the turn.
      */
     public function silencePail(): void
     {

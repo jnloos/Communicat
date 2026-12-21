@@ -16,20 +16,8 @@ use Livewire\Attributes\On;
 use Livewire\Component;
 
 /**
- * The two measures of the study, for the discussion in front of you: how often
- * each agent got the floor, and how much of the text each wrote.
- *
- * Both pies read the same report, and a participant keeps the same colour in
- * both — that is the whole point of putting them side by side. Where a slice is
- * larger on the right than on the left, that agent speaks rarely and at length.
- *
- * Below them, a line per participant shows how those shares developed turn by
- * turn (ShareTrajectory), in the same colours — cumulative, to see where the
- * run settles, or over a sliding window, to see whether it is still moving.
- *
- * It computes nothing itself: SpeakingShares and ShareTrajectory read the
- * study's counting rules from SpokenTurns, so the panel, the CLI and the
- * thesis's evaluation script cannot disagree.
+ * Turn share and word share of this discussion as pies and per-turn lines, one colour per participant.
+ * Reads SpeakingShares and ShareTrajectory only, so it matches the CLI and the evaluation.
  */
 class StatisticsFlyout extends Component
 {

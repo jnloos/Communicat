@@ -21,13 +21,8 @@ class PromptRenderer
     }
 
     /**
-     * The token → name roster every agent prompt includes.
-     *
-     * Experts only. The humans attached to a project own it and read along;
-     * they cannot contribute, because the chat has no composer. Listing them as
-     * participants put a fifth person in a group of four and agents addressed
-     * them ("Admin, can we promise hall-duty …"), which is a nuisance variable
-     * in a study whose whole measure is who gets the floor.
+     * Experts only: the humans read along and cannot speak. Listing them made agents address a
+     * fifth person, a nuisance variable for floor share.
      */
     public function participants(Project $project): array
     {

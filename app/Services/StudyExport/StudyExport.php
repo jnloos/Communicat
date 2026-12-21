@@ -15,12 +15,8 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
- * The raw data for an outside analysis: runs, participants and turns as three
- * CSV files joined by uuid, in one ZIP with a README. Tags become one column
- * per category (TagColumns), persona attributes one per definition
- * (AttributeColumns); NULL stays empty and never becomes 0. Each file
- * is its own table class; this one gathers what they share and hands the
- * tables to StudyArchive.
+ * Raw data for outside analysis: runs, participants and turns as CSV joined by uuid, zipped with a README. Gathers
+ * what the table classes share and hands them to StudyArchive.
  */
 final class StudyExport
 {

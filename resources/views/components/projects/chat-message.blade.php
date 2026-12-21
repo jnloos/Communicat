@@ -13,7 +13,6 @@
 @endphp
 
 @if ($msg->isAssistant() || is_null($sender))
-    {{-- System notice (welcome text): centered, quiet, full width --}}
     <div id="{{ $id }}" wire:key="{{ $id }}" class="flex justify-center">
         <div class="markdown-html w-full rounded-xl border border-dashed border-zinc-300 px-5 py-4 text-sm text-zinc-600 dark:border-zinc-600 dark:text-zinc-300">
             {!! $renderedContent !!}
@@ -21,7 +20,6 @@
     </div>
 @else
     <div id="{{ $id }}" wire:key="{{ $id }}" class="group/message flex items-start gap-3">
-        {{-- Sender avatar: experts open their memory flyout --}}
         @if ($msg->isExpert())
             <x-experts.memory-avatar class="mt-0.5" :expert-id="$sender->id" :name="$sender->name" :avatar-url="$sender->avatar_url" />
         @else
@@ -31,7 +29,6 @@
         @endif
 
         <div class="flex min-w-0 max-w-[85%] flex-col gap-1 sm:max-w-[75%]">
-            {{-- Meta line: who speaks and whom the message addresses --}}
             <div class="flex flex-wrap items-center gap-x-2 gap-y-1 px-1 text-sm">
                 <span class="font-semibold text-zinc-800 dark:text-zinc-100">{{ $sender->name }}</span>
 

@@ -7,22 +7,8 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * The group hangs on the pivot row, not on the project.
-     *
-     * A row in project_contributors already says "this contributor belongs to
-     * this project"; the group on top of it says "and this is how *this user*
-     * files it". That is what lets one shared project sit in two different
-     * groups for two different people — the core requirement, and impossible
-     * with a column on projects.
-     *
-     * The same table already carries `seat`, which only ever applies to expert
-     * rows; `project_group_id` only ever applies to user rows. The pattern is
-     * established, and the existing unique(project_id, contributor_type,
-     * contributor_id) guarantees for free that a person files a project into at
-     * most one group.
-     *
-     * nullOnDelete: deleting a group must not take its projects with it — they
-     * simply fall back into the ungrouped list.
+     * On the pivot row, so each user files a shared project in their own group (at most one).
+     * nullOnDelete: projects fall back to ungrouped.
      */
     public function up(): void
     {

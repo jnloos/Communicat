@@ -35,8 +35,6 @@ class ProgressPageRunControlsTest extends TestCase
         $this->actingAs(User::factory()->create(['is_admin' => true]));
     }
 
-    // --- Start study ---
-
     public function test_start_study_parks_the_action_and_only_confirming_queues_the_first_batch(): void
     {
         $first = [$this->makeRun('S01'), $this->makeRun('S01')];
@@ -175,8 +173,6 @@ class ProgressPageRunControlsTest extends TestCase
         $this->assertNull(app(BatchFeed::class)->state());
     }
 
-    // --- Feed status and stop ---
-
     public function test_the_page_shows_the_feed_status(): void
     {
         Livewire::test(MainStudyDashboard::class)->assertSee(__('study.control.feed_none'))->assertDontSee('data-stop-feed', false);
@@ -220,8 +216,6 @@ class ProgressPageRunControlsTest extends TestCase
 
         $this->assertNotNull(app(BatchFeed::class)->state());
     }
-
-    // --- Continue ---
 
     public function test_continue_asks_first_and_then_unmarks_and_queues_the_run(): void
     {
@@ -286,8 +280,6 @@ class ProgressPageRunControlsTest extends TestCase
 
         $this->assertTrue(app(GiveUp::class)->isMarked($run));
     }
-
-    // --- Replace ---
 
     public function test_replace_asks_first_and_then_writes_and_queues_the_replacement(): void
     {

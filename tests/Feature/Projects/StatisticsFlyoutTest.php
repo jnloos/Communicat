@@ -239,8 +239,6 @@ class StatisticsFlyoutTest extends TestCase
         $this->assertSame(0, $component->viewData('report')->spokenTurns);
     }
 
-    // --- the trajectory chart -------------------------------------------
-
     public function test_the_trajectory_has_one_row_per_turn_with_a_percentage_per_participant(): void
     {
         $this->turn('Alice', 10);

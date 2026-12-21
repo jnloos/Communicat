@@ -9,12 +9,8 @@ use Illuminate\Support\Facades\Process;
 use Symfony\Component\Finder\SplFileInfo;
 
 /**
- * Which code and which prompt texts a run started with, frozen into
- * run_config.provenance so a run can be traced to them after the code moves on.
- * Commit, dirty flag and prompt hash are read once per process and checkout
- * root: a worker opens many runs, and the code it runs does not change under it.
- * `dirty` also counts untracked, not-ignored files, on purpose: such a file can
- * change behaviour as much as an edited one.
+ * Commit, dirty flag and prompt-view hash for run_config.provenance, read once per process and
+ * root. Untracked files count as dirty on purpose.
  */
 class CodeProvenance
 {

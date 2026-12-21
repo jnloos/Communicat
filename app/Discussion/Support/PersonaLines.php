@@ -10,14 +10,8 @@ use App\Services\Tags\TagNames;
 use Illuminate\Support\Collection;
 
 /**
- * The attribute text one expert contributes to a prompt: its own sentences for
- * the persona block, one roster phrase for the participants list. Every
- * attribute has its own visibility in the project (none, own, all).
- *
- * Once the project has a run_config that lists the expert, only the lines frozen
- * there count -- never the live templates -- so editing a template later changes
- * no run that has started. An expert the snapshot does not know (seated later)
- * reads the live definitions.
+ * Attribute text of one expert, filtered by per-attribute visibility. Lines frozen in
+ * run_config win over live templates.
  */
 final class PersonaLines
 {
@@ -49,8 +43,7 @@ final class PersonaLines
         $definitions = PersonaAttribute::ordered()->get();
         $role = self::legacyRoleEntry($legacyRole, $definitions->first(fn (PersonaAttribute $definition) => $definition->isRole()));
 
-        // The fixed role line of those runs showed the role to everyone whatever the
-        // attribute level was, so the bridged entry is shown at `all` and nothing else changes.
+        // Legacy runs showed the fixed role to everyone, so the bridged entry is `all`.
         return new self(
             [$role, ...$entries],
             [$role['attribute'] => AttributeVisibility::All] + self::visibilitiesOf($project, $definitions),
@@ -124,9 +117,8 @@ final class PersonaLines
     }
 
     /**
-     * The role text of a run frozen while the role was still a fixed field: the cast
-     * entry has `role` and its attributes list no Role entry. Null for every run
-     * frozen since (no `role` key), which therefore costs no query here.
+     * The role of a run frozen while the role was a fixed field; null for later runs (no
+     * query).
      *
      * @param  list<array{attribute: string}>  $entries
      */
@@ -159,12 +151,8 @@ final class PersonaLines
     }
 
     /**
-     * What the project's prompts reveal, by attribute name: the levels frozen with the
-     * run, else the project's own settings. A frozen map is {name: level}; a run frozen
-     * before levels were per attribute holds one string that counts for every attribute.
-     * A level that is none of ours (a damaged or foreign run_config; our own code only
-     * ever writes enum values) reads as the default, none, rather than throwing, so one
-     * bad run cannot take the study export down with it.
+     * Visibility per attribute name: frozen map, legacy single string, or live settings.
+     * Unknown levels read as none, so a damaged run_config cannot break the export.
      *
      * @param  Collection<int, PersonaAttribute>|null  $definitions  every definition, in order; read only when the answer needs them
      * @return array<string, AttributeVisibility>
@@ -188,8 +176,7 @@ final class PersonaLines
     }
 
     /**
-     * The project's settings as they are now, by attribute name -- what TurnRunner
-     * freezes. The ids are resolved by Project::attributeVisibilities(), the one place.
+     * The project's live settings by attribute name; this is what TurnRunner freezes.
      *
      * @param  Collection<int, PersonaAttribute>|null  $definitions  every definition, in order; read once when null
      * @return array<string, AttributeVisibility>

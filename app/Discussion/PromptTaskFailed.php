@@ -6,9 +6,8 @@ use App\Discussion\Values\ChildFailure;
 use RuntimeException;
 
 /**
- * A ParallelPrompts task failed. Carries the original class, HTTP status and
- * whether it was transient, so TransientFailure and job_logs.error see the real
- * cause in every pipeline, whether the task ran in a child process or not.
+ * A failed ParallelPrompts task. Carries class, HTTP status and the transient flag, so the real
+ * cause survives the child process.
  */
 class PromptTaskFailed extends RuntimeException
 {

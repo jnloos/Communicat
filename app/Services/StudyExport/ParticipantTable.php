@@ -11,11 +11,8 @@ use App\Models\TagCategory;
 use Illuminate\Support\Collection;
 
 /**
- * participants.csv: one row per participant as SpeakingShares reports them,
- * the seated in seat order, then everyone who spoke and has left the run,
- * seat empty. persona_description is the description text the run read (a
- * started run locks it, Expert::isLocked()). One column per persona tag category, then one per persona
- * attribute definition.
+ * participants.csv: one row per participant as SpeakingShares reports them, seated first, then leavers. One column
+ * per persona tag category and per attribute definition.
  */
 final class ParticipantTable
 {

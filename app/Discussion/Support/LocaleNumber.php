@@ -4,12 +4,7 @@ namespace App\Discussion\Support;
 
 use Illuminate\Support\Number;
 
-/**
- * Numbers as the reader's language writes them: the app locale decides the
- * separators ("22.5 %" in English, "22,5 %" in German). Every figure the
- * statistics show goes through here, so the flyout and the statistics page
- * never disagree.
- */
+/** Numbers in the app locale's format. Every statistic goes through here, so the views agree. */
 final class LocaleNumber
 {
     public static function decimal(float|int $value, int $places): string

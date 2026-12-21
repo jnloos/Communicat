@@ -12,23 +12,10 @@ use Illuminate\Support\Facades\DB;
 
 class InitExperts extends Command
 {
-    /**
-     * The name and signature of the console command.
-     *
-     * @var string
-     */
     protected $signature = 'init:experts {--file=database/experts.json}';
 
-    /**
-     * The console command description.
-     *
-     * @var string
-     */
     protected $description = 'Initialize or update the experts table with data from a JSON file (idempotent).';
 
-    /**
-     * Execute the console command.
-     */
     public function handle(TagsByName $tags, AttributesByName $attributes): int
     {
         $file = $this->option('file');
@@ -58,14 +45,7 @@ class InitExperts extends Command
         foreach ($experts as $expert) {
             $avatarUrl = ! empty($expert['avatar_url']) ? asset($expert['avatar_url']) : null;
 
-            // One entry, one persona per role label it carries: the same knowledge
-            // profile under the label it wears in the status condition and under the
-            // one it wears in the equal condition. They are written from a single
-            // source on purpose -- kept as two entries they could drift, and a run
-            // would then differ in more than the title, which is the one thing the
-            // study manipulates. A profile that wears the same label in both
-            // conditions -- a rank-and-file seat in a graded scenario -- is one
-            // persona, not two, which is why the labels are deduplicated.
+            // One persona per distinct role label, written from one entry so status and control personas cannot drift apart.
             foreach (array_unique($expert['roles']) as $role) {
                 $model = Expert::query()
                     ->where('name', $expert['name'])
@@ -81,9 +61,7 @@ class InitExperts extends Command
                     continue;
                 }
 
-                // Write the persona, its role and its optional tags and
-                // attributes as one unit: a failure half way leaves no persona
-                // without its role, which a rerun would then no longer find.
+                // One transaction per persona, so a rerun never finds a persona without its role.
                 [$unknownTags, $placed] = DB::transaction(function () use ($model, $expert, $role, $avatarUrl, $roleAttribute, $tags, $attributes) {
                     $model->fill(['description' => $expert['description'], 'avatar_url' => $avatarUrl])->save();
                     $model->setAttributeValue($roleAttribute, $role);

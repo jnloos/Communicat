@@ -7,12 +7,7 @@ use App\Models\Project;
 use Illuminate\Console\Command;
 
 /**
- * Every discussion with the configuration that makes a run comparable, and how
- * far it has got.
- *
- * Progress counts spoken turns, not finished jobs: a turn that spoke and then
- * failed in a later stage produced a contribution and consumed budget, which is
- * the same rule TurnRunner and SpeakingShares apply.
+ * Lists every discussion with its run config and progress. Progress counts spoken turns (SpokenTurns rule), not finished jobs.
  */
 class ListProjects extends Command
 {

@@ -25,9 +25,6 @@ class ScorePipeline implements TurnPipeline
     }
 
     /**
-     * The one thing a variant of this pipeline may change: who grants the floor.
-     * Every other stage stays as listed in stages().
-     *
      * @return class-string<SpeakerSelector>
      */
     protected function selector(): string

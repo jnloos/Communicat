@@ -6,10 +6,7 @@ use App\Services\Study\Verify\IntegrityCheck;
 use Illuminate\Console\Command;
 
 /**
- * Thesis study, see docs/study.md.
- *
- * Checks the integrity of the newest study (IntegrityCheck) and prints every violation. Run it by hand,
- * e.g. after each batch and before the export.
+ * Prints every integrity violation of a study (IntegrityCheck); run after each batch and before export.
  */
 class VerifyStudy extends Command
 {

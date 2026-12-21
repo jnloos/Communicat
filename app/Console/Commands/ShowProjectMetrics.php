@@ -14,16 +14,8 @@ use App\Models\Project;
 use Illuminate\Console\Command;
 
 /**
- * A run's speaking shares on stdout, for a human or for a script.
- *
- * Reads SpeakingShares, the one place the study's counting rules live, so a
- * number here is the same number the panel shows and the thesis's evaluation
- * will report. `--format=csv` and `--format=json` write nothing but the data,
- * so they can be piped.
- *
- * `--trajectory` prints the shares after every spoken turn instead of the
- * totals (ShareTrajectory): cumulative and over the last `--window` turns. It
- * is data for a script, so it comes as csv or json only.
+ * Prints a run's speaking shares (SpeakingShares) or, with `--trajectory`, per-turn shares (ShareTrajectory).
+ * CSV and JSON carry data only, for piping.
  */
 class ShowProjectMetrics extends Command
 {
@@ -157,9 +149,7 @@ class ShowProjectMetrics extends Command
     }
 
     /**
-     * One row per turn and participant. Unlike the totals it carries the
-     * project id, because the trajectories of several runs are meant to be
-     * concatenated into one file.
+     * One row per turn and participant, with project id so several runs can be concatenated.
      */
     private function writeTrajectoryCsv(Project $project, Trajectory $trajectory): void
     {
@@ -176,8 +166,7 @@ class ShowProjectMetrics extends Command
     }
 
     /**
-     * Through the command's own output rather than php://output, so the data
-     * goes wherever the console output goes — including Artisan::output().
+     * Writes through the command's output, so `Artisan::output()` sees it.
      *
      * @param  list<string>  $header
      * @param  list<array<array-key, scalar|null>>  $rows

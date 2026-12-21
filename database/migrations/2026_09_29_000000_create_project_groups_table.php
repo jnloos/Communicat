@@ -8,9 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // A drawer in one person's sidebar. Groups are private: they belong to a
-        // user, never to a project, so two people sorting the same shared project
-        // never see each other's filing.
+        // A private sidebar drawer of one user, never shared.
         Schema::create('project_groups', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();

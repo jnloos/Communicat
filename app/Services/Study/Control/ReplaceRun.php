@@ -14,16 +14,8 @@ use App\Services\Study\StudyRuns;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Thesis study, see docs/study.md.
- *
- * An emergency tool, shared by `study:replace` and the dashboard: a run that cannot get through is
- * written again from its own plan, identical in personas, seats, seed, topic, model, budget and
- * pipeline, under the key `...:a2`, `...:a3` and so on up to `:a9`. The old run stays given up and in the export.
- * The paper treats a replacement as a noted deviation; continuing is the normal way back.
- *
- * The plan is recomputed, not stored: Study::plan() is a pure function of the study (no database,
- * no global RNG). It reads the registered study as it is NOW: a study changed since the
- * run was planned gives another replacement, or none (not_in_plan). Keep a running study's class and files unchanged.
+ * Rewrites a given-up run from its recomputed plan as attempt `:a2` to `:a9`, identical except key and uuid. The plan
+ * comes from the study class as it is now, so never change a running study's class or files.
  */
 final class ReplaceRun
 {

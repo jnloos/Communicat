@@ -6,12 +6,8 @@ use RuntimeException;
 use ZipArchive;
 
 /**
- * The ZIP the study export ships: CSV files plus README.txt.
- *
- * The files are meant for R or Python, not for a spreadsheet. Text cells
- * (titles, reasoning, errors) are written verbatim: no Excel formula escaping,
- * because a prefixed quote would alter the data the analysis reads. README.txt
- * in the archive says so to whoever opens it.
+ * Writes the export ZIP: CSV files plus README.txt. Cells stay verbatim (no Excel formula escaping), so the analysis
+ * reads unaltered data.
  */
 final class StudyArchive
 {
@@ -58,7 +54,7 @@ final class StudyArchive
         its decision and drew the speaker instead (Orchestrator and the judges: the
         pick; Score: any agent's bid), empty for round robin. selection_json is the
         whole decision: every agent's bid (Score, "bids"; an unreadable bid is
-        stored as 1 and listed in "fallbacks"), the judge's pick ("token", or the
+        stored as 0 (the lowest) and listed in "fallbacks"), the judge's pick ("token", or the
         blind judge's "label") and tie_broken. A turn was spoken when words is set.
 
         Read the files with R (readr::read_csv) or Python (pandas.read_csv): UTF-8,

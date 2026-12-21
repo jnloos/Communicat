@@ -5,12 +5,7 @@
     'cutDescription' => '',
 ])
 
-{{-- The tag filter's menu, under the trigger of x-tags.filter-dropdown. The
-     host component uses FiltersByTags. A plain
-     flux:menu with keep-open, so ticking a value or switching the mode
-     re-renders the component without closing it. That only holds while
-     Livewire morphs the same element instead of replacing it, hence the fixed
-     wire:key (and one on the dropdown around it, set by the trigger). --}}
+{{-- Tag filter menu (host uses FiltersByTags). keep-open plus fixed wire:keys keep it open while Livewire re-renders. --}}
 <flux:menu keep-open wire:key="tag-filter-menu" {{ $attributes }}>
     {{-- Each mode explains itself in its tooltip. The values are the TagFilterMode cases. --}}
     <flux:menu.radio.group wire:model.live="tagFilterMode">

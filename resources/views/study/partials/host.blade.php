@@ -1,4 +1,3 @@
-{{-- Thesis study, see docs/study.md. --}}
 <div class="mt-6 grid grid-cols-1 gap-3" data-host>
     <flux:card size="sm" data-disk>
         <flux:text size="sm">{{ __('study.progress.disk_free') }}</flux:text>

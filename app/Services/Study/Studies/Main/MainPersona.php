@@ -7,14 +7,8 @@ use App\Services\Study\Studies\Persona;
 use Ramsey\Uuid\Uuid;
 
 /**
- * Thesis study, see docs/study.md.
- *
- * One planned persona: name, description and the three attributes, plus the
- * tags the analysis reads (spec 2.4). Its uuid addresses its content (study included, so a probe and the main study never share a record), so the
- * same persona in another status cell or pipeline of its instance is the same
- * record as long as title and description agree, and a record edited by hand no
- * longer matches its plan. Seated by block the descriptions are drawn onto
- * the seats per block, so one person can be up to three records per title in an instance.
+ * A planned main-study persona with its analysis tags. Its uuid hashes study and content, so equal personas share one
+ * record and a hand-edited one no longer matches.
  */
 final class MainPersona implements Persona
 {

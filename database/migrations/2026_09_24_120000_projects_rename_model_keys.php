@@ -4,14 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The model registry used to key its entries by provider ("openai"); it now keys
- * them by provider and model ("openai-gpt-5"), so the dropdown can offer the
- * provider first and its models second.
- *
- * projects.model holds one of those keys, and ModelConfig::fromConfig() throws on
- * an unknown one — without this mapping every existing project would break on its
- * next turn. run_config snapshots are deliberately left alone: they record what
- * ran at the time and must stay historically true.
+ * Renames provider keys to provider-model keys; run_config snapshots stay untouched.
  */
 return new class extends Migration
 {

@@ -12,16 +12,8 @@ use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
- * Settings → Attributes: the register of attributes an expert can carry
- * (origin, gender, …) with the two sentence templates that turn a value into
- * prompt text. Admins only, checked in boot() so it covers every request, not
- * just the first one the route middleware sees.
- *
- * The Role definition is part of the study's manipulation (title or none) and is
- * referenced by name in code, bundles and runs, so it can be neither renamed nor
- * deleted here. Its two templates stay editable: they are frozen into a run's
- * run_config at its first turn, so a changed wording touches no run that has
- * started, and `:value` is required like for every other definition.
+ * Settings → Attributes: admin register of persona attributes and their two templates (boot() checks every request).
+ * The Role cannot be renamed or deleted; its templates stay editable.
  */
 class Attributes extends Component
 {

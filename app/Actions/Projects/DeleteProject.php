@@ -14,9 +14,7 @@ class DeleteProject
     {
         $project->delete();
 
-        // The dashboard reopens the project this cookie names; one that names the
-        // deleted project would point nowhere. Another project's cookie stays, so
-        // deleting from the list while reading something else changes nothing.
+        // The dashboard reopens the project this cookie names, so expire it only when it names the deleted one.
         if ((string) Cookie::get('curr_project') === (string) $project->id) {
             Cookie::expire('curr_project');
         }

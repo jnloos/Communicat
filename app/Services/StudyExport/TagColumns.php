@@ -8,10 +8,8 @@ use App\Services\Tags\TagNames;
 use Illuminate\Support\Collection;
 
 /**
- * One CSV column per tag category, named like the category. A category named
- * like a fixed column of the file gets the prefix "tag "; one named like an
- * earlier category (ignoring case and surrounding space, as tag names match
- * everywhere) gets its id as a suffix. No header overwrites another.
+ * One CSV column per tag category, named like it. A clash with a fixed column gets the prefix `tag `, a clash with an
+ * earlier category its id as suffix.
  */
 final class TagColumns
 {

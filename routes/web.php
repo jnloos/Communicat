@@ -15,13 +15,11 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
-    // Redirect to last project
     $projectId = Cookie::get('curr_project');
     if ($projectId && Project::find($projectId)) {
         return redirect()->route('project.show', ['project' => $projectId]);
     }
 
-    // Redirect to project creation
     return redirect()->route('project.new');
 })->middleware(['auth', 'verified'])->name('dashboard');
 
@@ -29,12 +27,10 @@ Route::middleware(['auth', 'verified'])
     ->prefix('projects')
     ->name('project.')
     ->group(function () {
-        // Project creation path
         Route::get('new', function () {
             return view('index');
         })->name('new');
 
-        // Project access path
         Route::get('{project}', function (Project $project) {
             if (! Gate::allows('view', $project)) {
                 return redirect()->route('project.new');

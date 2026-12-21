@@ -1,4 +1,3 @@
-{{-- Thesis study, see docs/study.md. --}}
 <div class="mx-auto w-full max-w-6xl">
     @if ($dashboard === null)
         <flux:callout icon="information-circle" :text="__('study.progress.no_studies')" />

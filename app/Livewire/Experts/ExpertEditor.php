@@ -18,10 +18,7 @@ use Livewire\Component;
 use Livewire\WithFileUploads;
 
 /**
- * The expert flyout: every verified user opens it to read a persona, only an
- * admin creates, changes or deletes one (ExpertPolicy). For everyone else it
- * shows the same fields read only, and so it does for a persona a started run
- * has read (Expert::isLocked()), whose tags an admin still saves via saveTags().
+ * The expert flyout: editable for admins, read only for others and for locked personas, whose tags saveTags() still writes.
  */
 class ExpertEditor extends Component
 {

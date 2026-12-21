@@ -177,8 +177,7 @@ class ProjectFormsTest extends TestCase
         $owner = User::factory()->create();
         $this->actingAs($owner);
 
-        // RoundRobinPipeline is the only registered pipeline, so the switch has to
-        // start from a name the registry no longer offers to be a switch at all.
+        // Start from a pipeline the registry no longer offers, so the switch is a real change.
         $project = Project::factory()->create([
             'user_id' => $owner->id,
             'pipeline' => 'GonePipeline',
@@ -295,8 +294,7 @@ class ProjectFormsTest extends TestCase
         $project->refresh();
 
         $this->assertSame('gemini-3.8-flash', $project->model);
-        // Nothing to contradict yet: no snapshot exists, so no change is recorded and
-        // the first turn is still free to freeze the run as it actually starts.
+        // No snapshot yet, so no change is recorded and the first turn freezes the run.
         $this->assertNull($project->run_config);
     }
 
@@ -363,9 +361,8 @@ class ProjectFormsTest extends TestCase
         $owner = User::factory()->create();
         $this->actingAs($owner);
 
-        // Without this the form would keep a model belonging to the old provider.
-        // The form opens on the configured default, whichever that currently is --
-        // naming it here would tie this test to an unrelated config change.
+        // The model must follow the provider. The default is read from config, so a default change
+        // does not break the test.
         Livewire::test(CreateProject::class)
             ->assertSet('form.provider', 'openai')
             ->assertSet('form.model', config('ai.default_model'))
@@ -378,9 +375,7 @@ class ProjectFormsTest extends TestCase
         $owner = User::factory()->create();
         $this->actingAs($owner);
 
-        // The dropdowns cannot produce this pair; only a forged request can. The
-        // validation checks the model against its provider's own entries, so the
-        // project cannot end up claiming a provider it does not run on.
+        // Only a forged request sends this pair; the model must belong to its provider.
         Livewire::test(CreateProject::class)
             ->set('form.title', 'Titel')
             ->set('form.description', 'Beschreibung')

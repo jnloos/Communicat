@@ -44,9 +44,8 @@ class ControlChatTest extends TestCase
     }
 
     /**
-     * Pausing mid-turn leaves the start button disabled until that turn ends,
-     * and the turn's own broadcasts go out while it still counts as running.
-     * Nothing else would re-render the bar, so it polls while it waits.
+     * Start stays disabled until the running turn ends. The bar polls, because nothing else
+     * re-renders it.
      */
     public function test_a_bar_paused_mid_turn_polls_until_the_turn_ends(): void
     {
@@ -76,9 +75,8 @@ class ControlChatTest extends TestCase
     }
 
     /**
-     * A bundle can bring in a project with an empty description. TurnRunner
-     * refuses to run it, so starting would fail silently in the queue; the bar
-     * says why instead and starts nothing.
+     * A bundle may import a project without a description; the bar explains instead of queuing a
+     * turn TurnRunner refuses.
      */
     public function test_starting_a_project_without_a_topic_shows_a_notice_and_starts_nothing(): void
     {

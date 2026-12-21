@@ -21,7 +21,6 @@
         </x-modal-header>
 
         <div class="flex flex-col gap-6 sm:flex-row sm:items-start">
-            {{-- Avatar --}}
             @if (! $mayEdit)
                 <x-contributors.contributors-avatar :name="$name" :avatar-url="$avatarUrl" class="size-28 shrink-0 self-center sm:self-start"/>
             @else
@@ -47,7 +46,6 @@
                 </div>
             @endif
 
-            {{-- Identity --}}
             <div class="min-w-0 flex-1 space-y-4">
                 <flux:input :label="__('common.fields.name')" wire:model.defer="name" required label:class="after:ms-1 after:text-red-600 after:content-['*'] dark:after:text-red-400" :disabled="! $mayEdit" />
             </div>

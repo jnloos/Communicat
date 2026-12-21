@@ -73,9 +73,8 @@ class StudyAgentTest extends TestCase
     }
 
     /**
-     * Verified against the live API: `output_config.effort` makes Anthropic
-     * answer with stop_reason "refusal" and a contribution cut off mid-sentence.
-     * Only `thinking` goes out, and it does produce reasoning tokens.
+     * `output_config.effort` makes Anthropic refuse mid-sentence (verified live), so only
+     * `thinking` is sent.
      */
     public function test_anthropic_gets_adaptive_thinking_and_nothing_else(): void
     {
@@ -94,9 +93,7 @@ class StudyAgentTest extends TestCase
     }
 
     /**
-     * Gemini rejects `thinkingConfig` outright ("Unknown parameter"), in either
-     * spelling. Thinking runs by default and the usage block reports its tokens,
-     * which is the only part of it the study records -- so nothing is sent.
+     * Gemini rejects `thinkingConfig` in either spelling and thinks by default, so nothing is sent.
      */
     public function test_gemini_gets_no_options_at_all(): void
     {
@@ -267,10 +264,8 @@ class StudyAgentTest extends TestCase
     }
 
     /**
-     * A schema whose shape depends on the run -- the orchestrator's list of
-     * valid speaker tokens -- needs values the class name alone cannot carry.
-     * They travel as constructor arguments, which stay serialisable and so
-     * survive the child process ParallelPrompts rebuilds an agent in.
+     * Run-dependent schema values travel as constructor arguments, which survive the
+     * ParallelPrompts child process.
      */
     public function test_constructor_arguments_reach_the_schema(): void
     {

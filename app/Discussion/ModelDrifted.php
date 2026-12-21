@@ -5,11 +5,8 @@ namespace App\Discussion;
 use RuntimeException;
 
 /**
- * The response names another model than the one the run asked for (a gateway
- * combo, a fallback inside a gateway). A run that mixes two models is
- * unusable in every environment, so this ends the run instead of landing in
- * the data; the call itself is already in prompt_logs. There is no
- * switch to turn it off. A date suffix is not drift (ModelIdentity).
+ * The response names another model than requested, so the run ends instead of mixing models. A
+ * date suffix is not drift (ModelIdentity).
  */
 final class ModelDrifted extends RuntimeException implements AbortsRun
 {

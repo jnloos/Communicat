@@ -10,11 +10,8 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * Thesis study, see docs/study.md.
- *
- * Everything the dashboard and the watcher show, read once: StudyProgress's report
- * plus pause, worker signal and latest events. The one source for all three, so none of them
- * builds its own standstill rule.
+ * Everything the dashboards and the watcher show, read once: progress, pause, worker signal, latest events. The
+ * single source of the standstill rule.
  */
 final readonly class StudySnapshot
 {

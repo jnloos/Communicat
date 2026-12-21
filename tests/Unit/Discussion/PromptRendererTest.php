@@ -59,10 +59,8 @@ class PromptRendererTest extends TestCase
     }
 
     /**
-     * The humans on a project own it and read along; the chat has no composer,
-     * so they can never take a turn. Listing them put a fifth person in a group
-     * of four and agents addressed them, which is a nuisance variable in a study
-     * that measures who gets the floor.
+     * Humans only read along; listing them added a fifth person the agents addressed, a nuisance
+     * variable for floor share.
      */
     public function test_the_roster_holds_the_experts_and_nobody_else(): void
     {

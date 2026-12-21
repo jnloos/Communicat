@@ -1,6 +1,4 @@
-{{-- Drag handle on the sidebar's inner edge; desktop only (below lg the sidebar is
-     an overlay). Fixed, because the sticky sidebar scrolls and would carry an
-     absolutely placed handle away. Limits live in app.css (--sidebar-min/-max). --}}
+{{-- Desktop-only drag handle; fixed, because the sticky sidebar would carry it away. Limits in app.css. --}}
 <div
     x-data="sidebarResize(@js(config('ui.sidebar_width_key')))"
     x-on:pointerdown="start($event)"

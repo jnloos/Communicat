@@ -19,9 +19,7 @@ return new class extends Migration
 
             $table->text('content');
 
-            // Whom this contribution addresses. Only a contributing expert can be:
-            // the chat has no composer, and Speak drops a U token. Null means the
-            // turn spoke to the group.
+            // Addressed contributing expert; null = the whole group.
             $table->foreignId('addressee_expert_id')->nullable()->constrained('experts')->nullOnDelete();
 
             $table->timestamps();

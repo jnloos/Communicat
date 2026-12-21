@@ -47,10 +47,8 @@ class Summarize
 
             $summary = $completion->field('summary');
 
-            // ask() used to reject an empty answer for us, but with a schema the
-            // response text is the JSON and never empty. Without this check an
-            // empty field would overwrite the study's long-term memory with ''
-            // and the turn would still be logged as a success.
+            // With a schema the text is JSON and never empty, so check the field. An empty
+            // summary would wipe the long-term memory.
             if ($summary === '') {
                 throw new ParseFailure('Summarize: the answer carries no summary.');
             }

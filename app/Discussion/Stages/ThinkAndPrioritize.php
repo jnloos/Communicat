@@ -45,11 +45,8 @@ class ThinkAndPrioritize
     }
 
     /**
-     * null when the bid is missing or out of range. The stage substitutes
-     * nothing: HighestBidSelector owns the fallback and records it in the
-     * signals, so the study can tell a real bid from a replaced one. The schema
-     * constrains the range, but a provider that answers through a tool is asked,
-     * not forced, so the check stays.
+     * Null when missing or out of range; HighestBidSelector owns the fallback. The range is
+     * rechecked because tool-based providers are not forced to obey it.
      */
     private function priority(Completion $answer): ?int
     {

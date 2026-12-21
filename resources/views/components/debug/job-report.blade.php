@@ -4,14 +4,11 @@
     'selectedJobId' => null,
 ])
 
-{{-- The job list, shared by the full Job-Debug page and the flyout inside a
-     discussion. A job opens right under its own row, so the detail is where the
-     click was, in both hosts. Both hosts define selectJob(), the only Livewire
-     action this markup calls -- that is what makes it reusable. --}}
+{{-- Job list shared by the debug page and flyout; both hosts define selectJob(). --}}
 @if ($logs->isEmpty())
     <x-empty-state icon="inbox">{{ __('debug.empty') }}</x-empty-state>
 @else
-    {{-- Compact rows: fifty jobs at Flux's default 52 px made the list over 2600 px long. --}}
+    {{-- Compact rows keep fifty jobs short. --}}
     <flux:table class="[&_[data-flux-cell]]:py-1.5 [&_[data-flux-column]]:py-2">
         <flux:table.columns>
             <flux:table.column class="w-8"><span class="sr-only">{{ __('debug.detail.toggle') }}</span></flux:table.column>

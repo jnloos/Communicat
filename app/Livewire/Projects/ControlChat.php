@@ -50,9 +50,7 @@ class ControlChat extends Component
 
         $this->notice = null;
 
-        // Raise the shared flag FIRST so the self-perpetuating job loop knows to
-        // keep going; the per-component flags below are only for this browser's
-        // button state and are kept in sync via broadcasts.
+        // Raise the shared flag first: the job loop reads it; local flags only drive this browser's buttons.
         $this->loop()->start($this->projectId);
         // Seed presence so the very first continuation check sees this viewer
         // even before the heartbeat poll has fired.
@@ -67,9 +65,7 @@ class ControlChat extends Component
 
     public function stopGenerate(): void
     {
-        // Authoritative, shared stop: clearing the flag halts the loop after the
-        // current turn for every connected user. Broadcast flips all clients'
-        // buttons back to "start".
+        // Shared stop: the loop halts after the current turn for every viewer.
         $this->loop()->stop($this->projectId);
         $this->keepGenerating = false;
         $this->isDispatching = false;
@@ -96,9 +92,7 @@ class ControlChat extends Component
     #[On('echo-private:projects.{projectId},.MessageGenerated')]
     public function onMessageGenerated(): void
     {
-        // The loop is now driven server-side: MessageGenerator re-dispatches
-        // itself while the shared flag is set, so this listener only reflects
-        // button state. `isDispatching` mirrors whether the loop is still live.
+        // Button state only: `isDispatching` mirrors whether the loop is live.
         $this->isDispatching = $this->keepGenerating;
 
         // The browser-side `message_generated` event is dispatched by
@@ -117,9 +111,7 @@ class ControlChat extends Component
     #[On(['contributors_modified'])]
     public function render(): mixed
     {
-        // The shared cache flag is the source of truth for "is the discussion
-        // generating", so even a user who opened the page mid-run shows the
-        // correct (pause) button and can stop it.
+        // The shared cache flag decides the button, so a late viewer can stop the run too.
         $this->keepGenerating = $this->loop()->isGenerating($this->projectId);
 
         $jobRunning = $this->loop()->isTurnRunning($this->projectId);
@@ -136,8 +128,7 @@ class ControlChat extends Component
         $disableGenerate = config('study.lock_ui') || $jobRunning || $this->isDispatching;
 
         return view('livewire.projects.control-chat', [
-            // The START button is disabled while a turn is mid-flight; the STOP
-            // button must ALWAYS be clickable (that was the "can't stop" bug).
+            // Stop must always stay clickable.
             'disableGenerate' => $disableGenerate,
             'disableStop' => false,
             'showGenerate' => ! $this->keepGenerating,

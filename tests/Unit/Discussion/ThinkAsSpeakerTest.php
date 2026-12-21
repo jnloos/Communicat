@@ -82,7 +82,7 @@ class ThinkAsSpeakerTest extends TestCase
         // tell it which condition it is in.
         ThinkAgent::assertPrompted(fn ($prompt) => ! str_contains($prompt->prompt, 'Cell 3, high status'));
         ThinkAgent::assertPrompted(fn ($prompt) => str_contains($prompt->prompt, 'Mein alter Gedanke.'));
-        // The format is no longer asked for in prose; the agent declares it.
+        // The agent declares the format through the schema, not in prose.
         ThinkAgent::assertPrompted(fn ($prompt) => $prompt->agent->schema === ThoughtSchema::class);
     }
 

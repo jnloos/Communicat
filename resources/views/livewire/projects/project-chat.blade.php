@@ -1,5 +1,4 @@
 <div class="flex h-[calc(100dvh-3.5rem-1px)] flex-col lg:h-dvh">
-    {{-- Modals --}}
     <livewire:projects.select-contributors :project="$this->project" />
     <livewire:projects.edit-project :project="$this->project" />
     <livewire:projects.expert-thoughts-flyout :project="$this->project" />
@@ -8,7 +7,6 @@
         <livewire:debug.job-debug-flyout :project="$this->project" />
     @endif
 
-    {{-- Project header --}}
     <header class="flex shrink-0 items-center gap-2 border-b border-zinc-200 px-4 py-3 sm:gap-3 sm:px-6 dark:border-zinc-700">
         @can('update', $this->project)
             <flux:button
@@ -55,17 +53,14 @@
             <span class="sr-only">{{ __('chat.loading_older') }}</span>
         </div>
 
-        {{-- Messages --}}
         <div class="mx-auto w-full max-w-3xl space-y-6 px-4 py-6 sm:px-6">
             @foreach ($this->messages as $msg)
                 <x-projects.chat-message :id="$msg->id" :msg="$msg" />
             @endforeach
 
-            {{-- Thinking / typing bubble of the generation pipeline --}}
             <x-projects.pipeline-indicator :project="$this->project" />
         </div>
     </div>
 
-    {{-- Chat control --}}
     <livewire:projects.control-chat :project="$this->project" />
 </div>

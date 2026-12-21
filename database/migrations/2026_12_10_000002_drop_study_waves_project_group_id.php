@@ -1,7 +1,6 @@
 <?php
 
-// Thesis study, see docs/study.md. Runs go into one sidebar group per design cell now
-// (WaveWriter::writeInstance), not into a group per wave, so the wave keeps no group.
+// Runs are grouped per design cell now, not per wave.
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;

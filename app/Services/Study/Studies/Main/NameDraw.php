@@ -6,14 +6,8 @@ use App\Services\Study\Studies\MainStudy;
 use RuntimeException;
 
 /**
- * Thesis study, see docs/study.md.
- *
- * Who sits on every place of scenarios 1..n (spec 2.3): first the subgroup of
- * each place, then a full name from that subgroup's shuffled pairs.
- *
- * Always drawn from scenario 1 upwards, whatever range is planned: the names of scenario
- * s then depend only on the study's core and on s, so planning appended
- * scenarios later reproduces every earlier name.
+ * Draws the name for every place of scenarios 1..n: subgroup first, then a full name from it. Always starts at
+ * scenario 1, so appended scenarios reproduce earlier names.
  */
 final class NameDraw
 {
@@ -24,7 +18,7 @@ final class NameDraw
 
     private readonly Draws $draws;
 
-    /** @var array<string, true> full names handed out, across all pots (with "name_draw": "reuse", in the current scenario) */
+    /** @var array<string, true> full names handed out (reset per scenario when the study reuses names) */
     private array $used = [];
 
     /** @var array<string, true> */
@@ -121,13 +115,8 @@ final class NameDraw
     }
 
     /**
-     * The first pair in drawn order that is not excluded, not handed out yet, and
-     * shares neither first nor last name with anyone already in this cast: two
-     * "Müller" would read as a family, two "Thomas" make an address ambiguous.
-     * With "name_draw": "reuse" a name is used up only within its scenario: every
-     * place draws afresh from all pairs, so a name comes back in later scenarios and
-     * its own effect can be estimated (the runs are stateless, a model meets no name
-     * twice), while one scenario never holds two people of one name.
+     * First drawn pair that is not excluded, not used and shares no first or last name with this cast. With name
+     * reuse, names are used up only within a scenario.
      *
      * @param  array<string, DrawnName>  $cast
      */

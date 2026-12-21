@@ -45,8 +45,6 @@ class ProjectCommandsTest extends TestCase
         FakeAgents::always(SummarizeAgent::class, ['summary' => 'Bisher ging es um das Thema.']);
     }
 
-    // --- project:create -------------------------------------------------
-
     public function test_create_defaults_to_the_role_shown_to_everyone(): void
     {
         $role = PersonaAttribute::factory()->create(['name' => 'Role']);
@@ -132,9 +130,8 @@ class ProjectCommandsTest extends TestCase
     }
 
     /**
-     * Owning a project is not the same as being in it. The sidebar lists
-     * projects through the contributor pivot, so a project created without the
-     * owner attached exists, is reachable by URL, and appears nowhere.
+     * The sidebar lists projects through the contributor pivot, so an owner left off it would never
+     * see the project.
      */
     public function test_create_puts_the_owner_in_the_project(): void
     {
@@ -202,8 +199,6 @@ class ProjectCommandsTest extends TestCase
         $this->assertSame(0, Project::count());
     }
 
-    // --- project:contributors -------------------------------------------
-
     public function test_contributors_seats_and_unseats(): void
     {
         $project = Project::factory()->create(['user_id' => $this->admin->id]);
@@ -238,8 +233,6 @@ class ProjectCommandsTest extends TestCase
 
         $this->assertCount(Project::MAX_CONTRIBUTING_EXPERTS, $project->fresh()->contributingExperts());
     }
-
-    // --- project:run ----------------------------------------------------
 
     public function test_run_drives_the_requested_number_of_turns(): void
     {
@@ -295,8 +288,6 @@ class ProjectCommandsTest extends TestCase
 
         $this->assertSame(0, JobLog::where('project_id', $project->id)->count());
     }
-
-    // --- project:metrics ------------------------------------------------
 
     public function test_metrics_reports_the_shares_as_json(): void
     {
@@ -422,8 +413,6 @@ class ProjectCommandsTest extends TestCase
         $this->assertSame("project_id,turn,speaker_id,expert_id,name,seat,window,cumulative_turns,cumulative_words,rolling_turns,rolling_words\n", Artisan::output());
     }
 
-    // --- project:list ---------------------------------------------------
-
     /**
      * Rendered through Artisan::call rather than $this->artisan(): the latter's
      * expectation matcher does not see Symfony's table output, so it would pass
@@ -459,8 +448,6 @@ class ProjectCommandsTest extends TestCase
         $this->assertStringContainsString('No projects.', Artisan::output());
     }
 
-    // --- error handling shared by the project commands -------------------
-
     public function test_the_commands_name_the_missing_project_the_same_way(): void
     {
         foreach (['project:run', 'project:metrics', 'project:contributors'] as $command) {
@@ -469,8 +456,6 @@ class ProjectCommandsTest extends TestCase
                 ->assertFailed();
         }
     }
-
-    // --- helpers --------------------------------------------------------
 
     private function seatedProject(?int $budget = null): Project
     {

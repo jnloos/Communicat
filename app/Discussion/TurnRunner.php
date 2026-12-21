@@ -126,7 +126,7 @@ class TurnRunner
             'pipeline' => $project->pipeline,
             'stages' => $pipeline->stages(),
             'model' => $model->toArray(),
-            // Which code and prompt texts this run started with. Older runs lack the key.
+            // Code and prompt texts this run started with.
             'provenance' => $this->provenance->toArray($model),
             'summarize_threshold' => $project->summarizeThreshold(),
             'summarize_oldest' => $project->summarizeOldest(),
@@ -136,12 +136,8 @@ class TurnRunner
             // locks on a started run (EditProject, Expert::isLocked()) keep the two equal.
             'topic' => $project->description,
 
-            // Who sat where, with which attributes. The role is one of them and the
-            // study's manipulation -- a run where one seat reads "Teacher" among
-            // "Student" is the status condition, one where all four read
-            // "Student" is its control. Recording it here rather than
-            // reconstructing it later from the personas matters because a
-            // persona can be renamed or re-described after the run; this cannot.
+            // Seats with their attributes, including the role (the manipulation). Frozen
+            // because personas may change after the run.
             'cast' => $project->contributingExperts()
                 ->map(fn (Expert $expert) => [
                     'seat' => $expert->pivot?->seat,

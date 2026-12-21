@@ -10,13 +10,8 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Tags as they travel between instances: {category name: value name}, because
- * ids differ. Reading is sorted like the settings page; writing never creates a
- * category or a value, it reports what it could not place. Names match as
- * TagNames::same() reads them, like the statistics templates do.
- *
- * The categories of a scope are read once per instance, so use one instance
- * per import: the bundle's tags.json is written before the first assign().
+ * Tags as {category name: value name} for transfer between instances; never creates a category or value, reports what
+ * it skips. Caches categories per scope, so use one instance per import, after tags.json is imported.
  */
 class TagsByName
 {

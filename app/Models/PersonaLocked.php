@@ -5,9 +5,7 @@ namespace App\Models;
 use RuntimeException;
 
 /**
- * A persona a started run has read (Expert::isLocked()): changing its name,
- * description or attribute values, or deleting it, would make the run's prompts
- * disagree with its run_config. Whoever wants a changed persona creates a new one.
+ * Thrown when a persona a started run read would change; create a new persona instead.
  */
 class PersonaLocked extends RuntimeException
 {

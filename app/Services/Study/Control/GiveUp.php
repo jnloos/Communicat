@@ -11,9 +11,7 @@ use App\Services\Study\StudyRuns;
 use App\Services\Tags\TagNames;
 
 /**
- * A run given up for good carries the project tag `superseded: true`. The tag is the
- * lasting record: it outlives failed_jobs:prune and reaches runs.csv through the tag
- * columns. The planner (sub-project B) decides whether a replacement run is created.
+ * A given-up run carries the project tag `superseded: true`. The tag outlives failed_jobs:prune and reaches runs.csv.
  */
 class GiveUp
 {
@@ -28,7 +26,7 @@ class GiveUp
         $project->setTag($category, $value);
     }
 
-    /** study:continue: the run may be queued again. The tag is the only record; the run_continued event keeps the history. */
+    /** Clears the mark so the run can be queued again (study:continue). */
     public function unmark(Project $project): void
     {
         $category = $this->category();

@@ -76,9 +76,8 @@ class ProjectNavigationTest extends TestCase
     }
 
     /**
-     * The core requirement: the grouping hangs on the contributor's own pivot
-     * row, so a shared project can sit in a different drawer for every person
-     * who reads it.
+     * Grouping lives on each contributor's own pivot row, so each reader files a shared project
+     * separately.
      */
     public function test_a_shared_project_sits_in_each_users_own_group(): void
     {
@@ -201,8 +200,8 @@ class ProjectNavigationTest extends TestCase
     }
 
     /**
-     * The groups are listed once, in the filing dialog, not in every row's menu:
-     * the study's 64 cell groups in 640 rows would be 40,000 menu entries.
+     * Groups are listed once, in the filing dialog; one list per row menu would multiply them by
+     * every row.
      */
     public function test_the_filing_dialog_lists_every_group_once_and_ticks_the_current_one(): void
     {
@@ -395,12 +394,7 @@ class ProjectNavigationTest extends TestCase
         $this->assertDatabaseMissing('projects', ['id' => $project->id]);
     }
 
-    /**
-     * Both deletions go through the shared confirm dialog (NeedsConfirmation ->
-     * open-confirm -> x-confirm-modal), the same one the rest of the app uses.
-     * Deleting a run takes its measurements with it, so the menu entry must ask
-     * rather than act -- and asking has to be wired up, not merely intended.
-     */
+    /** Deleting drops a run's measurements, so it must go through the shared confirm dialog. */
     public function test_deleting_a_project_asks_through_the_shared_confirm_dialog(): void
     {
         $user = User::factory()->create();
@@ -563,7 +557,7 @@ class ProjectNavigationTest extends TestCase
         return preg_match('/\sopen\s/', $match[1]) === 1;
     }
 
-    /** The component replaced a block in the layout, so the real page has to render it. */
+    /** The component lives in the layout, so render the real page. */
     public function test_the_project_page_renders_the_grouped_sidebar(): void
     {
         $user = User::factory()->create();

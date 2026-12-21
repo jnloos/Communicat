@@ -9,12 +9,8 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 
 /**
- * Thesis study, see docs/study.md.
- *
- * The /study page: a shell around the dashboard of one registered study. The dropdown picks the study (kept in the
- * URL as ?study=); the dashboard is the Livewire component the study itself names (Study::dashboard()), so a study
- * with a design of its own brings its own page. Admins only: the route checks it for the first request, boot() for
- * every update after it.
+ * Thesis study (docs/study.md). The /study shell: picks a registered study (?study=) and renders the dashboard it names;
+ * boot() checks admin on every update.
  */
 class ProgressPage extends Component
 {

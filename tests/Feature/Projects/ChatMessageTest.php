@@ -70,7 +70,7 @@ class ChatMessageTest extends TestCase
         $this->assertStringContainsString('Robin Adressat', $html);
         $this->assertStringContainsString('data-addressed-expert-id="'.$other->id.'"', $html);
         $this->assertStringContainsString('<span class="sr-only">'.__('chat.message.addressed').'</span>', $html);
-        // The old pill: rounded-full border around an extra avatar next to the name.
+        // No bordered pill around an extra avatar.
         $this->assertStringNotContainsString('rounded-full border', $html);
         $without = $this->render($this->message('x'));
         $this->assertSame(substr_count($without, 'data-flux-avatar'), substr_count($html, 'data-flux-avatar'), 'the addressee adds no avatar');

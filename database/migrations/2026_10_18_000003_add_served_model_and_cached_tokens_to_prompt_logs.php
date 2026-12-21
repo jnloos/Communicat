@@ -7,9 +7,8 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * model_served: the model id the response names (gateways may answer with a
-     * dated snapshot or another model than asked for). tokens_cached: input tokens
-     * read from a prompt cache. Both NULL = not reported, never 0.
+     * model_served: model the response names; tokens_cached: cache-read input tokens.
+     * NULL = not reported, never 0.
      */
     public function up(): void
     {

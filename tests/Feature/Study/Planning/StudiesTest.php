@@ -51,7 +51,7 @@ class StudiesTest extends TestCase
 
         $this->assertCount(24 * 16 * 4 * 3, $plan);
         $this->assertCount(4608, array_unique(array_map(fn (MainRun $run) => $run->key, $plan)));
-        // Pinned against the plan before the registry; the full comparison is the golden check in the spec.
+        // Spot checks: key and seed at three indices of the plan.
         foreach ([0 => ['main:s01:b01:hh:ScorePipeline', 517645817], 2000 => ['main:s11:b07:lh:BlindQualityPipeline', 1696248506], 4607 => ['main:s24:b16:ll:BlindQualityPipeline', 770410198]] as $index => [$key, $seed]) {
             $this->assertSame([$key, $seed], [$plan[$index]->key, $plan[$index]->seed]);
         }

@@ -112,7 +112,7 @@ class PlannerBlockSeatingTest extends TestCase
 
     public function test_the_letters_are_drawn_apart_from_the_focus_seat(): void
     {
-        // Under the old rule the letter followed the seat: the focus on seat 2 always read B.
+        // Guards against the letter following the seat (the focus on seat 2 always reading B).
         $focusLetters = [];
         foreach ($this->plan as $run) {
             $focusLetters[$run->seatOf('focus')][$run->personas['focus']->letter] = true;

@@ -8,12 +8,7 @@ use App\Models\Project;
 use Illuminate\Console\Command;
 
 /**
- * Seat or unseat experts on a discussion.
- *
- * Seats matter beyond bookkeeping: round robin rotates by seat, and the planned
- * status rotation moves the titled agent over seats rather than over array
- * positions. Removing a contributor leaves the other seats as they are, so the
- * numbering can have gaps — which is why this prints them.
+ * Seats or unseats experts. Seats keep gaps after removal, so they are printed.
  */
 class SetProjectContributors extends Command
 {

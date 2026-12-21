@@ -23,9 +23,7 @@ class Message extends Model
     }
 
     /**
-     * The contributing expert this message addresses, if any. Set from the SPEAK
-     * output; null means the turn spoke to the group. Only an expert can be
-     * addressed — users cannot contribute to a run.
+     * The expert this message addresses (from Speak); null means the group.
      */
     public function addressee(): BelongsTo
     {

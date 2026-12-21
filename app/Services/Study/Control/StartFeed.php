@@ -6,12 +6,8 @@ use App\Models\Project;
 use App\Services\Study\StudyRuns;
 
 /**
- * Thesis study, see docs/study.md.
- *
- * Starts the batch feed on a study: what `study:queue {study}` does, shared with the
- * dashboard. Queues the open runs of the lowest batch that has some, then writes the feed
- * state (in that order, so no study:feed tick sees the batch without job rows). Both callers
- * start by hand, so the start is logged here.
+ * Starts the batch feed (study:queue {study}, dashboard) and logs the start. Queues the first open batch before
+ * writing the feed state, so no tick sees a batch without job rows.
  */
 final class StartFeed
 {

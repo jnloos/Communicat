@@ -14,7 +14,6 @@ return [
     // The scheduled backup:run (hourly by default).
     'enabled' => (bool) env('BACKUP_ENABLED', true),
 
-    // Cron expression of the scheduled run.
     'schedule' => $schedule,
 
     // Only the newest copies stay.

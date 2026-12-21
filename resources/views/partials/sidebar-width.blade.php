@@ -1,7 +1,4 @@
-{{-- Runs in <head>, before the sidebar exists: the stored width is on <html> as a
-     CSS variable by first paint, so a wider sidebar never jumps from narrow. CSS
-     clamps it. wire:navigate replaces <html>'s attributes, so app.js calls this
-     again on livewire:navigated. --}}
+{{-- Sets the stored sidebar width on <html> before first paint; app.js reapplies it after wire:navigate. --}}
 <script>
     window.applyStoredSidebarWidth = () => {
         try {

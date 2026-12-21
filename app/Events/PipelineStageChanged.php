@@ -10,12 +10,8 @@ use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
 /**
- * Live progress of the message-generation pipeline, purely for UI feedback
- * (thinking bubbles / typing indicator). Stages, in turn order:
- *   'routing'  — the moderator is picking candidates (no experts yet)
- *   'thinking' — the candidate experts run THINK (experts = candidates)
- *   'speaking' — the winner writes the visible turn (experts = [winner])
- * Cleared client-side by MessageGenerated / GenerationStopped.
+ * Turn progress for the chat indicator: 'routing' (no experts), 'thinking' (thinkers), 'speaking' (speaker).
+ * Cleared by MessageGenerated or GenerationStopped.
  */
 class PipelineStageChanged implements ShouldBroadcastNow
 {

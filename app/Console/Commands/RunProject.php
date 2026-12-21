@@ -10,16 +10,7 @@ use Illuminate\Console\Command;
 use Throwable;
 
 /**
- * Drive a discussion headlessly, one turn after another.
- *
- * It calls TurnRunner directly and touches neither GenerationLoop nor
- * ReadingPause: the loop is there to keep a browser in step with a run someone
- * is watching, and the pause is there so a human can read. Neither belongs in a
- * study run, where both would only cost wall-clock time.
- *
- * This is the smallest piece of the automation, not the matrix runner. It
- * drives one project; spreading the 24 cells of the design across projects
- * needs the status layer, which does not exist yet.
+ * Drives one project headlessly through TurnRunner, without GenerationLoop or ReadingPause (UI-only).
  */
 class RunProject extends Command
 {
@@ -62,9 +53,7 @@ class RunProject extends Command
             try {
                 $result = $runner->run($project->fresh());
             } catch (Throwable $e) {
-                // TurnRunner catches a stage's failure itself and logs it, so an
-                // exception here is the runner or the database giving up. Carrying
-                // on would produce the same failure every turn.
+                // TurnRunner handles stage failures itself, so an exception here is fatal for every further turn.
                 $bar->finish();
                 $this->newLine(2);
                 $this->error('Aborted: '.class_basename($e).': '.$e->getMessage());

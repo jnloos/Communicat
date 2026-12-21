@@ -1,4 +1,3 @@
-{{-- Thesis study, see docs/study.md. --}}
 <x-page-header :heading="__('study.progress.heading')" :subheading="__('study.progress.subheading')">
     <x-slot:actions>
         <div class="flex flex-wrap items-center gap-2">

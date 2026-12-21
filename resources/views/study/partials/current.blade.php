@@ -1,4 +1,3 @@
-{{-- Thesis study, see docs/study.md. --}}
 <div class="mt-3 grid gap-3">
     <flux:card size="sm" data-current-runs>
         <flux:text size="sm">{{ __('study.progress.current_runs') }}</flux:text>

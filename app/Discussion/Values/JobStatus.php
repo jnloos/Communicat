@@ -3,10 +3,8 @@
 namespace App\Discussion\Values;
 
 /**
- * Where a turn stands. Values are stored in job_logs.status. A failed turn may
- * still have spoken: whether a turn counts is `words IS NOT NULL`, never Success.
- * Interrupted is an infrastructure error (TransientFailure), kept apart from
- * Failed so it never enters the study's failure rate.
+ * Turn state, stored in job_logs.status. A turn is spoken when words IS NOT NULL, never by
+ * Success; Interrupted is infrastructure and stays out of the failure rate.
  */
 enum JobStatus: string
 {

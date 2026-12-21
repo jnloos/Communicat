@@ -9,13 +9,8 @@ use App\Services\Study\Studies\Main\Pot;
 use InvalidArgumentException;
 
 /**
- * Thesis study, see docs/study.md.
- *
- * The main study: 16 name blocks (focus pot × duo pot) × 4 status cells × 3 pipelines per
- * scenario, planned by the Planner; a scenario is a batch (S01, S02, ...). The design is defined here; names
- * and scenarios are data in resources/study/main (names.json, scenarios/sNN.json). Once runs are planned, only append
- * scenarios: changing anything else changes the study, and study:replace recomputes a run
- * from the class and files as they are now.
+ * Main study: 16 name blocks x 4 status cells x 3 pipelines per scenario; a scenario is a batch (S01, ...). Names and
+ * scenarios live in resources/study/main; once runs exist, only append scenarios.
  */
 class MainStudy implements DescribesPlan, Study
 {

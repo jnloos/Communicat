@@ -1,4 +1,3 @@
-{{-- Thesis study, see docs/study.md. --}}
 {{-- The console's controls. Every button asks for confirmation first. --}}
 <flux:card class="mt-6" data-control>
     <flux:heading>{{ __('study.control.heading') }}</flux:heading>

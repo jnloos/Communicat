@@ -5,9 +5,8 @@ namespace App\Services\Study\Control;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * Turns in a row, over all runs, that produced no public contribution. Lives in the
- * cache on purpose: losing it only resets it to 0, which is harmless. The TTL keeps a
- * leftover from the evening before from tripping the breaker the next morning.
+ * Consecutive turns without a public contribution, over all runs. Cached with a 6 h TTL: losing it is harmless, and
+ * yesterday's leftover cannot trip the breaker.
  */
 class BreakerStreak
 {

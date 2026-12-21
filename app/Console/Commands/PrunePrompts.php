@@ -9,10 +9,8 @@ use Livewire\Features\SupportFileUploads\FileUploadConfiguration;
 use RuntimeException;
 
 /**
- * Packs prompt texts older than the retention window into one zstd archive per
- * project (readable again through PromptLog::$prompt_text); calls without a
- * project get a note instead. Also deletes uploads left behind for as long
- * (Livewire only clears old uploads on the next upload). Hourly.
+ * Archives prompt texts older than the retention window per project (zstd), and deletes stale Livewire uploads.
+ * Calls without a project get a note instead.
  */
 class PrunePrompts extends Command
 {

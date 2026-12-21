@@ -2,11 +2,7 @@
 
 namespace App\Services\Study\Progress;
 
-/**
- * Thesis study, see docs/study.md.
- *
- * What the study's host has left: free space of the storage disk.
- */
+/** Free disk space of the study host (storage and backup disks). */
 class HostSize
 {
     /** The least free space of the storage disk and the backup folder's disk (they may be different mounts). */

@@ -4,12 +4,7 @@
     'disabled' => false, {{-- read only, e.g. the expert flyout for a non-admin --}}
 ])
 
-{{-- One text field per defined attribute, bound straight to the parent form's
-     property like x-tags.fields: the form loads it and stores it in its own
-     save() with syncAttributeValues(), in the same request and under the same
-     authorization. Under each field the sentence the persona reads is built
-     in the browser from the self template and the typed value (no round trip).
-     An empty field means the attribute is not set. --}}
+{{-- One text field per attribute, bound to the parent form's property and saved in its save(). The preview sentence is built client-side; empty = not set. --}}
 <div class="space-y-4">
     @foreach ($definitions as $attribute)
         <div

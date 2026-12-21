@@ -4,26 +4,7 @@
     are none, so no flux:sidebar.spacer is needed here.
 --}}
 <div data-project-list class="-mx-2 flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden px-2">
-    {{-- The label row is the title of the list, not one of its groups: an xs
-         uppercase section label, set apart from the text-sm group headers
-         below. It sticks to the top with the sidebar's own background, so the
-         funnel stays in reach while the list scrolls; the
-         stable, thin scrollbar (app.css, [data-project-list]) keeps the row
-         from shifting when a filter makes the list long enough to scroll.
-
-         The funnel is the only sign of a filter: always the same solid icon,
-         in the row's own text colour (the label's) while none is chosen and
-         in the accent colour (no filled block, no badge) once at least one
-         value is. It sits in an h-8 flex box at the row's end, the geometry
-         of the group headers' "…" buttons below, so the two line up.
-
-         The menu is a plain flux:menu with keep-open, so ticking a value or
-         switching the mode re-renders the component without closing it. Flux
-         keeps the open state on the overlay element itself (the browser's top
-         layer, plus data-open as a "durable" attribute it restores whenever a
-         morph strips it). That only holds while Livewire morphs the same
-         element instead of replacing it, hence the fixed wire:keys on the
-         dropdown and its menu, and a label row that is never conditional. --}}
+    {{-- Sticky label row with the tag filter; never conditional, so Livewire morphs the open menu instead of replacing it. --}}
     <div class="sticky top-0 z-10 mb-1 flex flex-col bg-zinc-50 dark:bg-zinc-900" x-data>
         <div class="flex h-8 items-center justify-between ps-3 pe-1 text-zinc-500 dark:text-zinc-400">
             <span class="truncate text-xs font-medium uppercase leading-none tracking-wide">{{ __('tags.filter.label') }}</span>
@@ -46,43 +27,15 @@
         </div>
     </div>
 
-    {{-- The list is its own flex column so its spacing stays clear of the modals
-         below, which are children of the component's root as well.
-
-         The groups stack without a gap: folded, they are a run of headers, and
-         Flux's my-px on each header already gives them the rhythm of the nav
-         items above. Only the ungrouped block is set apart, as its own section. --}}
+    {{-- Groups stack without a gap; only the ungrouped block is set apart. --}}
     {{-- Dims the list (not the dropdown) while a filter change is in flight; delay
          keeps fast answers from flickering, opacity keeps the layout still. --}}
     <div class="flex flex-col transition-opacity" wire:loading.delay.class="opacity-60" wire:target="tagFilter,tagFilterMode,clearTagFilter">
-        {{-- The groups sort among themselves by dragging their header (wire:sort);
-             the ungrouped block below is outside this container, so a group can
-             never be dropped under it. Only while no filter hides drawers: the
-             dragged index would not point into the user's full list (see
-             ProjectNavigation::sortGroup()). The key makes the container a new
-             element when that switches, so Alpine starts or stops the sorting.
-             The handle is the header button, passed as Sortable config, since
-             flux:sidebar.group has no slot to put a wire:sort:handle in; a
-             click on it still folds the drawer, only a drag moves it. --}}
+        {{-- Groups sort by dragging their header, only while no filter is on (see ProjectNavigation::sortGroup()). The key rebuilds the container when that switches. --}}
         <div class="flex flex-col" wire:key="nav-groups-{{ $sortable ? 'sortable' : 'fixed' }}"
             @if ($sortable) wire:sort="sortGroup" wire:sort:config="{ handle: 'ui-disclosure > button', delay: 200, delayOnTouchOnly: true }" @endif>
         @foreach ($groups as $group)
-            {{-- Flux's expandable sidebar.group brings the chevron and the
-                 disclosure, but has no slot beside its heading, so the group's menu
-                 is laid over the header row (h-8, as in the stub).
-
-                 The padding that keeps the heading clear of that menu goes on the
-                 header button alone: Flux puts the component's attributes on the
-                 whole ui-disclosure, so a plain pe-8 would shorten every project
-                 row inside the group as well.
-
-                 Groups start folded; only the one holding the open project
-                 unfolds, so the row marking where the user is stays in sight.
-                 While a filter is on, every group left is unfolded: the filter
-                 already did the narrowing, and folded drawers would hide what it
-                 found. Flux keeps a disclosure's open state across a morph, so
-                 the filter state is part of the key: switching it on or off
-                 rebuilds the group with the new default. --}}
+            {{-- Menu lies over the header (no Flux slot); pe-8 on the button only. Folded except the open project's group, unfolded while filtering; filter state in the key. --}}
             <div class="group/navgroup relative" wire:key="nav-group-{{ $group->id }}-{{ $activeFilterCount > 0 ? 'filtered' : 'all' }}"
                 @if ($sortable) wire:sort:item="{{ $group->id }}" @endif
                 @if ($grouped[$group->id] === null) x-on:click="$event.target.closest('ui-disclosure > button') && $wire.expandGroup({{ $group->id }})" @endif>
@@ -119,11 +72,7 @@
                     @endif
                 </flux:sidebar.group>
 
-                {{-- Hovering the group's own header, not its projects: the wrapper
-                     spans the whole group, so a plain group-hover would light this
-                     up while the pointer is three rows down on a project, which
-                     has a menu of its own. The button sits over the header and
-                     takes its own hover, hence the second condition. --}}
+                {{-- Lights up on the group header only, not on hover over its projects. --}}
                 <div wire:sort:ignore class="absolute end-1 top-0 flex h-8 items-center opacity-0 transition-opacity hover:opacity-100 has-[:focus-visible]:opacity-100 group-has-[>ui-disclosure>button:hover]/navgroup:opacity-100 has-[[data-open]]:opacity-100">
                     <flux:dropdown position="bottom" align="start">
                         <x-more-button :label="__('groups.menus.group')" />

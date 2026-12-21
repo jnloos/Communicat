@@ -3,12 +3,8 @@
 namespace App\Services\Study\Studies;
 
 /**
- * Thesis study, see docs/study.md.
- *
- * The 2×2 mini study: status only (focus × duo), on the main study's scenarios and names,
- * in name block 1 alone (focus and duo both G+E+): 4 status cells × 3 pipelines per scenario.
- * Its names are those of the main study's block 1 (the name draw has no study in its key);
- * seats, seeds and uuids are its own.
+ * 2x2 status-only study on the main study's scenarios and names, block 1 only (4 status cells x 3 pipelines). Seats,
+ * seeds and uuids are its own.
  */
 class MiniStudy extends MainStudy
 {

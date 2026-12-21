@@ -5,11 +5,8 @@ namespace App\Services\Study\Studies;
 use Livewire\Component;
 
 /**
- * Thesis study, see docs/study.md.
- *
- * A study is a strategy: it says how its runs are planned and how its dashboard looks. Everything after the plan
- * (writer, queue, feed, verify, export, dashboard shell) only sees Runs and Personas. Registered in
- * config('study.studies') (Studies).
+ * A study is a strategy for planning its runs and choosing its dashboard; everything downstream sees only Runs and
+ * Personas. Registered in config('study.studies').
  */
 interface Study
 {
@@ -24,17 +21,15 @@ interface Study
     public function exportFiles(): array;
 
     /**
-     * The portions the study is planned, queued, verified and replaced in, in order. A label is also the value of
-     * the batch tag (category config('study.tags.batch')) on every run of the batch. Only append: labels of
-     * planned batches never change.
+     * Batch labels in plan order; each is also the batch tag value of its runs. Only append: planned labels never
+     * change.
      *
      * @return list<string>
      */
     public function batches(): array;
 
     /**
-     * The runs of one batch. A pure function: the same study always gives the same runs, so study:replace can
-     * recompute a run at any time. Every Run::batch() equals $batch.
+     * The runs of one batch, as a pure function, so study:replace can recompute a run any time.
      *
      * @return list<Run>
      *

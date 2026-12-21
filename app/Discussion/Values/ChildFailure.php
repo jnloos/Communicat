@@ -11,11 +11,8 @@ use Illuminate\Http\Client\RequestException;
 use Throwable;
 
 /**
- * A ParallelPrompts task that failed, as a value instead of a thrown exception.
- * Laravel's ProcessDriver rebuilds a child's exception from class and message
- * only, which turns a RequestException into a TypeError and drops its status,
- * so a 5xx counted as interrupted in one pipeline and as failed in another.
- * Classified where the real exception still exists; only scalars cross back.
+ * A failed ParallelPrompts task as a value, classified where the real exception exists.
+ * ProcessDriver rebuilds child exceptions from class and message only.
  */
 final readonly class ChildFailure
 {

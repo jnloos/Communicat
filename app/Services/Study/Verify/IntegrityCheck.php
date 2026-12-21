@@ -11,14 +11,8 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Thesis study, see docs/study.md.
- *
- * The rules of study:verify over the newest study's runs: one provenance per batch (a later batch may run
- * on newer code, one batch may not), no run over its
- * turn budget, no speaker outside the run's cast. A duplicate turn index needs no rule: the unique index on
- * job_logs (project_id, turn_index) prevents it.
- *
- * A finding is `['rule' => key, 'message' => short English text, 'runs' => up to MAX_RUN_IDS project ids]`.
+ * study:verify rules over the newest study: one provenance per batch, no run over budget, no speaker outside the
+ * cast. Duplicate turn indexes are already prevented by a unique index.
  */
 final class IntegrityCheck
 {

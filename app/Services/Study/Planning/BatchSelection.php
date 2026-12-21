@@ -6,8 +6,6 @@ use App\Services\Study\Studies\Study;
 use InvalidArgumentException;
 
 /**
- * Thesis study, see docs/study.md.
- *
  * Which batches a command works on: `all`, one label, a range `S01-S03` (by position in Study::batches()) or a
  * comma list `S01,S04`; the two forms mix.
  */

@@ -8,11 +8,8 @@ use Random\Engine\Xoshiro256StarStar;
 use Random\Randomizer;
 
 /**
- * Puts experts in a random order that a rerun reproduces: the draw comes from
- * the project's seed and the turn index, as in TieBreaker.
- *
- * The engine is a local instance, never mt_srand(): a global seed would leak
- * into whatever else draws random numbers in the same process.
+ * Reproducible random order from the project seed and turn index, like TieBreaker. Local
+ * engine, never mt_srand().
  */
 class SeededShuffle
 {

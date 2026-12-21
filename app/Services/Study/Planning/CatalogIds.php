@@ -7,8 +7,6 @@ use App\Services\Study\Studies\Persona;
 use App\Services\Study\Studies\Run;
 
 /**
- * Thesis study, see docs/study.md.
- *
  * What Catalog::ensure() found or created, as the ids syncTags(),
  * syncAttributeValues() and setAttributeVisibilities() take.
  */

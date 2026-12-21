@@ -14,18 +14,8 @@ use App\Discussion\Values\SelectionRecord;
 use App\Models\Expert;
 
 /**
- * One model call reads the drafts the agents wrote in ThinkAndPropose and picks
- * the one that gets the floor.
- *
- * It picks, it does not score. The judge only has to grant the floor once, and a
- * scale let it hand two drafts the same top mark: in the first Quality series it
- * did so in up to half the turns of a cell, and each of those went to a random
- * draw -- the study's null hypothesis standing in for a decision. A single choice
- * from a closed list of the drafters' tokens cannot tie.
- *
- * Like the orchestrator, the judge sees the participant list with every role.
- * Status is the study's manipulation; a judge that met it only through what the
- * drafts happen to say could not show whether it favours a title itself.
+ * One model call picks one draft from a closed list of drafter tokens, so it cannot tie. It
+ * sees every role, so the judge's own title bias stays measurable.
  */
 class JudgeSelector implements SpeakerSelector
 {

@@ -6,12 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * SQLite creates no index for a foreign key, so every "the turns of one project" read
-     * scanned the whole table. The statistics page asks that hundreds of times per answer
-     * (the measured effect: a question opened 3x faster, an edit 3x faster on a copy of the
-     * study database).
-     */
+    /** SQLite indexes no foreign key; the per-project reads need these. */
     public function up(): void
     {
         Schema::table('job_logs', fn (Blueprint $table) => $table->index(['project_id', 'turn_index'], 'job_logs_project_turn_index'));

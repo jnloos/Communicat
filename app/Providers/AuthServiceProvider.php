@@ -7,9 +7,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The one gate that belongs to no model. Everything a user may do with a
- * project, a group or an expert lives in its policy under
- * App\Policies, which Laravel finds by name.
+ * The one gate that belongs to no model; everything else lives in App\Policies.
  */
 class AuthServiceProvider extends ServiceProvider
 {

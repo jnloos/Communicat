@@ -20,17 +20,8 @@ use Livewire\Component;
 use RuntimeException;
 
 /**
- * Thesis study, see docs/study.md.
- *
- * The standard dashboard of a study: progress per batch, refreshed every 30 s, with the controls of the console: pause
- * and resume of the whole study, start the study batch by batch, stop the feed, continue or replace given-up runs.
- * Every action goes through the confirm modal and reports back in `$notice`. The work lives in Services/Study/Control,
- * shared with the study:* commands. Admins only: the route checks it for the first request, boot() for every update
- * after it (this component is nested in the ProgressPage shell and authorizes itself).
- *
- * A study with a design of its own extends this class and returns the subclass from Study::dashboard(): panels() adds
- * cards, report() adds numbers, view() swaps the layout. The Blade partials in resources/views/study/partials are the
- * pieces to build from.
+ * Thesis study (docs/study.md). A study's dashboard: batch progress and the study:* controls via the confirm modal;
+ * subclasses extend panels(), report() and view().
  */
 class StandardDashboard extends Component
 {

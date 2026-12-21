@@ -6,11 +6,8 @@ use App\Services\Study\Studies\Run;
 use App\Services\Study\Studies\Study;
 
 /**
- * Thesis study, see docs/study.md.
- *
- * Some batches of a study as asked for, with its plan and every reason it
- * would be refused (spec 1.2, 3). What the preview shows and what apply() accepts
- * only when the list is empty.
+ * Requested batches of a study with their runs and every reason to refuse them. apply() accepts it only when problems
+ * is empty.
  */
 final class PreparedPlan
 {

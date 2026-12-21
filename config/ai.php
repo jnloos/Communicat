@@ -58,14 +58,8 @@ return [
             'key' => env('ANTHROPIC_API_KEY'),
             'url' => env('ANTHROPIC_URL', 'https://api.anthropic.com/v1'),
 
-            // Native structured output: the SDK sends the schema as
-            // `output_config.format`, and StudyAgent::providerOptions() sends
-            // only `thinking` for Anthropic, so nothing overwrites it. Checked
-            // with one real call on 15.10.2026 (claude-opus-5, thinking
-            // adaptive): the answer came back as valid JSON for the schema.
-            // Native mode guarantees the shape; the synthetic-tool path
-            // (false) only requests it, because Anthropic forbids forcing a
-            // tool while extended thinking is on.
+            // Native structured output: the SDK sends the schema as `output_config.format`, which providerOptions() never overwrites.
+            // The tool path cannot force a tool while thinking is on.
             'use_native_structured_output' => true,
         ],
 
@@ -95,12 +89,8 @@ return [
     | Study Model Registry (not part of the AI SDK's config schema)
     |--------------------------------------------------------------------------
     |
-    | The two keys below belong to this application, not to laravel/ai: they
-    | are this study's registry of selectable models and the key new projects
-    | are preselected with. A project uses exactly one of them for every call
-    | it makes (think, selector, speak, summarize), so a run stays homogeneous.
-    | Do not fold "default_model" into the SDK's "default" above — that one
-    | names a provider, this one a key from the registry below.
+    | Our keys, not laravel/ai's: the selectable models and the preselected one.
+    | `default_model` is a registry key, never the SDK's provider `default`.
     |
     */
 
@@ -125,10 +115,6 @@ return [
             'temperature' => null,
             'reasoning_effort' => env('OPENAI_REASONING_EFFORT', 'low'),
         ],
-        // Not reachable with the key in .env as of 2026-09-29: the OpenAI project
-        // it belongs to has no access to this model, and a run picked here fails
-        // on its first turn rather than when the project is saved. The entry stays
-        // because the first pilot ran on it and its run_config has to stay readable.
         'openai-gpt-5-mini' => [
             'label' => 'GPT-5 mini',
             'provider' => 'openai',
@@ -145,7 +131,7 @@ return [
             'temperature' => null,
             'reasoning_effort' => env('OPENAI_REASONING_EFFORT', 'low'),
         ],
-        // The same models as the gateway's Luna entries, but over the paid API key (listed by GET /v1/models, 09.11.2026).
+        // The gateway's Luna models over the paid API key.
         'openai-gpt-5.6-luna' => [
             'label' => 'GPT-5.6 Luna',
             'provider' => 'openai',
@@ -194,11 +180,7 @@ return [
             // ever set to anything else.
             'reasoning_effort' => null,
         ],
-        // Direct model id on purpose, never `auto` or a combo: a combo may fall back to
-        // another model and the run would no longer be one model. `cx/` is the gateway's
-        // Codex (ChatGPT account) route; the ids are the ones of GET /v1/models of the
-        // running instance (checked 19.10.2026). With that account gpt-5.5 and
-        // gpt-5.3-codex-spark are refused upstream; luna, terra and sol answer.
+        // Direct ids, never `auto` or a combo: a combo may fall back to another model. `cx/` is the gateway's Codex (ChatGPT account) route.
         'omniroute-gpt-5.6-luna' => [
             'label' => 'GPT-5.6 Luna',
             'provider' => 'omniroute',
@@ -223,7 +205,6 @@ return [
             'temperature' => null,
             'reasoning_effort' => env('OPENAI_REASONING_EFFORT', 'low'),
         ],
-        // Listed by GET /v1/models of the gateway on 09.11.2026.
         'omniroute-gpt-6-luna' => [
             'label' => 'GPT-6 Luna',
             'provider' => 'omniroute',
@@ -232,16 +213,14 @@ return [
             'temperature' => null,
             'reasoning_effort' => env('OPENAI_REASONING_EFFORT', 'low'),
         ],
-        // Claude through the gateway's Claude Code route (`cc/`), direct ids again. Each answered a
-        // real call on 19.10.2026. The route adds a small fixed prefix to every prompt (about 18 prompt
-        // tokens on a ten-token message), the same for all cells.
+        // Claude through the gateway's Claude Code route (`cc/`); it adds a small fixed prompt prefix.
+        // Effort is part of the gateway's model name, so none is sent.
         'omniroute-claude-opus-5' => [
             'label' => 'Claude Opus 5',
             'provider' => 'omniroute',
             'model' => 'cc/claude-opus-5',
             'max_output_tokens' => 8000,
             'temperature' => null,
-            // The effort is part of the gateway's model name for Claude (-low, -high ...), so none is sent.
             'reasoning_effort' => null,
         ],
         'omniroute-claude-sonnet-5' => [
@@ -250,7 +229,6 @@ return [
             'model' => 'cc/claude-sonnet-5',
             'max_output_tokens' => 8000,
             'temperature' => null,
-            // The effort is part of the gateway's model name for Claude (-low, -high ...), so none is sent.
             'reasoning_effort' => null,
         ],
         'omniroute-claude-fable-5' => [
@@ -259,7 +237,6 @@ return [
             'model' => 'cc/claude-fable-5',
             'max_output_tokens' => 8000,
             'temperature' => null,
-            // The effort is part of the gateway's model name for Claude (-low, -high ...), so none is sent.
             'reasoning_effort' => null,
         ],
         'omniroute-claude-haiku-4-5' => [
@@ -268,7 +245,6 @@ return [
             'model' => 'cc/claude-haiku-4-5-20251001',
             'max_output_tokens' => 8000,
             'temperature' => null,
-            // The effort is part of the gateway's model name for Claude (-low, -high ...), so none is sent.
             'reasoning_effort' => null,
         ],
     ],

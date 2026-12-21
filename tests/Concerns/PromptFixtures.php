@@ -11,12 +11,8 @@ use App\Models\PersonaAttribute;
 use App\Models\Project;
 
 /**
- * One fixed project (fixed texts, ids, names, roles as the Role attribute, empty memory) and the
- * six prompts that carry the persona or participants partial, rendered through
- * whatever views are currently registered. The golden test compares the result
- * with the files in tests/Fixtures/prompts, which were rendered from the views
- * of the commit before the attributes feature, when the role was a fixed line:
- * the same text now needs the Role attribute valued and visibility `all`.
+ * One fixed project and the six prompts with a persona or participants partial, rendered through
+ * the current views. The fixtures predate the Role attribute, so Role is valued and set to `all`.
  */
 trait PromptFixtures
 {

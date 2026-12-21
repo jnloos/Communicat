@@ -3,9 +3,9 @@
 namespace App\Discussion\Values;
 
 /**
- * A turn's selection as stored in job_logs.selection, and the one place that
- * knows its shape: the top-level keys (selector, speaker_id, signals,
- * reasoning, tie_broken, tokens) and the signals each selector writes --
+ * Shape of job_logs.selection in one place; the signals per selector are listed below.
+ * Experts are named by seat token ("S2", valid only within the run; `tokens` maps
+ * token => expert id), and runs before seat tokens use "E" plus the id.
  *
  *   RoundRobinSelector    seat
  *   HighestBidSelector    bids (token => priority), fallbacks (tokens whose bid was unreadable)
@@ -13,14 +13,7 @@ namespace App\Discussion\Values;
  *   JudgeSelector         token, fallback
  *   BlindJudgeSelector    label, order (letter => expert id), fallback
  *
- * The signals name experts by their prompt token, the seat ("S2"), which means
- * something only within its run; tokens (token => expert id, every contributing
- * expert) keeps the mapping with the record. Runs before seat tokens have no
- * tokens key and name experts as "E" plus their id.
- *
- * It wraps the stored array rather than mapping it onto fields, because old
- * runs may carry keys or malformed values no current selector writes, and
- * toArray() must hand every one of them back unchanged.
+ * Wraps the raw array so unknown keys of old runs survive toArray().
  */
 final readonly class SelectionRecord
 {
@@ -92,10 +85,8 @@ final readonly class SelectionRecord
     }
 
     /**
-     * Whether the selector fell back: for Orchestrator and the judges the
-     * model's pick was unreadable, for Score any agent's bid was (not
-     * necessarily the speaker's). Null for a selector that records neither
-     * (round robin).
+     * Whether the selector fell back (Score: any agent's bid was unreadable). Null for round
+     * robin.
      */
     public function fallback(): ?bool
     {

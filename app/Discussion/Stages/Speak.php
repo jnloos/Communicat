@@ -52,7 +52,7 @@ class Speak
         ] + $this->prompts->participants($payload->project));
     }
 
-    /** The contribution is never parsed; it is counted, so it is taken verbatim. */
+    /** Takes the contribution verbatim, since it is the counted text. */
     private function parse(Completion $completion, Project $project): Contribution
     {
         $text = $completion->field('contribution');

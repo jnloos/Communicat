@@ -9,9 +9,8 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Opens a discussion: the project row, its tags, its owner as a contributor,
- * the experts in seat order and the welcome notice. The one path for the form
- * in the UI and for project:create, so a project made either way looks alike.
+ * Creates a project with tags, owner, seated experts and welcome notice.
+ * The one path for the UI form and project:create.
  */
 class OpenProject
 {
@@ -35,9 +34,7 @@ class OpenProject
             return $project;
         });
 
-        // Owning a project is not the same as being in it: the sidebar lists
-        // projects through the contributor pivot, so without this the project
-        // exists, is reachable by URL, and appears nowhere.
+        // The sidebar lists projects through the contributor pivot, so the owner must be a contributor too.
         $project->addContributingUser($owner);
 
         foreach ($experts as $expert) {

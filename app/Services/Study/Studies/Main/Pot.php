@@ -2,12 +2,7 @@
 
 namespace App\Services\Study\Studies\Main;
 
-/**
- * Thesis study, see docs/study.md.
- *
- * The four name pools of the design, in their fixed order (spec 2.1): gender ×
- * ethnicity. A block pairs the focus persona's pot with the duo's.
- */
+/** The four name pools, gender x ethnicity, in fixed order. A block pairs the focus pot with the duo pot. */
 enum Pot: int
 {
     case P0 = 0; // G+E+

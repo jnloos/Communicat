@@ -1,12 +1,6 @@
 @props(['project'])
 
-{{--
-    Live "thinking bubble" / typing indicator for the generation pipeline.
-    Driven purely client-side by the PipelineStageChanged broadcasts (see
-    resources/js/app.js → Alpine.data('pipelineIndicator')), so stage changes
-    never trigger a Livewire round-trip. Cleared by MessageGenerated and
-    GenerationStopped.
---}}
+{{-- Typing indicator driven client-side by PipelineStageChanged (Alpine `pipelineIndicator`). Cleared by MessageGenerated and GenerationStopped. --}}
 <div
     x-data="pipelineIndicator({{ $project->id }}, @js([
         'writingOne'  => trans_choice('chat.indicator.writing', 1),

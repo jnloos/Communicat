@@ -13,11 +13,8 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Thesis study, see docs/study.md.
- *
- * What the main dashboard adds to the generic progress: the focus x duo grid per pipeline and the focus persona's
- * turn share per attribute level. A main run is a project tagged with the `focus profile` category; its grid
- * position comes from that tag and `duo profile`.
+ * Main dashboard additions: focus x duo grid per pipeline and the focus persona's turn share per attribute level. A
+ * main run is a project with a `focus profile` tag.
  */
 class MainProgress
 {
@@ -53,9 +50,8 @@ class MainProgress
     }
 
     /**
-     * The focus persona's turn share (percent) per pipeline, profile (focus, duo) and attribute (S, G, E) at + and −,
-     * over the finished runs: a live view of what eval/confirmatory.py tests, but averaged over runs, without
-     * run-level pairing and without a test.
+     * Mean focus turn share (%) per pipeline, profile and attribute level over finished runs; descriptive, no
+     * pairing, no test.
      *
      * @param  Collection<int, Project>  $done
      * @param  Collection<int, array<string, mixed>>  $runs

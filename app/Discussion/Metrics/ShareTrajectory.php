@@ -13,18 +13,8 @@ use App\Models\Project;
 use InvalidArgumentException;
 
 /**
- * Each participant's turn share and word share after every spoken turn, both
- * cumulative and over the last few turns — the curve the sample plan reads to
- * decide how long a run must be before its shares have settled.
- *
- * It reads its turns through SpokenTurns, so the curve's last cumulative point
- * is exactly what SpeakingShares reports for the whole run.
- *
- * Why both views: a cumulative share flattens by arithmetic alone, since after
- * n turns one more turn moves it by at most about 1/n. A flat cumulative curve
- * therefore only says the average is pinned down. Whether the discussion itself
- * has stopped shifting shows in the rolling share, which forgets everything
- * older than the window.
+ * Cumulative and rolling shares after every spoken turn, read through SpokenTurns. Cumulative
+ * shares flatten by arithmetic (~1/n); only the rolling share shows a settled process.
  */
 class ShareTrajectory
 {

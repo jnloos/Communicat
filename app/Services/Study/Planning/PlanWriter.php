@@ -13,12 +13,8 @@ use App\Services\Study\Studies\Study;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Thesis study, see docs/study.md.
- *
- * Opens planned runs as ordinary projects and experts (spec 3).
- * Idempotent: everything is found again by its content-derived uuid, so a
- * second call writes nothing and an interrupted one continues. One transaction
- * per instance, so an abort leaves whole instances only.
+ * Opens planned runs as projects and experts, idempotent by content-derived uuid. One transaction per unit, so an
+ * abort leaves whole units only.
  */
 final class PlanWriter
 {
@@ -124,11 +120,8 @@ final class PlanWriter
     }
 
     /**
-     * Planned full names that another persona already carries (a pilot or probe
-     * persona): two people of one name in the data could not be told apart.
-     * A name may come back from earlier planned batches of this study under another uuid
-     * (another batch's topic and text), so this study's own personas are read
-     * from every batch up to the last one planned, not from these plans alone.
+     * Planned full names already held by a persona outside this study's plan up to the last planned batch. Two people
+     * of one name could not be told apart in the data.
      *
      * @param  list<Run>  $plans
      * @return list<string>

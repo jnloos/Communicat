@@ -7,9 +7,8 @@ use App\Services\Study\Studies\Study;
 use InvalidArgumentException;
 
 /**
- * A study of a different design than the main one: two batches A and B, two runs each, five agents, no focus, duo,
- * block or scenario. It implements Study and nothing else, so it shows what a study needs: no code outside tests/
- * knows it (DummyStudyTest registers it in config('study.studies')).
+ * A study of another design (two batches, five agents, no focus, duo, block or scenario) that
+ * implements only Study. No code outside tests/ knows it.
  */
 final class DummyStudy implements Study
 {

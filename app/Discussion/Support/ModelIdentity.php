@@ -3,14 +3,8 @@
 namespace App\Discussion\Support;
 
 /**
- * Whether the model a response names is the model that was asked for.
- *
- * Exact comparison would cry wolf twice: a gateway prefixes the provider
- * ("openai/gpt-5-mini" asked, "gpt-5-mini" answered) and OpenAI answers with a
- * dated snapshot ("gpt-5-mini-2025-08-07"). So the base name after the last "/"
- * must equal the answer or be followed by nothing but a date suffix. A looser
- * "starts with" would let "gpt-5-mini" pass for "gpt-5", the very downgrade a
- * gateway could make unnoticed; a bare "-" boundary is not enough for that.
+ * Whether the served model is the requested one, ignoring a provider prefix and a date suffix.
+ * Stricter than starts-with, so gpt-5-mini never passes for gpt-5.
  */
 final class ModelIdentity
 {

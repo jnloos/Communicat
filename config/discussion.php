@@ -16,19 +16,11 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Pipeline und Memory
+    | Pipeline and memory
     |--------------------------------------------------------------------------
-    | default_pipeline    — kurzer Klassenname aus app/Discussion/Pipelines.
-    | summarize_threshold — x: Summarize läuft, sobald mindestens x unzusammen-
-    |                       gefasste Nachrichten vorliegen.
-    | summarize_oldest    — y: dann werden genau die y ältesten davon in das
-    |                       Long-Term-Memory verdichtet; die restlichen x - y
-    |                       bleiben wörtlich in der History.
-    |
-    | Beide sind nur Voreinstellungen: ein Projekt kann sie in den Spalten
-    | projects.summarize_threshold / projects.summarize_oldest überschreiben
-    | (siehe Project::summarizeThreshold() / summarizeOldest()). y muss kleiner
-    | als x sein, sonst bliebe nach dem Verdichten keine History übrig.
+    | Defaults a project may override (Project::summarizeThreshold()/summarizeOldest()).
+    | Summarize folds the `summarize_oldest` oldest messages once `summarize_threshold`
+    | are unsummarized; oldest must be smaller than threshold.
     */
     'default_pipeline' => env('DISCUSSION_DEFAULT_PIPELINE', 'RoundRobinPipeline'),
     'summarize_threshold' => (int) env('DISCUSSION_SUMMARIZE_THRESHOLD', 40),
@@ -36,32 +28,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Verlauf der Redeanteile
+    | Share trajectory
     |--------------------------------------------------------------------------
-    | share_window — über wie viele der letzten gesprochenen Turns der gleitende
-    |                Anteil gebildet wird (ShareTrajectory). Der kumulative
-    |                Anteil glättet sich rein rechnerisch (ein Turn verschiebt
-    |                ihn nach n Turns um höchstens ~1/n); erst ein stabiler
-    |                gleitender Anteil zeigt, dass der Prozess selbst stationär
-    |                ist. Kleiner = empfindlicher, aber verrauschter (ein Turn
-    |                bewegt ihn um 1/share_window).
+    | Window (spoken turns) of the rolling share in ShareTrajectory. Smaller = more sensitive, noisier.
     */
     'share_window' => (int) env('DISCUSSION_SHARE_WINDOW', 20),
 
     /*
     |--------------------------------------------------------------------------
-    | Aufbewahrung der Prompt-Texte
+    | Prompt text retention
     |--------------------------------------------------------------------------
-    | prompt_retention_hours — wie lange prompt_logs.prompt den vollen Text
-    |                          behält, in Stunden. Danach packt prompts:prune
-    |                          die Texte pro Projekt mit zstd (Level 19,
-    |                          braucht ext-zstd) komprimiert in
-    |                          prompt_archives (lesbar über PromptLog::prompt_text,
-    |                          das Debug-Panel entpackt selbst);
-    |                          Antwort, Reasoning, Tokens, Status und Fehler
-    |                          bleiben. 0 behält alle Prompts. Die Texte sind
-    |                          Debug-Material und waren 95 % der Datenbank
-    |                          (709 von 815 MB am 13.10.2026).
+    | Hours a prompt text stays in `prompt_logs`; then `prompts:prune` archives it (zstd, needs ext-zstd).
+    | 0 = keep forever.
     */
     'prompt_retention_hours' => (int) env('PROMPT_RETENTION_HOURS', 24),
 

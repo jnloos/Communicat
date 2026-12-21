@@ -65,12 +65,7 @@ class JudgeSelectorTest extends TestCase
         $this->assertFalse($selection->tieBroken);
     }
 
-    /**
-     * The judge picks one draft, so there is nothing to tie: a scale let two
-     * drafts share the top mark, and the floor then went to a random draw in up
-     * to half the turns of a cell -- the study's null hypothesis standing in for
-     * a decision.
-     */
+    /** The judge picks from a closed list of the drafters' tokens. */
     public function test_only_the_drafts_on_the_table_can_be_chosen(): void
     {
         FakeAgents::always(JudgeAgent::class, ['speaker' => $this->project->promptIdOf($this->experts[0]), 'reasoning' => 'Nur zwei Entwürfe.']);

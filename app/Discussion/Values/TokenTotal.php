@@ -3,11 +3,8 @@
 namespace App\Discussion\Values;
 
 /**
- * A turn's token count for one figure (in, out, reasoning), summed over its
- * calls. A call that did not report the figure is NULL, never 0, so the sum
- * is either complete (every call reported), partial (some did) or absent
- * (none did). The study export takes only a complete sum; the debug panel
- * shows a partial one as a lower bound.
+ * A turn's summed tokens for one figure; a call that did not report it is null, never 0.
+ * exact() returns only a complete sum.
  */
 final readonly class TokenTotal
 {

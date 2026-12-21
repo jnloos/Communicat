@@ -23,24 +23,21 @@ use Laravel\Ai\Responses\Data\FinishReason;
 use Laravel\Ai\Responses\StructuredAgentResponse;
 
 /**
- * What every model call in this study shares. The metadata travels with the
- * agent because the SDK hands the agent instance to its Step events, which is
- * where prompt_logs gets written.
- *
- * The renderer is resolved from the container instead of injected: agents are
- * built with `new` inside closures that cross a process boundary when prompts
- * run in parallel, so the object must stay free of bound services.
+ * Base of every study model call; the metadata rides on the agent because the SDK passes the
+ * agent to its step events. Services resolve from the container, since agents cross process
+ * boundaries.
  */
 abstract class StudyAgent implements Agent, HasProviderOptions, HasStructuredOutput
 {
     use Promptable {
-        // The trait's own prompt() stays reachable under this name; the override
-        // below is what callers get. A class method beats a trait method, so the
-        // alias is the only way back to the original.
+        // The alias keeps the trait's prompt() reachable behind the override.
         prompt as private promptThroughSdk;
     }
 
     /**
+     * Schema as class name plus scalar args, so the agent survives the ParallelPrompts
+     * boundary.
+     *
      * @param  class-string<ResponseSchema>|null  $schema  the shape the answer must have
      * @param  array<int, mixed>  $schemaArgs  constructor arguments for that schema
      *
@@ -61,11 +58,7 @@ abstract class StudyAgent implements Agent, HasProviderOptions, HasStructuredOut
         public readonly array $schemaArgs = [],
     ) {}
 
-    /**
-     * The SDK asks every agent for its schema and requests structured output
-     * only when the array is non-empty, so an agent without one behaves exactly
-     * as before.
-     */
+    /** An empty array means no structured output is requested. */
     public function schema(JsonSchema $json): array
     {
         return $this->schema === null ? [] : (new ($this->schema)(...$this->schemaArgs))->fields($json);
@@ -94,34 +87,9 @@ abstract class StudyAgent implements Agent, HasProviderOptions, HasStructuredOut
     }
 
     /**
-     * The reasoning parameters each provider expects.
-     *
-     * Every branch below was verified against the live API on 26 September
-     * 2026, not just against the SDK source -- the previous shapes were carried
-     * over from the old adapters and two of the three were wrong:
-     *
-     * - **Anthropic** takes `thinking` as `{type: adaptive, display: summarized}`
-     *   and reports reasoning tokens for it. It does NOT take `output_config`:
-     *   sending `output_config.effort` makes it answer with
-     *   `stop_reason: refusal` and a contribution cut off mid-sentence, which
-     *   this codebase then correctly threw away as a refusal. `{type: enabled,
-     *   budget_tokens: N}` is rejected with a 400. There is therefore no way to
-     *   set a reasoning effort here, so a model key that configures one throws
-     *   rather than having it silently dropped -- run_config must never claim a
-     *   level the provider never received.
-     * - **Gemini** takes no reasoning options at all. `thinkingConfig` is
-     *   rejected with "Unknown parameter", in camelCase and snake_case alike.
-     *   Thinking is on by default and the usage block reports its tokens, which
-     *   is the only part of it the study records.
-     * - **OpenAI** keeps `reasoning.effort`; untested against the live API
-     *   because the account has no credit.
-     * - **openai-compatible** (the OmniRoute gateway) speaks Chat Completions,
-     *   where the effort is the flat `reasoning_effort` and the output cap is
-     *   `max_completion_tokens`. Not yet seen against a live gateway; whether
-     *   OmniRoute forwards `reasoning_effort` upstream is unverified.
-     *
-     * The SDK passes the provider's configured *name* ('omniroute'), not its
-     * driver, so a name that is no Lab is resolved through the model's driver.
+     * Reasoning options per driver: OpenAI reasoning.effort, Anthropic adaptive thinking,
+     * Gemini none, openai-compatible flat fields. An effort a provider cannot take throws, so
+     * run_config never claims it.
      */
     public function providerOptions(Lab|string $provider): array
     {
@@ -134,9 +102,8 @@ abstract class StudyAgent implements Agent, HasProviderOptions, HasStructuredOut
             );
         }
 
-        // Gemini and Anthropic have no effort knob we can set. Swallowing a
-        // configured one would leave run_config describing a run that never
-        // happened, so it is an error rather than a default.
+        // Gemini and Anthropic have no effort knob; dropping one silently would falsify
+        // run_config.
         if (($lab === Lab::Gemini || $lab === Lab::Anthropic) && $effort !== null) {
             throw new InvalidArgumentException(sprintf(
                 '%s has no reasoning-effort parameter this SDK can set; model key [%s] configures one.',
@@ -165,15 +132,8 @@ abstract class StudyAgent implements Agent, HasProviderOptions, HasStructuredOut
     }
 
     /**
-     * Promptable::prompt() is public, and a caller reaching for it directly gets
-     * config('ai.default') — the SDK's default *provider* — instead of this
-     * project's model. That is a run with mixed model families which leaves no
-     * trace: not in job_logs, not in prompt_logs.provider, and not in the failover
-     * guard. ask() is the way in, and this override makes every other route fail
-     * loudly rather than quietly corrupt a cell of the study.
-     *
-     * Signature copied verbatim from the trait; any drift here would be a fatal
-     * incompatibility rather than a guard.
+     * Only ask() may reach the model: a direct prompt() would use the SDK's default provider
+     * and leave no trace. The signature must match the trait exactly.
      */
     public function prompt(
         AgentInput|UserMessage|Decisions|string $prompt,
@@ -217,14 +177,8 @@ abstract class StudyAgent implements Agent, HasProviderOptions, HasStructuredOut
     }
 
     /**
-     * The rejection rule: an empty answer after trim, or a finish reason of
-     * ContentFilter (a provider refusal), disqualify a response. Static and shared with RecordPromptLog, which applies
-     * the same rule to StepCompleted so a refused or empty answer lands in
-     * prompt_logs as status 'failed' instead of 'ok' — ensureAnswered() below only
-     * ever sees that outcome after RecordPromptLog's listener has already run for
-     * the same event, so the two must agree on what counts as a rejection.
-     *
-     * Returns the reason to record, or null when the response is usable.
+     * Shared rejection rule (empty text or ContentFilter); RecordPromptLog applies it too, so
+     * logs and ask() agree. Returns the reason, or null.
      */
     public static function rejectionReason(string $text, ?FinishReason $finishReason): ?string
     {
@@ -240,18 +194,8 @@ abstract class StudyAgent implements Agent, HasProviderOptions, HasStructuredOut
     }
 
     /**
-     * The guard the provider adapters carried: an empty or refused answer never
-     * reaches a stage.
-     *
-     * With a schema the response text is the encoded JSON and therefore never
-     * empty, so this no longer protects a stage from an empty *field*. Each
-     * stage checks its own required fields for that reason -- Summarize most of
-     * all, because an empty summary would overwrite the study's long-term memory
-     * while the turn still counted as a success.
-     *
-     * A refusal is only reachable through the last step: AgentResponse carries no
-     * finish reason of its own, and Anthropic's `refusal` stop reason arrives as
-     * FinishReason::ContentFilter (Anthropic/Concerns/ParsesTextResponses.php:226).
+     * Rejects an empty or refused answer; stages still check their own fields, since schema
+     * JSON is never empty. A refusal is read from the last step's finish reason.
      */
     private function ensureAnswered(AgentResponse $response): void
     {

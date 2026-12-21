@@ -26,9 +26,8 @@ class StudyWatcher
     }
 
     /**
-     * A pause is the cause of the standstill and has its own alert, so the standstill is not
-     * judged while it lasts (neither raised nor cleared) nor for stale_after_minutes after it
-     * was last seen: the last turn is older than the pause, which says nothing about the workers.
+     * Skips the standstill check during a pause and for stale_after_minutes after it. The pause has its own alert,
+     * and the last turn predates it.
      */
     private function syncStandstill(StudySnapshot $snapshot): void
     {

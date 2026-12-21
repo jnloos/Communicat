@@ -7,9 +7,8 @@ use Illuminate\Queue\Events\Looping;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * "Some study worker is alive", written from the queue loop. Looping fires on every round,
- * also when the queue is empty or a job backs off, where a signal written by jobs would look
- * like a dead worker. One shared signal, last writer wins; at most every 15 s per process.
+ * Shared "a study worker is alive" signal, written from the queue loop at most every 15 s per process. Looping fires
+ * even on an idle queue, unlike a signal written by jobs.
  */
 class WorkerHeartbeat
 {

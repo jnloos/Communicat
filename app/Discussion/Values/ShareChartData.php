@@ -6,16 +6,8 @@ use App\Discussion\Support\LocaleNumber;
 use Closure;
 
 /**
- * One run's shares shaped for the Flux charts of the statistics flyout: the
- * two pies (turn share, word share) and the trajectory's lines and rows.
- *
- * It computes no share itself — those come from SpeakingShares and
- * ShareTrajectory — it only rearranges a report and a trajectory into the
- * rows Flux reads, formatted for the reader's locale. It needs nothing beyond
- * translations and that formatting, so it lives with the values it presents.
- *
- * A participant's colour comes from its seat index, the same index the pies,
- * the lines and the table use, so one participant keeps one colour throughout.
+ * One run's shares shaped for the flyout's Flux charts; it computes no share itself. The colour
+ * follows the seat index in every chart.
  */
 final readonly class ShareChartData
 {
@@ -119,17 +111,8 @@ final readonly class ShareChartData
     }
 
     /**
-     * One row per participant for a Flux pie: the value, the label, and the
-     * colour.
-     *
-     * The key must be spelled `color`: Flux reads `datum.color` and paints
-     * `var(--color-<name>-500)`, and an unknown name silently falls back to a
-     * hash of the label — which would give the same participant two different
-     * colours in the two charts.
-     *
-     * `share` is pre-formatted here rather than in the chart: the tooltip prints
-     * whatever the datum holds, and the locale's separators are a server-side
-     * concern.
+     * One Flux pie row per speaker. The key must be `color`, or Flux hashes the label to a
+     * different colour.
      *
      * @param  Closure(SpeakerShare): int  $amount  the unit's absolute value
      * @param  Closure(SpeakerShare): float  $fraction  the same unit as a share, 0..1
@@ -142,8 +125,7 @@ final readonly class ShareChartData
         foreach ($this->report->speakers as $index => $share) {
             $value = $amount($share);
 
-            // Flux drops a zero sector anyway; leaving it out keeps the payload
-            // honest. A participant who never spoke stays visible in the table.
+            // Flux drops zero sectors anyway; silent participants stay in the legend.
             if ($value > 0) {
                 $rows[] = [
                     'name' => $share->name,

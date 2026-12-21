@@ -9,10 +9,7 @@
     'oldestSuggestions' => [10, 20, 30],
 ])
 
-{{-- The run's settings in the project forms (create and edit), inside their
-     accordion: pipeline, provider and model, then the two summarization
-     numbers. Bound to the parent's ProjectForm, so both forms validate and
-     store them alike. The numbers are free text with suggestions. --}}
+{{-- Run settings of the create and edit forms, bound to ProjectForm. --}}
 @php
     $help = fn (string $key) => $withHelp ? __("projects.fields.{$key}_help") : null;
     // What each pipeline does, by class name; one without a text shows none.
@@ -34,11 +31,7 @@
             @endforeach
         </flux:select>
 
-        {{-- The text of the pipeline chosen right now. $wire.form.pipeline changes in
-             the browser at once, although the select is deferred. Same callout as
-             the info boxes of Settings → Tags and Attributes. The text has a fixed
-             minimum height (the longest runs to four lines), so Provider and Model
-             below do not jump when the pipeline changes; aria-live announces it. --}}
+        {{-- Text of the currently chosen pipeline, live from $wire. Fixed min height so the fields below do not jump. --}}
         <div x-data="{ info: @js($pipelineInfo) }" x-show="info[$wire.form.pipeline]" x-cloak>
             <flux:callout icon="information-circle">
                 <flux:callout.text x-text="info[$wire.form.pipeline]" aria-live="polite" class="min-h-20" data-pipeline-info></flux:callout.text>

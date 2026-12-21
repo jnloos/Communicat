@@ -10,10 +10,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 /**
- * A managed attribute of a persona ("origin", "gender"). Two templates turn an
- * expert's free-text value into prompt text: the sentence the expert reads about
- * itself and the phrase the others read in the participants list. Both hold
- * `:value`; nothing but a plain replacement is ever applied to them.
+ * A managed persona attribute ("origin", "gender"). Two templates turn its value into the
+ * self sentence and the roster phrase by plain `:value` replacement.
  */
 class PersonaAttribute extends Model
 {
@@ -21,7 +19,7 @@ class PersonaAttribute extends Model
 
     public const PLACEHOLDER = ':value';
 
-    /** The attribute that carries what used to be the fixed role field ("Teacher", "CEO"). */
+    /** The attribute that holds the role ("Teacher", "CEO"). */
     public const ROLE = 'Role';
 
     /** The one definition of the Role's default templates: role(), the legacy-run bridge and the tests read these. */

@@ -7,8 +7,6 @@ use App\Services\Study\Studies\Study;
 use RuntimeException;
 
 /**
- * Thesis study, see docs/study.md.
- *
  * The one entry for study:plan: prepare() → preview() → apply().
  */
 final class StudyPlanning

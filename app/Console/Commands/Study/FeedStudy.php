@@ -14,9 +14,8 @@ use App\Services\Study\Watch\Notifier;
 use Illuminate\Console\Command;
 
 /**
- * The batch feed's tick (scheduler, every minute): when no run of the current batch has a
- * job row a worker can take or has taken, queue the next batch with open runs. Parked runs wait
- * as delayed rows and do not hold the next batch back. Each step is a batch_done message (dashboard + Discord).
+ * Scheduler tick: queues the next batch with open runs once no job of the current batch is pending.
+ * Parked runs do not hold it back.
  */
 class FeedStudy extends Command
 {

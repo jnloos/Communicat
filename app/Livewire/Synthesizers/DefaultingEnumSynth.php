@@ -7,13 +7,8 @@ use BackedEnum;
 use Livewire\Mechanisms\HandleComponents\Synthesizers\Synth;
 
 /**
- * Livewire's own EnumSynth hydrates an update with `from()`, so a browser that
- * sends a value outside the enum ends the request with a ValueError — a 500.
- * For a backed enum that names a default (HasDefault), this synthesizer reads
- * an unknown, empty or non-scalar value as that default instead.
- *
- * Registered in front of EnumSynth, it claims only those enums; every other
- * enum keeps Livewire's strict behaviour.
+ * Reads an unknown, empty or non-scalar value of a HasDefault enum as its default instead of a ValueError 500.
+ * Registered before EnumSynth; other enums stay strict.
  */
 class DefaultingEnumSynth extends Synth
 {

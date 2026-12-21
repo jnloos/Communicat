@@ -7,12 +7,8 @@ use App\Models\Project;
 use InvalidArgumentException;
 
 /**
- * Resolves a tie without favouring anyone. Deterministic on purpose: the draw
- * comes from the project's seed and the turn index, so a rerun of the same run
- * makes the same choices — projects.seed exists for exactly this.
- *
- * No RNG state is touched (no mt_srand): a global seed would leak into whatever
- * else draws random numbers in the same process.
+ * Breaks ties with a reproducible draw from projects.seed and the turn index. Touches no global
+ * RNG state.
  */
 class TieBreaker
 {

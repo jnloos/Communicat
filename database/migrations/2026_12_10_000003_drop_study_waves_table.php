@@ -1,8 +1,6 @@
 <?php
 
-// Thesis study, see docs/study.md. Waves are gone: study:plan writes a scenario range straight from the
-// manifest folder, the feed and study:verify read the runs by their study and scenario tags, and
-// study:replace recomputes a run from the manifest folder as it is now.
+// Waves are gone: runs are read by their study and scenario tags.
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;

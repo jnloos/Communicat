@@ -9,12 +9,7 @@
     'submitLabel' => null, {{-- defaults to "Save" --}}
 ])
 
-{{--
-    A small centred dialog with one text field: creating or renaming a group,
-    renaming a project or a question. Inline editing would fight Flux's
-    disclosure buttons and link items, so every name is set here, in the house
-    modal pattern (x-modal-header, x-modal-footer with cancel and confirm).
---}}
+{{-- One-field dialog for creating or renaming groups and projects. --}}
 <flux:modal :name="$name" class="md:w-96">
     <form wire:submit.prevent="{{ $submit }}" class="space-y-6">
         <x-modal-header :heading="$heading" :subheading="$subheading" />

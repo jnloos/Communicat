@@ -3,10 +3,8 @@
 namespace App\Services\Tags;
 
 /**
- * How a tag name given as text finds its category or value: case and
- * surrounding space do not count. Shared by the statistics templates, the
- * import and the study export's column names, so a name one of them finds
- * the others find too.
+ * Matches tag names ignoring case and surrounding space. Statistics templates, import and study export all use it, so
+ * they resolve names alike.
  */
 final class TagNames
 {

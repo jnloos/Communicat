@@ -45,10 +45,7 @@ class InitExpertsCommandTest extends TestCase
     }
 
     /**
-     * One entry is one knowledge profile and becomes one persona per role label:
-     * the same description under the label it wears in the status condition and
-     * under the one it wears in the equal condition. That is what lets a run swap
-     * the title without changing anything else about the agent.
+     * One profile becomes one persona per role label, so a run can swap the title and nothing else.
      */
     public function test_one_entry_becomes_one_persona_per_role(): void
     {
@@ -119,8 +116,8 @@ class InitExpertsCommandTest extends TestCase
     }
 
     /**
-     * A profile that wears the same label in both conditions -- a rank-and-file
-     * seat in a graded scenario such as the office -- is one persona, not two.
+     * A profile with the same label in both conditions (e.g. an office rank-and-file seat) stays
+     * one persona.
      */
     public function test_a_profile_with_one_label_for_both_conditions_becomes_one_persona(): void
     {
@@ -136,9 +133,8 @@ class InitExpertsCommandTest extends TestCase
     }
 
     /**
-     * The shipped catalogue must stay importable, and every profile must carry
-     * exactly the labels it is configured with -- no stale persona left behind
-     * when a scenario's roles change.
+     * The shipped catalogue imports, and each profile carries exactly its configured labels, no
+     * stale persona.
      */
     public function test_the_shipped_catalogue_imports_every_configured_label(): void
     {

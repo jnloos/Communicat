@@ -10,12 +10,8 @@ return new class extends Migration
     private const LISTED = 50;
 
     /**
-     * Two jobs of one study run that both read max(turn_index) would write the same turn twice.
-     * A unique index makes the database refuse the second (TurnRunner steps aside). NULL turn
-     * indexes stay allowed: a unique index treats each NULL as distinct on MySQL and SQLite.
-     *
-     * Existing duplicates are listed and stop the migration: it never deletes or changes a row,
-     * a person decides which turn is the real one.
+     * Stops two jobs writing the same turn. Existing duplicates abort the migration;
+     * a person decides which row stays.
      */
     public function up(): void
     {

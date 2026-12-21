@@ -11,11 +11,7 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 
 /**
- * The job report as a page of its own, for any project the user can reach.
- *
- * The same report also opens as a flyout inside a discussion (JobDebugFlyout).
- * What this one adds is the project picker and a deep link; everything about
- * rendering a report lives in ShowsJobReport.
+ * The job report as its own page, with project picker and deep link; rendering lives in ShowsJobReport.
  */
 class JobDebugPanel extends Component
 {
@@ -35,9 +31,7 @@ class JobDebugPanel extends Component
     }
 
     /**
-     * The id comes from the client, so every change is checked against the access
-     * rule. The page then reloads for the new project: live updates come over the
-     * project's own channel, and Echo subscriptions are fixed when a component mounts.
+     * The id is client-writable, so check access, then reload: Echo channels are fixed at mount.
      */
     public function updatedProjectId(): void
     {

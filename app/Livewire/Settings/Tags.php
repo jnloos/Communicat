@@ -39,7 +39,7 @@ class Tags extends Component
 
     public string $renameTo = '';
 
-    /** Livewire boots the component on every request, the mount and each update alike. */
+    /** Every request, updates included: route middleware guards only the first. */
     public function boot(): void
     {
         Gate::authorize('admin');

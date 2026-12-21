@@ -5,9 +5,7 @@ namespace App\Discussion;
 use Throwable;
 
 /**
- * An error that no later turn of the same run can get past (a missing or wrong
- * key, a rejected request): TurnRunner records the failed turn and then lets the
- * exception out of run(), so the headless runner and the queue job stop instead
- * of failing the same way, and paying the team model, for every remaining turn.
+ * An error no later turn can get past, such as a missing key or a rejected request. TurnRunner
+ * logs the turn, then rethrows so the run stops.
  */
 interface AbortsRun extends Throwable {}

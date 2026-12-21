@@ -52,7 +52,7 @@ class UserCommandsTest extends TestCase
         $this->assertSame(0, User::count());
     }
 
-    /** A second run used to fail on demouser-1; it numbers on, with timestamps set. */
+    /** A second run numbers on after the existing demo users and sets timestamps. */
     public function test_bulk_creation_numbers_on_across_runs(): void
     {
         config(['app.url' => 'https://communicat.test']);

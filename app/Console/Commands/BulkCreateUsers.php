@@ -36,9 +36,8 @@ class BulkCreateUsers extends Command
     }
 
     /**
-     * Numbers on from the highest demo user already there, so a second run
-     * adds users instead of failing on demouser-1. Created one by one, so the
-     * timestamps are set and the 'hashed' cast hashes the password.
+     * Numbers on from the highest existing demo user, so a rerun adds users.
+     * Created one by one so the `hashed` cast applies.
      *
      * @return array<string, string> email => plain password
      */

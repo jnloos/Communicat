@@ -5,14 +5,8 @@ namespace App\Discussion\Values;
 use Illuminate\Contracts\Support\Arrayable;
 
 /**
- * One run's speaking shares: the study's two primary measures side by side.
- *
- * Turn share counts how often an agent got the floor, conversation share how
- * much text it contributed. They can diverge, and that divergence is the point
- * — so both live in one report rather than being computed apart.
- *
- * Length is counted in words, never in model tokens: the tokenizers of the
- * model families differ, which would bias the very contrast the study draws.
+ * One run's two primary measures side by side: turn share and conversation share. Lengths are
+ * words, never model tokens.
  */
 /** @implements Arrayable<string, array<mixed>> */
 final readonly class ShareReport implements Arrayable
@@ -26,11 +20,7 @@ final readonly class ShareReport implements Arrayable
     public function __construct(
         public array $speakers,
         public int $spokenTurns,
-        /**
-         * Turns that failed before producing a contribution. They are invisible
-         * in the shares by construction, and the research plan asks for failure
-         * rates to be reported rather than quietly filtered (Campedelli2024).
-         */
+        /** Turns that failed without speaking, reported as a failure rate (Campedelli2024). */
         public int $failedTurns,
         public int $totalWords,
         public float $turnGini,

@@ -10,8 +10,6 @@ use Random\Engine\Xoshiro256StarStar;
 use Random\Randomizer;
 
 /**
- * Thesis study, see docs/study.md.
- *
  * Queues the unfinished runs among the given projects: what `study:queue` does, shared with the
  * dashboard and the batch feed. Finished, superseded and unbudgeted runs are skipped, and a run
  * already queued is not queued again.

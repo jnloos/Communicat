@@ -3,10 +3,8 @@
 namespace App\Discussion\Values;
 
 /**
- * One model answer. Deliberately narrow: these objects cross a process boundary
- * when prompts run in parallel, so nothing here may hold a connection or a
- * response object. reasoningTokens stays nullable — not every provider reports it,
- * and null must not be confused with zero.
+ * One model answer, kept narrow because it crosses the process boundary. A null reasoningTokens
+ * means not reported, not zero.
  */
 final readonly class Completion
 {
@@ -26,10 +24,8 @@ final readonly class Completion
     ) {}
 
     /**
-     * A text field of the structured answer, trimmed; '' when it is missing or
-     * not a string. A schema is a request on some providers, not a guarantee,
-     * so a field may arrive as a list or a number -- the caller then sees an
-     * empty field and falls back, instead of a TypeError ending the run.
+     * A trimmed text field of the structured answer, '' when missing or not a string. Providers
+     * do not always enforce the schema, so callers fall back instead of throwing.
      */
     public function field(string $key): string
     {

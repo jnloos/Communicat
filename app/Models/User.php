@@ -16,11 +16,6 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
-    /**
-     * Stable, type-prefixed token used to reference this contributor inside
-     * prompts and structured LLM outputs ("U3"). The "U" prefix distinguishes
-     * users from experts (seat tokens, "S2") so a partner reference is never ambiguous.
-     */
     protected function promptId(): Attribute
     {
         return Attribute::get(fn () => 'U'.$this->id);

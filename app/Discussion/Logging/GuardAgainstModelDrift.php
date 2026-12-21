@@ -8,15 +8,8 @@ use App\Discussion\Support\ModelIdentity;
 use Laravel\Ai\Events\StepCompleted;
 
 /**
- * A gateway may answer with another model than the one asked for (a combo, a
- * fallback inside the gateway); the SDK's failover guard cannot see that. It
- * throws ModelDrifted, which ends the run (AbortsRun). Registered after
- * RecordPromptLog, so the call is on record with its model_served first. The SDK
- * dispatches StepCompleted outside its own catch and rethrows from prompt(), so
- * the exception reaches TurnRunner (GuardAgainstModelDriftTest drives that path).
- *
- * Providers whose responses only echo the requested id are skipped, since the
- * comparison would hold by construction.
+ * Throws ModelDrifted when a gateway answers with another model; providers that only echo the
+ * request are skipped. Registered after RecordPromptLog, so the call is logged first.
  */
 class GuardAgainstModelDrift
 {

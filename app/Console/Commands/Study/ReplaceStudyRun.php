@@ -7,7 +7,7 @@ use App\Services\Study\Control\ControlRefused;
 use App\Services\Study\Control\ReplaceRun;
 use Illuminate\Console\Command;
 
-/** Thesis study, see docs/study.md and Control\ReplaceRun, which does the work. */
+/** `study:replace`; logic in Control\ReplaceRun. */
 class ReplaceStudyRun extends Command
 {
     protected $signature = 'study:replace

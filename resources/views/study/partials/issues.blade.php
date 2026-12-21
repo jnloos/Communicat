@@ -1,4 +1,3 @@
-{{-- Thesis study, see docs/study.md. --}}
 <div class="mt-6 grid gap-6 lg:grid-cols-2">
     <flux:card>
         <flux:heading>{{ __('study.progress.disruptions') }}</flux:heading>

@@ -1,11 +1,9 @@
 <div class="flex flex-col gap-6">
     <x-auth-header :title="__('login.register.heading')" :description="__('login.register.description')" />
 
-    {{-- Session Status --}}
     <x-auth-session-status class="text-center" :status="session('status')" />
 
     <form wire:submit="register" class="flex flex-col gap-6">
-        {{-- Name --}}
         <flux:input
             wire:model="name"
             :label="__('common.fields.name')"
@@ -16,7 +14,6 @@
             :placeholder="__('login.register.full_name')"
         />
 
-        {{-- Email Address --}}
         <flux:input
             wire:model="email"
             :label="__('common.fields.email')"
@@ -26,7 +23,6 @@
             :placeholder="__('login.email_placeholder')"
         />
 
-        {{-- Password --}}
         <flux:input
             wire:model="password"
             :label="__('common.fields.password')"
@@ -36,7 +32,6 @@
             :placeholder="__('common.fields.password')"
         />
 
-        {{-- Confirm Password --}}
         <flux:input
             wire:model="password_confirmation"
             :label="__('login.register.confirm_password')"

@@ -133,10 +133,8 @@ class JobDebugFlyoutTest extends TestCase
     }
 
     /**
-     * The flyout carries no pause control. Reading a report in peace is what the
-     * standalone debug page is for; here the report belongs to the run in front
-     * of you, and a control that silently detaches it from that run is a way to
-     * read stale numbers without noticing.
+     * A pause would detach the report from the running turn and show stale numbers. Use the
+     * standalone debug page to read in peace.
      */
     public function test_the_flyout_offers_no_pause_control(): void
     {
@@ -146,8 +144,7 @@ class JobDebugFlyoutTest extends TestCase
     }
 
     /**
-     * What replaced pausing: a flyout nobody has open ignores the broadcast, so a
-     * running discussion does not re-query the report on every single turn.
+     * A closed flyout ignores the broadcast, so a running discussion does not re-query each turn.
      */
     public function test_a_closed_flyout_ignores_a_live_update(): void
     {
@@ -161,8 +158,8 @@ class JobDebugFlyoutTest extends TestCase
     }
 
     /**
-     * TurnRunner broadcasts JobLogged twice per turn — once when the job opens
-     * as 'running', once when it closes. An open flyout must follow along.
+     * TurnRunner broadcasts JobLogged when a job opens and when it closes; an open flyout follows
+     * both.
      */
     public function test_an_open_flyout_picks_up_a_new_job(): void
     {

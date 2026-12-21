@@ -8,10 +8,8 @@ use App\Services\Tags\TagNames;
 use Illuminate\Support\Collection;
 
 /**
- * One CSV column per persona attribute definition, named like the attribute.
- * A name that collides with a fixed column or a tag column (ignoring case and
- * surrounding space) gets the prefix "attribute "; one that still collides
- * gets its id as a suffix. No header overwrites another.
+ * One CSV column per attribute definition, named like it. On a clash the name gets the prefix `attribute `, then its
+ * id as suffix.
  */
 final class AttributeColumns
 {

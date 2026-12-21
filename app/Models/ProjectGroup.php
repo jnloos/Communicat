@@ -10,10 +10,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 /**
- * A drawer in one person's sidebar. A group belongs to a user, never to a
- * project: the same shared project may sit in a different group for every
- * person who reads it. Its place among its owner's other groups is the manual
- * order of the sidebar (HasPosition): a new group joins at the end.
+ * A drawer in one user's sidebar, not a property of the project: each reader files a shared project.
+ * Ordered among its owner's groups (HasPosition).
  */
 class ProjectGroup extends Model
 {
@@ -33,12 +31,8 @@ class ProjectGroup extends Model
     }
 
     /**
-     * The projects this group's owner filed here.
-     *
-     * The join runs over project_contributors.project_group_id. That column is
-     * only ever written on the owning user's own row, so the group id alone
-     * already narrows the join to that one person — no contributor filter is
-     * needed to keep another user's filing out.
+     * Projects the owner filed here. project_group_id is only written on the owner's own pivot row,
+     * so no contributor filter is needed.
      */
     public function projects(): BelongsToMany
     {

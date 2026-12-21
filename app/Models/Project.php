@@ -48,13 +48,8 @@ class Project extends Model
     }
 
     /**
-     * What the prompts reveal of every defined attribute, by attribute id -- the one
-     * place that turns the rows into levels. An attribute without a row reads `none`,
-     * so a definition added later is hidden in the projects that already exist.
-     *
-     * At most two queries (the definitions, this project's rows); a caller that
-     * resolves many projects passes the definitions once and eager-loads the
-     * `attributeVisibilityRows` relation, and then pays nothing per project.
+     * Visibility per attribute id; a missing row reads `none`, so later attributes stay hidden.
+     * Pass $definitions and eager-load attributeVisibilityRows to skip per-project queries.
      *
      * @param  Collection<int, PersonaAttribute>|null  $definitions  every definition, in order
      * @return array<int, AttributeVisibility>
@@ -195,10 +190,8 @@ class Project extends Model
     }
 
     /**
-     * A contributing expert's token in this run's prompts and structured answers:
-     * "S" and its seat ("S2"). The seat is drawn by the planner, so unlike the
-     * database id the token says nothing about when a persona was created. Null
-     * for an expert without a seat here (one who spoke and then left the run).
+     * The expert's seat token ("S2") in this run, or null without a seat.
+     * Seats are drawn, so the token hides creation order.
      */
     public function promptIdOf(Expert $expert): ?string
     {
@@ -228,10 +221,8 @@ class Project extends Model
     }
 
     /**
-     * Resolve a prompt token ("S2"/"U3") back to its contributor — the single,
-     * project-scoped entry point for turning a token the LLM returned into a model.
-     * Experts resolve by seat among the contributing experts; users against the
-     * project's participants (including the owner). Unknown/malformed tokens yield null.
+     * Resolves a prompt token ("S2"/"U3") to its contributor in this project, or null.
+     * The one entry point for tokens from the LLM.
      */
     public function contributorByPromptId(?string $token): Expert|User|null
     {
@@ -277,7 +268,7 @@ class Project extends Model
             $project->seed ??= random_int(1, 2_000_000_000);
         });
 
-        // The two rules of a started run (run_config is set with its first turn); the form checks the topic first only to name the field.
+        // A started run locks its topic and logs setting changes.
         static::updating(function (Project $project): void {
             if ($project->getOriginal('run_config') === null) {
                 return;
@@ -292,24 +283,8 @@ class Project extends Model
     }
 
     /**
-     * run_config describes the run as of its first turn. Pipeline, model and the two
-     * summarization numbers all stay editable, so a change mid-run would make that
-     * snapshot claim a condition that no longer holds: append one entry per change
-     * instead, naming the turn it took effect after. Called from the updating hook,
-     * before the new values are written.
-     *
-     * The summarization numbers are the ones that truly depend on this entry. The
-     * model leaves a trail in prompt_logs.config on every single call and the
-     * mechanism in job_logs.selection on every turn, so a switch of either can be
-     * reconstructed from the data alone — these two appear nowhere else.
-     *
-     * The numbers are compared as effective values (the accessors fall back to the
-     * configured default), so filling a null column with the value it already had
-     * is not a change of condition and records nothing.
-     *
-     * after_turn is the highest turn index that exists when the change is saved. A
-     * turn still running may pick the new values up, so read it as "from this turn
-     * onwards", not "strictly after it".
+     * Appends one run_config.changes entry per changed pipeline, model or summarize setting (effective values).
+     * after_turn is the last turn index at save time: read it as "from this turn on".
      */
     private function noteRunConfigChanges(): void
     {
@@ -360,7 +335,7 @@ class Project extends Model
         ]);
     }
 
-    /** Messages from participants (expert or user), excluding system/assistant. */
+    /** Messages with an expert or user sender; the sender-less welcome notice is excluded. */
     public function participantMessages(): HasMany
     {
         return $this->messages()->where(function ($q) {

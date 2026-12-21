@@ -6,8 +6,6 @@ use App\Services\Study\Studies\Run;
 use App\Services\Study\Studies\Study;
 
 /**
- * Thesis study, see docs/study.md.
- *
  * The one place that concatenates Study::plan() over batches.
  */
 final class BatchPlans

@@ -9,12 +9,11 @@ use App\Services\Study\Studies\MiniStudy;
 $turnTimeout = 360;
 
 return [
-    // Off by default: a release can ship the folder and keep the page and the command away.
+    // Off by default; on, it enables the study pages, routes and scheduled commands.
     'enabled' => (bool) env('STUDY_MODE', false),
 
-    // Study mode: the same switch locks the browser out of projects, personas and messages,
-    // so only study:* and the queue write them. A key of its own so the test suite can keep
-    // the module on and still drive the browser (tests/TestCase.php).
+    // Locks the browser out of projects, personas and messages while the study writes them.
+    // Separate key so tests can unlock it (tests/TestCase.php).
     'lock_ui' => (bool) env('STUDY_MODE', false),
 
     // Smoke run with canned answers instead of the model (App\Services\Study\Smoke\FakeLlm).
@@ -48,9 +47,8 @@ return [
         'turn_timeout' => $turnTimeout,
         // The per-run lock outlives the turn, so a killed worker's lock still expires before retry_after.
         'lock_seconds' => $turnTimeout + 60,
-        // A failed turn retries the same job (Laravel attempts); every park_every attempts in a row the run rests
-        // park_seconds, after max_attempts it is given up. The preregistration says such a run is replaced; resting
-        // first is a documented deviation (docs/study.md).
+        // Every `park_every` failed attempts the run rests `park_seconds`; after `max_attempts` it is given up.
+        // Resting is a documented deviation from the preregistration.
         'park_every' => 10,
         'park_seconds' => 3600,
         'max_attempts' => 30,
@@ -59,9 +57,7 @@ return [
     'breaker' => [
         // Turns in a row without a word, over all runs: with six workers practically only an outage.
         'streak_limit' => 8,
-        // signal => regex over job_logs.error. "HTTP 401" is ChildFailure::describe() (parallel tasks),
-        // "status code 401" a RequestException from a direct call; a 402 arrives as the SDK's
-        // InsufficientCreditsException, an OpenAI quota error in a body as insufficient_quota.
+        // signal => regex over `job_logs.error`: auth errors (401-403) and exhausted quota or credit.
         'fatal_patterns' => [
             'auth' => '/HTTP (?:request returned status code )?(?:401|402|403)\b/',
             'quota' => '/insufficient_quota|InsufficientCreditsException/',

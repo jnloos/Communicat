@@ -22,12 +22,7 @@ use Tests\Fakes\FakeAgents;
 use Tests\Feature\Discussion\PipelineSmokeTest;
 use Tests\TestCase;
 
-/**
- * Tags are the researcher's description of a run, never a condition of it. If
- * a category or value name ever reached a prompt, a model would see its own
- * experimental label — so every pipeline runs here with tagged personas and a
- * tagged project, and no marker may turn up in what the models were sent.
- */
+/** Tags describe a run, never condition it: no tag name may reach any pipeline's prompt. */
 class TagsInvisibleToModelsTest extends TestCase
 {
     use RefreshDatabase;

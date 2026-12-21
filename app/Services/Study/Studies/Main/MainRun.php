@@ -6,13 +6,7 @@ use App\Services\Study\Planning\TagSpec;
 use App\Services\Study\Studies\Run;
 use Ramsey\Uuid\Uuid;
 
-/**
- * Thesis study, see docs/study.md.
- *
- * One planned run of the main study (spec 2.4): which project to open, with whom on which seat.
- * Its uuid derives from the run key, so finding the project again needs no
- * table of its own.
- */
+/** Run of the main study. */
 final class MainRun implements Run
 {
     /** The tag category names the focus x duo grid of the main dashboard reads. */
@@ -62,7 +56,6 @@ final class MainRun implements Run
         return sprintf('%s:s%02d:b%02d:%s:%s', $study, $scenario, $block, $statuses, $pipeline);
     }
 
-    /** The same run again under the key `...:aN`: everything identical, only the key and so the uuid differ. */
     public function withAttempt(int $attempt): static
     {
         return new self($this->study, $this->scenario, $this->block, $this->focusStatus, $this->duoStatus, $this->pipeline, $this->seed,

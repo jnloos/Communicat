@@ -25,10 +25,7 @@ use Tests\Feature\Study\UsesTemporaryPauseFile;
 use Tests\TestCase;
 use ZipArchive;
 
-/**
- * A study of another design (DummyStudy: five agents, two batches, no focus, duo, block or scenario) plans, queues,
- * shows, verifies, replaces and exports through the generic services, without any code outside tests/ knowing it.
- */
+/** Another study design runs from plan to export through the generic services alone. */
 class DummyStudyTest extends TestCase
 {
     use RefreshDatabase;

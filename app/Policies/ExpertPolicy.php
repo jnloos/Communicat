@@ -6,13 +6,8 @@ use App\Models\Expert;
 use App\Models\User;
 
 /**
- * Personas are shared by every run, so changing one changes the study's
- * material: every verified user reads them, only admins create, change or
- * delete them. A persona a started run has read is locked (Expert::isLocked()):
- * nobody changes or deletes it, admins still change its tags, which reach no
- * model. The console (init:experts) and the admin-only bundle import write
- * experts outside this policy; the lock itself sits in the model. While the
- * study runs (STUDY_MODE), nobody changes personas in the browser at all.
+ * Everyone reads personas; only admins write them, and nobody changes a locked one (Expert::isLocked()).
+ * Console and bundle import bypass this policy; the model enforces the lock.
  */
 class ExpertPolicy
 {

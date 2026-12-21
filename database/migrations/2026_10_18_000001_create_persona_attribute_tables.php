@@ -7,11 +7,8 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Managed persona attributes (role, origin, gender, ...), the value each expert
-     * carries and what each project reveals of each attribute (none | own | all;
-     * a missing row reads as none). Name uniqueness ignoring case and surrounding
-     * space is checked in the application (PersonaAttribute::nameTaken()), like the
-     * tag names. The role is an attribute too: PersonaAttribute::role() creates it.
+     * Attribute definitions, expert values and per-project visibility (missing row = none).
+     * Name uniqueness is checked in PersonaAttribute::nameTaken().
      */
     public function up(): void
     {

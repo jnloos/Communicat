@@ -12,21 +12,8 @@ use Symfony\Component\Process\Exception\ProcessStartFailedException;
 use Throwable;
 
 /**
- * Runs several prompts at once. The SDK has no batch API — prompt() is
- * synchronous — so this stays our own code, built the way the provider adapters
- * did it before: each task builds its own agent inside the child process. The
- * payload that actually crosses the process boundary is the caller's task
- * closure itself (`ProcessDriver::run()` serialises it), so a task must stay a
- * `static` closure capturing only scalars — never `$this`-bound — or the whole
- * bound object gets dragged along and can fail to serialise.
- *
- * Every task runs guarded (guarded()): a failure comes back as a ChildFailure
- * and is thrown here as PromptTaskFailed, on every path alike -- one task,
- * the sync driver, child processes, the one-after-another fallback -- so the
- * same error counts the same in every pipeline.
- *
- * Tests must run the sync concurrency driver (see phpunit.xml): a child process
- * sees neither the in-memory SQLite nor the faked agents.
+ * Runs prompts concurrently, since the SDK has no batch API. Tasks are static closures
+ * capturing scalars; failures throw as PromptTaskFailed on every path.
  */
 class ParallelPrompts
 {
@@ -100,18 +87,8 @@ class ParallelPrompts
     }
 
     /**
-     * The same work, in this process, when no child process can be started.
-     *
-     * ProcessDriver hands the serialised closure to the child as a command-line
-     * argument, and that closure carries the rendered prompt. Once history and
-     * long-term memory have grown far enough the argument exceeds what the
-     * kernel will spawn -- "posix_spawn() failed: Argument list too long" --
-     * and from that turn on every turn fails, 32 in a row in one pilot cell.
-     *
-     * Falling back costs wall-clock time and nothing else. The tasks are
-     * independent, every prompt is rendered before any call goes out, and a
-     * task returns the same result whichever process runs it. A study run
-     * that slows down is worth having; one that dies at turn 39 is not.
+     * Sequential fallback when no child process starts, e.g. a prompt argument that exceeds the
+     * kernel limit. Slower, same results.
      *
      * @template T
      *

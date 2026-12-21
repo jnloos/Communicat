@@ -74,9 +74,8 @@ class MessageGenerator implements ShouldQueue
     }
 
     /**
-     * The job died outside TurnRunner (timeout, worker crash, database gone):
-     * switch the loop off and tell the open chats, or their buttons would keep
-     * showing a discussion that no longer runs.
+     * The job died outside TurnRunner: stop the loop and tell open chats,
+     * or their buttons keep showing a running discussion.
      */
     public function failed(?Throwable $exception): void
     {

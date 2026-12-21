@@ -15,6 +15,9 @@ use Illuminate\Contracts\JsonSchema\JsonSchema;
 class SpeakerChoiceSchema implements ResponseSchema
 {
     /**
+     * Tokens that may be picked; a non-empty list makes the field a provider-enforced enum. A
+     * free string often resolves to nobody and hands the floor to a random draw.
+     *
      * @param  array<int, string>  $tokens  the tokens that may be picked, e.g. ['S1', 'S3']
      *
      * Passing them turns the field into a closed list, which the provider

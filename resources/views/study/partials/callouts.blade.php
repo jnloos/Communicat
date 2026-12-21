@@ -1,4 +1,3 @@
-{{-- Thesis study, see docs/study.md. --}}
 @if ($notice !== null)
     <flux:callout class="mt-6" icon="information-circle" data-notice :variant="$noticeVariant" :text="$notice" />
 @endif

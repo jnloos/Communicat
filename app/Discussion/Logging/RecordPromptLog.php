@@ -12,12 +12,8 @@ use Laravel\Ai\Events\StepFailed;
 use Throwable;
 
 /**
- * Records every model call, successful or not, in prompt_logs. Failures are
- * never filtered: the study reports failure rates per model.
- *
- * Our agents carry no tools, so one prompt is exactly one step and exactly one
- * row. The prompt text only exists on the PromptingAgent event, so it is held
- * per invocation until the step that consumes it finishes.
+ * Writes every model call, failures included, to prompt_logs. The prompt text is held from
+ * PromptingAgent until its step ends.
  */
 class RecordPromptLog
 {

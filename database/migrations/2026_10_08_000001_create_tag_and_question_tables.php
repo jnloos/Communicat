@@ -7,21 +7,8 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Global tags and the statistics page's saved questions.
-     *
-     * Tags: categories with fixed values, one set for personas and one for
-     * projects. They describe a run after the fact and never reach a model.
-     * taggables carries the category as well as the value, so the unique key
-     * (taggable, category) lets the database itself enforce "at most one value
-     * per category". Deleting a value or a category cascades to its
-     * assignments. The tagged row itself has no foreign key (it is
-     * polymorphic); HasTags removes its assignments when the model is deleted.
-     *
-     * questions: one saved question per row (QuestionDefinition::toArray() in
-     * `definition`), with an optional title (`name`; null reads as "Untitled
-     * question") and the researcher's free text (`notes`). A template is the
-     * same row with `is_template` set: everyone may open and copy it, only an
-     * admin who owns it renames or deletes it.
+     * Global tags (one value per category, invisible to models) and saved statistics questions
+     * (dropped in 2026_12_19_000001).
      */
     public function up(): void
     {

@@ -7,7 +7,7 @@ use App\Services\Study\Control\ContinueRuns;
 use App\Services\Study\Control\PauseFlag;
 use Illuminate\Console\Command;
 
-/** Thesis study, see docs/study.md: study:continue, see ContinueRuns. */
+/** `study:continue`; logic in ContinueRuns. */
 class ContinueStudyRuns extends Command
 {
     use SelectsProjects;

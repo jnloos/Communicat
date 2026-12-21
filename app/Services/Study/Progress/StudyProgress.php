@@ -16,11 +16,8 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Thesis study, see docs/study.md.
- *
- * Where a study stands, for the dashboards: how many runs are done, per batch and in all, how fast turns come in,
- * whether the workers still move, what went wrong in the last hour. Generic: a run is a project with the study's
- * `study` tag, a batch its batch tag. What a study's design adds (a grid, shares) is its own dashboard's business.
+ * Generic study progress for the dashboards: runs per state and batch, turn rate, standstill, recent errors. A run is
+ * a project with the `study` tag, a batch its batch tag.
  */
 class StudyProgress
 {

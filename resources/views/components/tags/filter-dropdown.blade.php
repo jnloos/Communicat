@@ -14,13 +14,7 @@
     $tooltip = $active ? $activeLabel : $label;
 @endphp
 
-{{--
-    The tag filter's trigger and menu, shared by the sidebar and the experts
-    page. The funnel is the only sign of a filter: always the same icon, in
-    the accent colour once a value is ticked (data-filter-active), never a
-    badge. The host passes a fixed wire:key, so Livewire morphs the open
-    dropdown instead of replacing it (see x-tags.filter-menu).
---}}
+{{-- Tag filter trigger shared by sidebar and experts page; accent colour when active, never a badge. The host's fixed wire:key keeps it open across morphs. --}}
 <flux:dropdown position="bottom" :align="$align" {{ $attributes }}>
     @if ($iconOnly)
         <flux:button

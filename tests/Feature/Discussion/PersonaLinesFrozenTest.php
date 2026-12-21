@@ -15,10 +15,8 @@ use Tests\Concerns\PromptFixtures;
 use Tests\TestCase;
 
 /**
- * Runs frozen before the role became an attribute: their cast entries still carry
- * `role`, their attributes list has no Role entry and their visibility is one
- * string. They must read as they did then (the golden prompts), and a run frozen
- * now must not touch the attribute tables to render a prompt.
+ * Runs frozen while the role was a fixed field render as before. A run frozen now reads no
+ * attribute table.
  */
 class PersonaLinesFrozenTest extends TestCase
 {

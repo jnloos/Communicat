@@ -10,12 +10,8 @@ use App\Models\Project;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Turn share and conversation share for one run, read straight from job_logs.
- *
- * The panel, the CLI and the thesis's evaluation script all read it, because
- * three separate implementations would drift and only one of them could be
- * right. Which rows count, and why, is SpokenTurns' business — this class only
- * adds them up.
+ * Turn and conversation share per run, from job_logs. The counting rules live in SpokenTurns;
+ * this class only sums.
  */
 class SpeakingShares
 {

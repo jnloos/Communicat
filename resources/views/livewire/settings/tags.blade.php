@@ -5,9 +5,7 @@
         </flux:callout.text>
     </flux:callout>
 
-    {{-- Tabs, not a segmented switch: this navigates between two lists,
-         while the segmented controls elsewhere switch a mode. Without
-         panels, the group is only there because Flux's tabs expect one. --}}
+    {{-- Tabs, because this navigates between two lists. --}}
     <flux:tab.group class="mb-6">
         <flux:tabs wire:model.live="scope">
             @foreach ($scopes as $option)
@@ -21,14 +19,7 @@
         <x-empty-state icon="tag">{{ __('tags.empty') }}</x-empty-state>
     @endif
 
-    {{-- Categories and, inside each, its values are both sortable. Each list
-         has its own handles, shown on hover; the inner list is a sortable of
-         its own, so a value never drags its category along.
-
-         Dragging has a keyboard and touch equivalent: Move up/down in the
-         row's menu. Rename and delete sit in that "…" menu too, as for sidebar groups
-         and saved questions: red appears only on the delete item and in the
-         confirm dialog. --}}
+    {{-- Categories and their values sort separately; Move up/down in the row menu is the keyboard way. --}}
     <div class="space-y-4" wire:sort="sortCategory">
         @foreach ($categories as $category)
             <flux:card size="sm" wire:key="tag-category-{{ $category->id }}" wire:sort:item="{{ $category->id }}">

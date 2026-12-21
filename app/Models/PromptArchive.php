@@ -5,10 +5,8 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The prompt texts of one project's calls, packed together: prompts of a run
- * share system prompt, personas and most of the history, so one zstd frame over
- * all of them is far smaller than one per row (needs ext-zstd). prompt_logs keeps the row (tokens,
- * response, status) and points here through prompt_archive_id.
+ * One project's prompt texts in a single zstd frame (needs ext-zstd), far smaller than one per row.
+ * prompt_logs points here via prompt_archive_id.
  */
 class PromptArchive extends Model
 {
@@ -17,7 +15,7 @@ class PromptArchive extends Model
 
     protected $fillable = ['project_id', 'payload'];
 
-    /** Tests only: pretend ext-zstd is (not) loaded; null = ask the runtime. */
+    /** Test seam: overrides available(); null asks the runtime. */
     public static ?bool $zstdOverride = null;
 
     public static function available(): bool

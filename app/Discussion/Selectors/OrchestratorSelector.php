@@ -15,12 +15,9 @@ use App\Models\Expert;
 use App\Models\Project;
 
 /**
- * One model call picks the next speaker from the visible history, after AutoGen's
- * GroupChatManager. It sees History and Long-Term but never a private thought:
- * Memory::viewFor() without an expert leaves the Short-Term layer empty.
- *
- * It only picks. No role, no agenda, no instruction reaches the speaker — that
- * would steer how much the speaker writes, which is the study's second metric.
+ * One model call picks the next speaker from History and Long-Term, never from private thoughts
+ * (cf. AutoGen GroupChatManager). It only picks, because an instruction would steer the word
+ * count.
  */
 class OrchestratorSelector implements SpeakerSelector
 {
@@ -70,11 +67,7 @@ class OrchestratorSelector implements SpeakerSelector
         );
     }
 
-    /**
-     * Only a contributing expert may speak. contributorByPromptId() resolves an S
-     * token by seat among exactly the contributing experts, so the instanceof check
-     * is all that is left: a user token (U3) or an unknown seat lands on the fallback.
-     */
+    /** Only a contributing expert may speak; a user token or an unknown seat falls back. */
     private function resolve(Project $project, string $token): ?Expert
     {
         $contributor = $project->contributorByPromptId($token);

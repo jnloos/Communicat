@@ -21,24 +21,15 @@ use Livewire\WithoutUrlPagination;
 use Livewire\WithPagination;
 
 /**
- * The project list in the sidebar, sorted into the signed-in user's own groups
- * and narrowed by the tag filter.
- *
- * Grouping is per person, not per project (see the pivot migration): every
- * project and group id from the request is bound to its model and checked
- * against ProjectPolicy and ProjectGroupPolicy before anything is written, and
- * someone else's group answers 404, as if it did not exist.
- *
- * The dialogs behind the menus live in ProjectGroupDialogs and ProjectDialogs;
- * they announce a change with LIST_CHANGED, and a rename from the project's
- * own edit modal arrives as project_edited. Both only render the list again.
+ * The sidebar's project list, filed into the user's groups and narrowed by tags.
+ * Dialogs live in ProjectGroupDialogs/ProjectDialogs; LIST_CHANGED and project_edited re-render it.
  */
 #[On(['project_edited', self::LIST_CHANGED])]
 class ProjectNavigation extends Component
 {
     public const LIST_CHANGED = 'project-list-changed';
 
-    /** Rows per drawer and in the ungrouped list; a study cell group holds dozens of runs, a study thousands. */
+    /** Rows per drawer and in the ungrouped list. */
     public const PER_PAGE = 10;
 
     use FiltersByTags;
@@ -68,10 +59,8 @@ class ProjectNavigation extends Component
     public string $tagFilterMode = TagFilterMode::Cut->value;
 
     /**
-     * Drawers unfolded in this page view. A folded drawer is not read: the study
-     * files its runs into 64 cell groups, and rendering all of them would put
-     * 640 rows on every page. Client-writable, but only ever narrows reads of
-     * the user's own projects.
+     * Drawers unfolded in this page view; folded ones are not read.
+     * Client-writable, but only narrows reads of the user's own projects.
      *
      * @var list<int>
      */
@@ -122,13 +111,8 @@ class ProjectNavigation extends Component
     }
 
     /**
-     * wire:sort hands over the dragged group and its new 0-based index.
-     *
-     * The index counts the groups the sidebar shows, and a tag filter hides
-     * drawers, so it would not point into the user's full list. Groups are
-     * therefore sorted only while no filter is on: the view leaves wire:sort
-     * and the menu's move items out, and this refuses a request that comes
-     * anyway (a stale tab) without changing anything.
+     * Moves a dragged group to its 0-based index. Refused while a tag filter hides drawers,
+     * since the index would not match the full list.
      */
     #[Authorize('update', 'group')]
     public function sortGroup(ProjectGroup $group, int $position): void

@@ -7,9 +7,8 @@ use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
- * The external "monitoring lives" ping (healthchecks.io). It says scheduler, PHP and database
- * work, not that workers do; that is the standstill alert's job. A failure logs the exception
- * class only: its message carries the ping URL, which is a secret.
+ * Pings healthchecks.io to prove scheduler, PHP and DB work, not the workers. Logs only the exception class: the
+ * message holds the secret URL.
  */
 class DeadMansSwitch
 {

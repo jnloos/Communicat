@@ -5,8 +5,6 @@ namespace App\Services\Study\Studies;
 use App\Services\Study\Planning\TagSpec;
 
 /**
- * Thesis study, see docs/study.md.
- *
  * One planned run: which project to open, with whom on which seat. Its uuid derives from the key (uuid5), so the
  * project is found again without a table of its own.
  */

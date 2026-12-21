@@ -12,11 +12,7 @@ use Illuminate\Console\Command;
 use InvalidArgumentException;
 
 /**
- * Thesis study, see docs/study.md.
- *
- * Plans batches of a registered study: --dry-run shows what it would write, including
- * one real prompt per batch; --apply writes it, batch by batch, and can
- * be repeated after an abort. More batches later: append them to the study and plan them.
+ * Plans batches of a registered study: `--dry-run` previews, `--apply` writes and can be repeated after an abort.
  */
 class PlanStudy extends Command
 {

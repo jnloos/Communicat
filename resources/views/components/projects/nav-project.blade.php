@@ -4,14 +4,7 @@
     'outsideFilter' => false, {{-- the open project, kept in the list although the tag filter hides it --}}
 ])
 
-{{--
-    One project in the sidebar, with the menu that files it.
-
-    Flux's sidebar.item is a link and has no slot for a second control, so the
-    menu button is laid over its right edge instead of nested inside it — a
-    button inside an anchor would be invalid markup and would navigate on click.
-    The item keeps pe-9 free so a long title cannot run under the button.
---}}
+{{-- Menu button lies over the item's edge: a button inside Flux's link would be invalid. pe-9 keeps the title clear. --}}
 <div class="group/navitem relative" wire:key="nav-project-{{ $project->id }}">
     <flux:sidebar.item
         :href="route('project.show', $project)"
@@ -26,9 +19,7 @@
             <x-more-button :label="__('groups.menus.project')" />
 
             <flux:menu>
-                {{-- Zone 1: everyone who reads the project files it for themselves. The
-                     groups are listed once, in the list's filing dialog: one checkbox per
-                     group in every row's menu was 64 × 640 entries with the study's cells. --}}
+                {{-- Zone 1: everyone files the project for themselves; groups are listed in the filing dialog. --}}
                 <flux:menu.item icon="folder" wire:click="startFiling({{ $project->id }})">
                     {{ __('groups.actions.file') }}
                 </flux:menu.item>

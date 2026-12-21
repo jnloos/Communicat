@@ -18,12 +18,7 @@ use Tests\Fakes\FakeAgents;
 use Tests\TestCase;
 
 /**
- * What the team model's selectors read and how their letters fall must not move
- * while other things are built around them. The fixtures are the output of the
- * views before the state partials were split out; unlike PromptGoldenTest's
- * six, these carry a non-empty memory, and the blind judge (which that test
- * does not pin) is here too.
- *
+ * Pins the team selectors' prompts with a non-empty memory, and the blind judge's letters.
  * Regenerate a fixture only for a deliberate prompt change.
  */
 class TeamSelectorGoldenTest extends TestCase

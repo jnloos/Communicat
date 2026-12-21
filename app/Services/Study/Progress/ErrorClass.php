@@ -3,8 +3,6 @@
 namespace App\Services\Study\Progress;
 
 /**
- * Thesis study, see docs/study.md.
- *
  * The class an error message starts with, and nothing else: what leaves the app (Discord, mail)
  * names a kind of failure, never a message, which may hold a path or a key.
  */

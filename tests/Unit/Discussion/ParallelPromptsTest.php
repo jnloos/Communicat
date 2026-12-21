@@ -56,10 +56,8 @@ class ParallelPromptsTest extends TestCase
     }
 
     /**
-     * A run must not die because the kernel refuses another process. That is
-     * what ended one pilot cell at turn 39: the serialised closure carries the
-     * rendered prompt, and once it grew past what posix_spawn() accepts, all
-     * 32 remaining turns failed.
+     * A refused process spawn (posix_spawn limit on a large prompt) must not end the run; the
+     * prompts run in-process instead.
      */
     public function test_it_runs_the_prompts_itself_when_no_child_process_starts(): void
     {
@@ -79,15 +77,8 @@ class ParallelPromptsTest extends TestCase
     }
 
     /**
-     * This is the property ProcessDriver::run() actually depends on: it wraps
-     * each task in serialize(new SerializableClosure($task)) before handing it
-     * to the child process. A non-static closure written inside a method
-     * implicitly binds $this — even one that never mentions $this in its body
-     * still carries it (PHP binds it at closure-creation time), so dropping
-     * `static` here would silently start carrying this test case instance
-     * along. A static closure never binds $this at all. This test holds
-     * regardless of the configured concurrency driver, so it also catches the
-     * regression under the suite's sync driver.
+     * ProcessDriver serialises each task, and a non-static closure would bind $this and drag the
+     * test case along. This check holds under the sync driver too.
      */
     public function test_a_task_closure_survives_serialisation(): void
     {
@@ -207,10 +198,8 @@ class ParallelPromptsTest extends TestCase
     }
 
     /**
-     * The guard wraps the caller's task in a closure of its own, and that wrapper
-     * is what ProcessDriver serialises. It must survive the trip and report a
-     * failure as a value: the driver rebuilds a thrown exception from class and
-     * message only, which turns a RequestException into a TypeError.
+     * The guard's wrapper must survive serialisation and return a failure as a value, since the
+     * driver rebuilds exceptions from class and message only.
      */
     public function test_the_guarded_task_survives_serialisation_and_reports_failure_as_a_value(): void
     {

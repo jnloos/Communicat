@@ -13,7 +13,7 @@ final readonly class TurnRange
         public ?int $to = null,
     ) {}
 
-    /** Form input in, a window out: blank or non-numeric fields fall back, an upper bound below the lower one becomes the lower one. */
+    /** Normalises form input: blanks fall back, and a "to" below "from" becomes "from". */
     public static function fromArray(mixed $data): self
     {
         $data = is_array($data) ? $data : [];

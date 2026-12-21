@@ -6,12 +6,8 @@ use Random\Engine\Xoshiro256StarStar;
 use Random\Randomizer;
 
 /**
- * Thesis study, see docs/study.md.
- *
- * Every random choice of the planner (spec 2.2), from the master seed alone and
- * never from PHP's global RNG. Each draw names its own domain and parts, so
- * adding a draw cannot shift another: the same pattern as SeededShuffle, which
- * needs models and so cannot serve a pure function.
+ * Every random choice of the planner, seeded from the master seed only, never the global RNG. Each draw names its own
+ * domain, so adding one cannot shift another.
  */
 final class Draws
 {

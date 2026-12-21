@@ -1,4 +1,3 @@
-{{-- Thesis study, see docs/study.md. --}}
 @if ($report['missing'] !== [])
     <flux:callout class="mt-6" icon="information-circle" :heading="__('study.progress.missing_heading')"
         :text="__('study.progress.missing', ['categories' => implode(', ', $report['missing'])])" />

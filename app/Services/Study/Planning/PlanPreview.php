@@ -13,10 +13,8 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Thesis study, see docs/study.md.
- *
- * What study:plan would write, before it does (spec 4): runs and personas new or
- * present, whatever the study adds (DescribesPlan), and the real prompt of one persona per batch. No costs.
+ * What study:plan would write: new and existing runs and personas, the study's own tables (DescribesPlan) and one
+ * real prompt per batch.
  */
 final class PlanPreview
 {
@@ -99,10 +97,8 @@ final class PlanPreview
     }
 
     /**
-     * Per batch, what one persona reads about itself, the others and the topic: the sample the study names
-     * (DescribesPlan::promptSamples()), else the first seated persona of the batch's first run. Rendered from a
-     * real project: the unit of the sample run is written in a transaction and rolled back, like the bundle
-     * preview, so the text is the real one and no persona gets locked.
+     * One sample prompt per batch, rendered from a real project written in a rolled-back transaction, so no persona
+     * gets locked.
      *
      * @return array<string, string> batch => prompt text
      */

@@ -8,12 +8,8 @@ use App\Services\Tags\TagNames;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
- * An expert's attribute values as they travel between instances: {attribute
- * name: value}, because ids differ. Writing never creates a definition, it
- * reports what it could not place. Names match as TagNames::same() reads them.
- *
- * The definitions are read once per instance, so use one instance per import:
- * the bundle's persona-attributes.json is written before the first assign().
+ * Expert attribute values keyed by attribute name for transfer between instances; never creates a definition, reports
+ * what it skips. Caches definitions, so use one instance per import, after persona-attributes.json is imported.
  */
 class AttributesByName
 {
@@ -29,10 +25,8 @@ class AttributesByName
     }
 
     /**
-     * The Role definition, which exists afterwards: it is created (in front of the
-     * others) when this database has none yet. For callers that bring a role from
-     * outside the attribute system -- an old bundle's `role` field, init:experts'
-     * role labels.
+     * Returns the Role definition, creating it first in order if missing. For roles from outside the attribute system
+     * (old bundle `role`, init:experts).
      */
     public function ensureRole(): PersonaAttribute
     {

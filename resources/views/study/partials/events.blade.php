@@ -1,4 +1,3 @@
-{{-- Thesis study, see docs/study.md. --}}
 <flux:card class="mt-6" data-events>
     <flux:heading>{{ __('study.progress.events') }}</flux:heading>
     @if ($snapshot->recentEvents->isNotEmpty())

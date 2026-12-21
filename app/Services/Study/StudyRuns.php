@@ -10,12 +10,7 @@ use App\Services\Tags\TagNames;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Thesis study, see docs/study.md.
- *
- * The runs of a study, read from the project tags the planner sets (`study`, `batch`); there is no table
- * of studies or waves.
- */
+/** Runs of a study, read from the project tags `study` and `batch`; there is no studies table. */
 final class StudyRuns
 {
     /** The study of the newest study run (highest project id with a `study` tag), or null before the first plan. */

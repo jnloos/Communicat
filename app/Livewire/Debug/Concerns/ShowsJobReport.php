@@ -6,13 +6,7 @@ use App\Models\JobLog;
 use Illuminate\Support\Collection;
 
 /**
- * What the two hosts of the job report share: the full-page JobDebugPanel and
- * the JobDebugFlyout inside a discussion.
- *
- * They render the same markup (x-debug.job-report), so the data that markup
- * needs has to be defined once. When the query lived in both classes they had
- * already drifted: the flyout eager-loaded messages.addressee and the panel did
- * not, so the same view cost one extra query per message on one of the two.
+ * The job report's data for JobDebugPanel and JobDebugFlyout, defined once so both eager-load the same relations.
  */
 trait ShowsJobReport
 {
@@ -40,11 +34,8 @@ trait ShowsJobReport
     }
 
     /**
-     * Job updates arrive on the shown project's private channel. Declared here
-     * rather than with #[On], because a host may show no project at all, and an
-     * attribute would then subscribe to a broken `projects.` channel (or throw on
-     * the null placeholder). Echo subscriptions are fixed at mount, so a host
-     * that switches projects has to remount to follow the new channel.
+     * Declared here, not with #[On]: a host without a project would subscribe to `projects.`.
+     * Echo subscribes at mount, so switching projects needs a remount.
      *
      * @return array<string, string>
      */
@@ -75,9 +66,7 @@ trait ShowsJobReport
     }
 
     /**
-     * The report's two queries for one project. Every relation the shared
-     * markup touches is eager-loaded here — `messages.addressee` included,
-     * which the list of prompt-log columns below is the other half of.
+     * The report's two queries; eager-loads every relation the shared markup touches.
      *
      * @return array{logs: Collection<int, JobLog>, selected: ?JobLog}
      */

@@ -3,12 +3,7 @@
     'size' => 'xs',
 ])
 
-{{--
-    The "…" trigger of every overflow menu: sidebar rows, list rows, modal
-    headers and the question editor. Muted until hovered, so a column of them
-    does not compete with the rows they belong to. Put it first inside a
-    flux:dropdown, followed by the flux:menu.
---}}
+{{-- The "…" trigger of every overflow menu, muted until hovered. Put it first in a flux:dropdown. --}}
 <flux:button
     variant="ghost"
     :size="$size"

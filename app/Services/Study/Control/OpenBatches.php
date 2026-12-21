@@ -9,11 +9,8 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Thesis study, see docs/study.md.
- *
- * The runs of a study by batch tag, for the batch feed. Open as QueueRuns::open() defines it. The order of batches
- * is the order of Study::batches(); a batch the study does not list (or a study that is not registered) sorts after
- * the listed ones by the natural order of the tag value (S02 before S10).
+ * Open runs of a study grouped by batch tag, for the batch feed. Batches sort as Study::batches() lists them,
+ * unlisted ones after in natural order.
  */
 class OpenBatches
 {
@@ -93,7 +90,7 @@ class OpenBatches
     }
 
     /**
-     * Only what the feed needs (id, budget): it asks every minute, and the whole study is 4,608 runs.
+     * Only id and budget: the feed reads every run of the study each minute.
      *
      * @return Collection<int, Project>
      */

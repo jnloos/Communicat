@@ -23,9 +23,8 @@ use Tests\Fakes\FakeAgents;
 use Tests\TestCase;
 
 /**
- * Every pipeline the registry finds must survive two turns. A new pipeline is
- * covered the moment its class exists, as long as it prompts one of the five
- * agents fakeAnswers() covers; a new agent or a different answer goes in there.
+ * Every registered pipeline must survive two turns. A pipeline that prompts a new agent needs an
+ * entry in fakeAnswers().
  */
 class PipelineSmokeTest extends TestCase
 {
@@ -48,10 +47,7 @@ class PipelineSmokeTest extends TestCase
 
     private function fakeAnswers(): void
     {
-        // One answer per agent class, carrying every field any stage reads: each
-        // think variant takes its own fields out of it, so this covers the
-        // speaker, the bidding and the proposing stage alike. A field a stage
-        // does not read is simply ignored.
+        // One answer per agent with every field any stage reads; each stage takes its own.
         FakeAgents::always(ThinkAgent::class, [
             'thought' => 'Ich will etwas beitragen.',
             'priority' => 3,

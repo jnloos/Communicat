@@ -14,12 +14,8 @@ use Livewire\Attributes\On;
 use Livewire\Component;
 
 /**
- * Creating, renaming and deleting the signed-in user's sidebar groups.
- *
- * The menus that start these live in ProjectNavigation's list and reach this
- * component by event; every change is announced back so the list renders again.
- * Event parameters are bound and authorized like a wire:click's, so someone
- * else's group still answers 404 (ProjectGroupPolicy).
+ * Creates, renames and deletes the user's sidebar groups, reached by event from ProjectNavigation.
+ * Event parameters are bound and authorized, so a foreign group answers 404.
  */
 class ProjectGroupDialogs extends Component
 {

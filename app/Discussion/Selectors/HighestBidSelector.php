@@ -10,13 +10,8 @@ use App\Discussion\Values\SelectionRecord;
 use App\Models\Expert;
 
 /**
- * The floor goes to the highest bid the agents made in ThinkAndPrioritize. No
- * model call of its own: the bids are already in the payload, so the selector is
- * pure evaluation.
- *
- * A missing or unreadable bid counts as the lowest and is listed under
- * signals.fallbacks — never as a reason to end the run, and never as a reason to
- * exclude that agent, which would let a single bad answer silence them for good.
+ * The highest bid from ThinkAndPrioritize wins; no model call. A missing bid counts as lowest
+ * and is listed in fallbacks, never excluded.
  */
 class HighestBidSelector implements SpeakerSelector
 {

@@ -5,8 +5,6 @@ namespace App\Services\Study\Planning;
 use RuntimeException;
 
 /**
- * Thesis study, see docs/study.md.
- *
  * Writing the runs would not produce what the study describes: an attribute
  * template differs, a planned name belongs to another persona, or a persona was
  * edited by hand. Thrown before the first write wherever it can be known then.

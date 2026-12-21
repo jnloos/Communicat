@@ -10,9 +10,8 @@ use App\Models\Project;
 use Illuminate\Support\Collection;
 
 /**
- * turns.csv: one row per turn, failed ones included so the failure rate can
- * be read. A turn counts as spoken when words is set (SpokenTurns' rule).
- * message carries the spoken text, so the archive holds every discussion.
+ * turns.csv: one row per turn, failed ones included for the failure rate. Spoken means words is set (SpokenTurns'
+ * rule).
  */
 final class TurnTable
 {
@@ -28,7 +27,7 @@ final class TurnTable
 
     /**
      * @param  Collection<int, Project>  $runs
-     * @return iterable<array<string, scalar|null>> run by run, so the whole study (138,240 turns) is never held at once
+     * @return iterable<array<string, scalar|null>> run by run, so the whole study is never held in memory
      */
     public function rows(Collection $runs): iterable
     {

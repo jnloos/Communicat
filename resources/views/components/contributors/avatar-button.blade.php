@@ -4,12 +4,7 @@
     'size' => 'md', {{-- xs | md | xl --}}
 ])
 
-{{--
-    The one pattern for a clickable round avatar across the app: neutral ring on
-    hover, accent ring on keyboard focus, never a zoom. The corner badge names
-    the action (brain = memory, pencil = change avatar), so the same action
-    always looks the same.
---}}
+{{-- The one clickable round avatar: ring on hover/focus, never zoom; the badge names the action. --}}
 @php
     [$avatarClass, $badgeClass] = match ($size) {
         'xs' => ['size-7', 'size-4 -end-1 -bottom-1 [&_svg]:size-2.5'],

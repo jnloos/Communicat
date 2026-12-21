@@ -22,9 +22,8 @@ use Tests\Fakes\FakeAgents;
 use Tests\TestCase;
 
 /**
- * An agent is named in every prompt by its seat ("S2"), never by its database
- * id, which would tell when the persona was created. The experts are created in
- * one order and seated in another, so a seat can never equal an id by chance.
+ * Prompts name an agent by seat (S2), never by database id. Creation and seating orders differ, so
+ * a seat never equals an id.
  */
 class SeatTokensInPromptsTest extends TestCase
 {

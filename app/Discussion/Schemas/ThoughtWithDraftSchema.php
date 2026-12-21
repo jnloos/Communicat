@@ -5,11 +5,8 @@ namespace App\Discussion\Schemas;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 
 /**
- * Thought plus a draft contribution, for the Quality pipeline.
- *
- * Every agent drafts, one wins the floor through JudgeSelector. The draft is
- * what the judge scores, and the winner's own draft is handed back to it in the
- * Speak prompt.
+ * Thought plus a draft contribution, for the Quality pipelines. The judge picks among drafts;
+ * the winner's draft returns to it in the Speak prompt.
  */
 class ThoughtWithDraftSchema implements ResponseSchema
 {

@@ -6,8 +6,6 @@ use App\Services\Study\Studies\MainStudy;
 use Illuminate\Support\Collection;
 
 /**
- * Thesis study, see docs/study.md.
- *
  * What the plan preview adds for the main study: how the focus seat and the focus subgroup fall, how often each
  * first name is used, whether a full name comes back within an instance, and which persona's prompt to show.
  */
@@ -68,11 +66,7 @@ final class MainPlanReport
         return $samples;
     }
 
-    /**
-     * Focus seat counts overall and per pipeline, and per seat the fewest and most
-     * times it falls to the focus within one cell (focus × duo profile). Seats are
-     * drawn per run and never balanced; this only makes a skew visible.
-     */
+    /** Focus seat counts overall, per pipeline and per cell (min/max). Never balanced; this only shows a skew. */
     private function seats(Collection $plans): array
     {
         $count = fn (Collection $runs) => array_replace([1 => 0, 2 => 0, 3 => 0], $runs->countBy(fn (MainRun $run) => $run->seatOf('focus'))->all());
@@ -115,7 +109,10 @@ final class MainPlanReport
         })->all();
     }
 
-    /** Full names that appear in more than one instance; the planner promises 0. */
+    /**
+     * Full names that appear in more than one instance; with name reuse they repeat across scenarios, never within
+     * one.
+     */
     private function duplicateFullNames(Collection $plans): int
     {
         return $plans->flatMap(fn (MainRun $run) => array_map(fn (MainPersona $persona) => [$persona->name, "{$run->scenario}:{$run->block}"], array_values($run->personas)))

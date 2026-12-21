@@ -5,7 +5,7 @@ namespace App\Events;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Events\Dispatchable;
 
-/** The breaker paused the study. Fired once per pause; the alerting (sub-project D) listens. */
+/** The breaker paused the study. Fired once per pause; AnnounceHalt listens. */
 final class BreakerTripped
 {
     use Dispatchable;

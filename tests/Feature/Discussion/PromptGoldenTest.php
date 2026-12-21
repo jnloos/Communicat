@@ -6,7 +6,6 @@ use App\Discussion\Support\PromptRenderer;
 use App\Discussion\Values\AttributeVisibility;
 use App\Models\Expert;
 use App\Models\PersonaAttribute;
-use App\Models\Project;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Illuminate\View\ViewException;
@@ -15,12 +14,8 @@ use Tests\TestCase;
 use Throwable;
 
 /**
- * The prompts of the study must not move. The files in tests/Fixtures/prompts are
- * the output of the views of the commit before the attributes feature, when the
- * role was a fixed line (rendered from `git show`, for the fixed project of
- * PromptFixtures). The role is now the Role attribute, so the same text appears
- * with visibility `all` and only Role defined; with `own` the role is a self line
- * only, with `none` it is gone.
+ * The study's prompts must not move; see PromptFixtures for where the fixtures come from.
+ * Regenerate them only for a deliberate prompt change.
  */
 class PromptGoldenTest extends TestCase
 {
@@ -111,9 +106,8 @@ class PromptGoldenTest extends TestCase
             $checked[] = $relative;
         }
 
-        // The two partials themselves hold no include. The prompts of the study reach them either directly or
-        // through a shared state view (think/prioritize-state, select/orchestrator-state, select/judge-state),
-        // which the team prompts include; the blind judge has neither, by design.
+        // The partials are reached directly or through the shared state views; the blind judge
+        // reaches neither, by design.
         $this->assertEqualsCanonicalizing(['speak', 'think.speaker', 'think.propose', 'think.prioritize-state', 'select.orchestrator-state', 'select.judge-state'], $checked);
 
         // ...so everything built on those states shows the attribute as well.

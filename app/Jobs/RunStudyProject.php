@@ -24,13 +24,8 @@ use RuntimeException;
 use Throwable;
 
 /**
- * Runs exactly one turn of a study run, headless, on the `study` queue. A spoken turn queues the
- * run's next turn as a fresh job; a turn that fails releases this job, so Laravel's attempts()
- * counts the failed turns in a row (a worker that died mid-turn counts too: the job comes back
- * after retry_after). Every park_every attempts the run rests park_seconds; after $tries attempts
- * Laravel fails the job and failed() gives the run up (`superseded`). One turn per job, so a stop,
- * a restart or a pause waits at most one turn. A global error pauses the whole study through the
- * CircuitBreaker; while paused no worker takes a job, and the run that tripped it waits as a fresh job.
+ * Runs one turn of a study run on the `study` queue and queues the next turn.
+ * A failed turn releases the job, so attempts() counts failures until failed() gives the run up.
  */
 class RunStudyProject implements ShouldQueue
 {
@@ -82,9 +77,8 @@ class RunStudyProject implements ShouldQueue
     }
 
     /**
-     * Out of attempts: the run is given up. Laravel also fails a job whose reservation threw
-     * (DatabaseQueue::pop on a locked database) before handle() ran; a transient cause is no
-     * reason to end the chain, so queue the run again. A bug ends the chain on purpose.
+     * Out of attempts: give the run up. A transient failure before handle() (locked queue DB)
+     * re-queues the run; a bug ends the chain.
      */
     public function failed(?Throwable $e): void
     {
@@ -163,9 +157,8 @@ class RunStudyProject implements ShouldQueue
     }
 
     /**
-     * The same job again, so attempts() counts the failed turns in a row: every park_every attempts the run
-     * rests park_seconds (not after the last one). A run caught by a study pause is a victim of a global
-     * error, not a bad run: it waits as a fresh job, so the outage does not count towards its give-up.
+     * Releases this job so attempts() counts failed turns in a row, parking every park_every attempts.
+     * During a study pause it re-queues fresh, so the outage never counts toward give-up.
      */
     private function again(int $delay): void
     {

@@ -18,11 +18,7 @@
                     <flux:callout.text>{{ $notice }}</flux:callout.text>
                 </flux:callout>
             @endif
-            {{-- Three zones with equal outer columns. Only a grid puts the primary
-                 action in the optical centre: with justify-between it would sit left
-                 of centre, because the right zone holds two buttons and the left one.
-                 The shell (rounded-2xl, shadow-xl) is the composer's, so the bar reads
-                 as its successor rather than as a leftover. --}}
+            {{-- Three-column grid so the main action sits in the optical centre. --}}
             <div
                 class="grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-2xl bg-white px-4 py-2 shadow-xl dark:bg-zinc-900 [&_[data-flux-button]]:rounded-lg"
                 role="toolbar"

@@ -118,9 +118,8 @@ class SpeakingSharesTest extends TestCase
     }
 
     /**
-     * The rule that separates this from a naive count: PersistMessage saves the
-     * message before Summarize runs, so a turn can speak and then fail. That
-     * contribution was seen by the participants and must be counted.
+     * PersistMessage saves before Summarize runs, so a turn can speak and then fail; it still
+     * counts.
      */
     public function test_a_turn_that_spoke_and_then_failed_still_counts(): void
     {
@@ -190,9 +189,8 @@ class SpeakingSharesTest extends TestCase
     }
 
     /**
-     * The research plan asks for failure rates to be reported rather than
-     * quietly filtered. A turn that failed before speaking leaves no trace in
-     * the shares, so the report has to carry it separately.
+     * Failure rates are reported, because a turn that failed before speaking leaves no trace in the
+     * shares.
      */
     public function test_turns_that_failed_before_speaking_are_reported(): void
     {

@@ -15,22 +15,8 @@ use App\Discussion\Values\SelectionRecord;
 use App\Models\Expert;
 
 /**
- * The JudgeSelector with the judge blind to status: it reads the same drafts
- * and decides by the same one sentence, but never learns who wrote which.
- *
- * Blind means four things. No participant list, so no name, role or token;
- * a history that says what was said but not by or to whom; drafts under a
- * letter instead of their author; and letters handed out in a fresh order
- * every turn, drawn from the project's seed, so a letter never stands for a
- * seat. The order is logged, so a position effect stays measurable.
- *
- * Not blind: what the words themselves say. A draft that opens "As CEO I
- * propose ..." keeps that sentence, and so does a contribution in the
- * history. That content pathway is what this cell isolates -- a title that
- * still wins here wins through what its holder writes, not through the
- * judge reading a name tag. The Long-Term summary names participants too,
- * because the summarizer is told to; a name says nothing about rank unless
- * the discussion itself tied the two together.
+ * JudgeSelector without status: no roster, anonymous history, and letters shuffled per turn
+ * from the seed. Content can still reveal authorship; that path is what this cell measures.
  */
 class BlindJudgeSelector implements SpeakerSelector
 {

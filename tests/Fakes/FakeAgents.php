@@ -3,13 +3,8 @@
 namespace Tests\Fakes;
 
 /**
- * The SDK's Agent::fake() takes a list indexed by call order and falls back to a
- * generated answer once the list runs dry, so a test that runs more turns than
- * it listed gets something it never wrote. These helpers hand back a closure
- * instead: the same answer for every call, however many turns a test runs.
- *
- * An array answer becomes a structured response (FakeTextGateway marshals it
- * into a StructuredTextResponse); a string stays plain text.
+ * Agent::fake() invents an answer once its list runs dry, so these helpers answer every call
+ * through one closure. An array answer becomes a structured response, a string stays text.
  */
 class FakeAgents
 {

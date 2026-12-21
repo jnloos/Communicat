@@ -65,7 +65,7 @@ final class RunTable
                 'turns_spoken' => $report->spokenTurns,
                 'turns_failed_without_speaking' => $report->failedTurns,
                 'turns_interrupted' => (int) ($interrupted[$run->id] ?? 0),
-                // runs frozen before 15.11.2026 carry no provenance: empty, never guessed
+                // Runs frozen without provenance stay empty, never guessed.
                 'code_commit' => $run->run_config['provenance']['commit'] ?? null,
             ];
         })->values()->all();

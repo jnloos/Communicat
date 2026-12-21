@@ -7,9 +7,7 @@
     'last' => false,
 ])
 
-{{-- The "…" menu of one row in Settings → Tags, the pattern of the sidebar
-     groups and the saved questions: rename, move up/down (the keyboard and
-     touch way to sort, WCAG 2.5.7), and delete as the only red. --}}
+{{-- Row menu in Settings → Tags: rename, move up/down (WCAG 2.5.7), delete. --}}
 <flux:dropdown position="bottom" align="end">
     <x-more-button :label="$label" />
 

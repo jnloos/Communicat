@@ -3,11 +3,8 @@
 namespace App\Services\Study\Planning;
 
 /**
- * Thesis study, see docs/study.md.
- *
- * One tag category a run or persona uses: its name (matched like everywhere else, TagNames) and, when the study
- * knows it, every value in the order they are created in. null: the values the plan uses, naturally sorted.
- * A tag value a run carries must be one of a given list.
+ * A tag category of a run or persona: name, plus its values in creation order when known. null values: the plan's
+ * values, naturally sorted.
  */
 final readonly class TagSpec
 {

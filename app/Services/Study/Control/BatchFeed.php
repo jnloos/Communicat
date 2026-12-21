@@ -8,12 +8,8 @@ use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
 /**
- * Thesis study, see docs/study.md.
- *
- * Whether the study is fed batch by batch, and which batch is queued now: a file,
- * storage/app/study/feed.json by default, so that cache:clear
- * does not end a feed. No lock: start, advance and stop racing is not guarded (hand commands and
- * a one-minute tick; the last write wins). study:queue {study} starts it, study:feed advances it.
+ * Batch feed state in a file (study.feed_file), so cache:clear cannot end it. No lock: concurrent start/advance/stop
+ * is last write wins.
  */
 class BatchFeed
 {

@@ -5,12 +5,8 @@ namespace App\Discussion\Schemas;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 
 /**
- * The blind judge's pick: the label of one anonymous draft, and why.
- *
- * SpeakerChoiceSchema asks for an expert's token; the blind judge has never
- * seen one, so it answers with the letter its draft stood under. The labels
- * are a closed list for the reason given there -- a free string invites an
- * answer that resolves to nobody and hands the floor to a random draw.
+ * The blind judge's pick: a draft letter and why. Letters are a closed list, so every answer
+ * resolves to a drafter.
  */
 class DraftChoiceSchema implements ResponseSchema
 {

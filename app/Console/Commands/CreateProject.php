@@ -14,11 +14,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Validator;
 
 /**
- * Create a discussion from the console, fully specified.
- *
- * Everything that makes a run comparable is an explicit option, including the
- * seed: a run reproduces only if the tie-breaker draws the same way, and
- * Project::booted() would otherwise hand out a random one.
+ * Creates a fully specified discussion; the seed is explicit because a random one breaks reproducibility.
  */
 class CreateProject extends Command
 {
@@ -156,9 +152,7 @@ class CreateProject extends Command
     }
 
     /**
-     * The description is the topic every prompt carries; without one a run
-     * cannot start (see TurnRunner). A budget or seed that is not a whole
-     * number would otherwise be cast to 0 without a word.
+     * The description is the topic every prompt needs. A non-integer budget or seed would silently cast to 0.
      */
     private function optionsAreValid(): bool
     {

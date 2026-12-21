@@ -8,7 +8,7 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-// 60 min: an archive run takes minutes; a crashed run frees its lock before the next tick after one cycle.
+// Lock expires after 60 min, so a crashed run blocks at most one tick.
 Schedule::command('prompts:prune')->hourly()->withoutOverlapping(60);
 
 // Study monitoring (docs/study.md): only while STUDY_MODE is on.

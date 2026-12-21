@@ -1,7 +1,6 @@
 <?php
 
-// Thesis study, see docs/study.md. Columns the engine no longer reads or writes: a wave's failure, its core
-// hash (no wave rule compares cores any more) and the job log id of run_continued (Laravel attempts count now).
+// Drops study columns the engine no longer reads or writes.
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;

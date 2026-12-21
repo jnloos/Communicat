@@ -3,8 +3,6 @@
 namespace App\Services\Study\Studies;
 
 /**
- * Thesis study, see docs/study.md.
- *
  * Optional for a Study: what it adds to the plan preview (study:plan --dry-run), its own numbers and which prompt to
  * show. Without it the preview shows no extra tables and the first run of each batch as the prompt sample.
  */

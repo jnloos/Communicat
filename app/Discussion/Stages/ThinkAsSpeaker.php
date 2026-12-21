@@ -25,9 +25,7 @@ class ThinkAsSpeaker
 
         $thought = $answers[$speaker->id]->field('thought');
 
-        // The schema declares the field required, so an empty one means the
-        // provider did not honour the contract -- not that the model had nothing
-        // to say. Either way the turn has no short-term memory to write.
+        // The schema requires it, so empty means the provider broke the contract.
         if ($thought === '') {
             throw new ParseFailure(
                 "ThinkAsSpeaker: no 'thought' in the answer of expert {$speaker->id}."

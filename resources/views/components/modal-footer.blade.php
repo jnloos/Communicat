@@ -12,21 +12,7 @@
         : '-mx-5 -mb-5 px-5 py-4 sm:-mx-8 sm:-mb-8 sm:px-8';
 @endphp
 
-{{--
-    The band that closes a modal, carrying only the actions that end it:
-    cancel and confirm, never more than two. Anything a modal does to its
-    object — exporting, deleting — belongs in the overflow menu in its header,
-    which is what keeps this footer identical everywhere.
-
-    mt-auto drops it to the floor wherever the modal is a flex column (an
-    x-flyout by default) and is inert elsewhere — a centred modal is only as tall as
-    its content anyway.
-
-    The top border is the reason this is a component: on its own, mid-form, such
-    a line is indistinguishable from an accordion item's border. Closing a
-    footer is what it is for, and that reading only holds if every modal uses it
-    the same way.
---}}
+{{-- The closing band of every modal: cancel and confirm only; object actions go in the header menu. mt-auto drops it to the bottom in a flex column. --}}
 <div {{ $attributes->class([
     'mt-auto flex flex-col gap-2 border-t border-zinc-200 bg-zinc-50',
     'sm:flex-row sm:items-center sm:justify-end',

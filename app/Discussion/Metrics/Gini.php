@@ -3,13 +3,8 @@
 namespace App\Discussion\Metrics;
 
 /**
- * The Gini coefficient of a run's distribution, the study's group-level measure
- * of inequality (Houtti2026, Rose2020).
- *
- * 0 means everyone holds the same amount. The maximum is not 1 but (n-1)/n —
- * with four agents, one agent holding everything scores 0.75. That is why
- * maximumFor() exists: a bare 0.45 is unreadable without the ceiling beside it,
- * and the ceiling moves with the group size.
+ * Gini coefficient of a run's distribution (Houtti2026, Rose2020). Its maximum is (n-1)/n,
+ * hence maximumFor().
  */
 final class Gini
 {

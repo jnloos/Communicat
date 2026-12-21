@@ -8,9 +8,8 @@ use Illuminate\Support\Facades\Process;
 use Throwable;
 
 /**
- * Scheduled copy of the database (hourly by default). VACUUM INTO is one consistent snapshot while workers keep writing
- * (a plain file copy could catch a half-written page). MySQL/MariaDB: a consistent mysqldump
- * (--single-transaction), streamed into a .sql.gz. Other drivers are refused.
+ * Scheduled database backup: VACUUM INTO for SQLite (consistent while workers write), a gzipped mysqldump --single-
+ * transaction for MySQL/MariaDB. Other drivers are refused.
  */
 class DatabaseBackup
 {
@@ -84,7 +83,7 @@ class DatabaseBackup
         return $list;
     }
 
-    /** The path of a backup by its name, or null: the strict name keeps every other file in reach of no one. */
+    /** Path of a backup by name, or null. Only names matching PATTERN resolve, so no other file is reachable. */
     public static function find(string $name): ?string
     {
         $path = config('backup.path').'/'.$name;
@@ -92,7 +91,7 @@ class DatabaseBackup
         return preg_match(self::PATTERN, $name) === 1 && is_file($path) ? $path : null;
     }
 
-    /** A killed run leaves its .part behind; older than the dump timeout (1 h) plus a margin, no run can still own it. */
+    /** Deletes .part files older than 2 h; no run outlives the 1 h dump timeout. */
     private function removeStaleParts(string $dir): void
     {
         foreach (glob($dir.'/backup-*.part') ?: [] as $part) {
