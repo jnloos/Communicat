@@ -15,7 +15,7 @@ use Illuminate\Support\Collection;
 final class RunTable
 {
     /** The columns before the project tag columns, and those after them. */
-    private const HEAD = ['run_id', 'title', 'description', 'pipeline', 'model', 'seed', 'turn_budget'];
+    private const HEAD = ['run_uuid', 'run_id', 'title', 'description', 'pipeline', 'model', 'seed', 'turn_budget'];
 
     private const TAIL = ['attribute_visibility', 'turns_spoken', 'turns_failed_without_speaking', 'turns_interrupted', 'code_commit'];
 
@@ -24,8 +24,9 @@ final class RunTable
     /**
      * @param  Collection<int, TagCategory>  $categories  the project tag categories, in column order
      * @param  Collection<int, PersonaAttribute>  $definitions  every attribute definition, read once for all runs
+     * @param  ExportIds  $ids  the study's uuids, read once for all runs
      */
-    public function __construct(Collection $categories, private readonly Collection $definitions)
+    public function __construct(Collection $categories, private readonly Collection $definitions, private readonly ExportIds $ids)
     {
         $this->tags = new TagColumns($categories, [...self::HEAD, ...self::TAIL]);
     }
@@ -53,6 +54,7 @@ final class RunTable
             $report = $reports[$run->id];
 
             return [
+                'run_uuid' => $this->ids->run($run->id),
                 'run_id' => $run->id,
                 'title' => $run->title,
                 'description' => $run->description,

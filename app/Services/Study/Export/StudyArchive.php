@@ -16,8 +16,11 @@ final class StudyArchive
         Communicat study export
 
         runs.csv          one row per run
-        participants.csv  one row per agent of a run, joined to runs by run_id
-        turns.csv         one row per turn, joined by run_id and expert_id
+        participants.csv  one row per agent of a run, joined to runs by run_uuid
+        turns.csv         one row per turn, joined by run_uuid and expert_uuid
+        run_uuid and expert_uuid are the study's stable keys (empty for a run or
+        persona outside the study tables); run_id and expert_id are the ids of the
+        database the export came from
         study/<name>/     the design the runs were planned from, as the study ships
                           it (the main study: study.json, names.json and the topics
                           and texts of its discussions); one folder per study
@@ -43,8 +46,8 @@ final class StudyArchive
         (empty for runs started before 15.11.2026 or without git).
 
         participants.csv, expert_token: the prompts name an agent by its seat ("S2"),
-        which is unique only within its run; expert_id identifies the persona
-        across runs (ids of the database the export came from). selection_json in turns.csv names agents by that seat token:
+        which is unique only within its run; expert_uuid identifies the persona
+        across runs. selection_json in turns.csv names agents by that seat token:
         join it to expert_token within the run. Its "tokens" and "order" map to
         internal ids that the archive does not carry. The tag column "description"
         is, in the main study, the letter (A, B, C) of the description the persona

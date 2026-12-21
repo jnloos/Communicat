@@ -15,7 +15,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
- * Raw data for outside analysis: runs, participants and turns as CSV joined by database id, zipped with a README. Gathers
+ * Raw data for outside analysis: runs, participants and turns as CSV joined by uuid (run_uuid, expert_uuid), zipped with a README. Gathers
  * what the table classes share and hands them to StudyArchive.
  */
 final class StudyExport
@@ -32,13 +32,14 @@ final class StudyExport
         $runs = (new EloquentCollection($runs->values()->all()))->loadMissing(['tagValues.category', 'attributeVisibilityRows']);
         $reports = $runs->mapWithKeys(fn (Project $run) => [$run->id => $this->shares->forProject($run)]);
         $definitions = PersonaAttribute::ordered()->get();
-        $runTable = new RunTable($this->categoriesOf(TagScope::Project), $definitions);
-        $participantTable = new ParticipantTable($this->categoriesOf(TagScope::Persona), $definitions);
+        $ids = ExportIds::load();
+        $runTable = new RunTable($this->categoriesOf(TagScope::Project), $definitions, $ids);
+        $participantTable = new ParticipantTable($this->categoriesOf(TagScope::Persona), $definitions, $ids);
 
         $this->archive->write($path, [
             'runs.csv' => [$runTable->columns(), $runTable->rows($runs, $reports)],
             'participants.csv' => [$participantTable->columns(), $participantTable->rows($runs, $reports)],
-            'turns.csv' => [$this->turns->columns(), $this->turns->rows($runs)],
+            'turns.csv' => [$this->turns->columns(), $this->turns->rows($runs, $ids)],
         ], $this->studyFilesOf($runs));
     }
 

@@ -20,14 +20,14 @@ its pages off.
 | The work behind `study:queue`, `study:continue`, `study:replace` and the dashboard buttons (one code path, so they cannot drift) | `app/Services/Study/Control/{QueueRuns,StartFeed,ContinueRuns,ReplaceRun}.php` (+ `ControlRefused`, report classes) |
 | Pause and resume: Laravel's `php artisan queue:pause study:study`, `php artisan queue:continue study:study` (or the dashboard) | `app/Services/Study/Control/PauseFlag.php` |
 | Pause flag, circuit breaker, giving up a run, queued runs | `app/Services/Study/Control/` |
-| `BreakerTripped` (fired once per breaker pause, for alerting) | `app/Events/BreakerTripped.php` |
+| `BreakerTripped` (fired once per breaker pause, for alerting) | `app/Services/Study/Control/BreakerTripped.php` |
 | Planning: pure planner (`seatsByBlock()`: focus seat drawn per scenario and block; `reusesNames()`: names come back across scenarios, unique within one), idempotent writer, check (spec `2026-11-15-studie-planung-design.md`) | `app/Services/Study/Planning/` (generic), `app/Services/Study/Studies/Main/` (planner, names, `MainRun`) |
 | Studies: the `Study` interface, `MainStudy` (design in the class, data in `resources/study/main/`: `names.json`, `scenarios/sNN.json`), `MiniStudy` (block 1 only), the registry `Studies` over `config('study.studies')` | `app/Services/Study/Studies/`, `config/study.php`, `resources/study/main/` |
 | `php artisan study:plan {study} --batches=all\|S01-S03\|S01,S04 [--user=ID] (--dry-run \| --apply)` (`{study}` is a registered name, `main` or `mini`; a batch of the main study is a scenario, `S01` …; `--apply` writes the runs in the command, batch by batch) | `app/Console/Commands/Study/PlanStudy.php` |
 | The runs of a study, by their `study` and `scenario` tags (no table of studies or waves) | `app/Services/Study/StudyRuns.php` |
 | Table `study_events` (monitoring log: kind, level, message; the dashboard's "Latest messages") | `app/Models/StudyEvent.php`, `database/migrations/2026_11_15_*` |
 | Read model for dashboard and watcher | `app/Services/Study/Progress/StudySnapshot.php` |
-| `php artisan study:watch` (scheduled every minute in `routes/console.php` while on): standstill, pause, all runs done, low disk, then the healthchecks ping | `app/Console/Commands/Study/WatchStudy.php`, `app/Services/Study/Watch/` |
+| `php artisan study:watch` (scheduled every minute in `StudyServiceProvider` while on): standstill, pause, all runs done, low disk, then the healthchecks ping | `app/Console/Commands/Study/WatchStudy.php`, `app/Services/Study/Watch/` |
 | `php artisan study:verify [--study=NAME]` (on demand, not scheduled): integrity rules (see "Integrity check") | `app/Console/Commands/Study/VerifyStudy.php`, `app/Services/Study/Verify/IntegrityCheck.php` |
 | Discord over a channel webhook: a Laravel notification with its own channel | `app/Notifications/StudyAlert.php`, `app/Notifications/Channels/DiscordChannel.php` |
 | Worker unit | `deploy/systemd/communicat-study@.service` |
@@ -50,7 +50,7 @@ the difference plus minus minus (`Studies/Main/MainProgress`). It is descriptive
 templates, name pools and all scenarios. `Planner::plan()` (one scenario) is a
 pure function (no DB, no global RNG; pinned by `PlannerGoldenTest`): run key
 `{study}:s03:b07:hl:ScorePipeline` → seed, seats, three personas. Projects and
-experts get uuid5s from run key and persona content, so `PlanWriter` finds them
+experts get uuid5s from run key and persona content, kept in `study_runs` and `study_personas` (by project and expert id), so `PlanWriter` finds them
 again: writing twice changes nothing, an abort resumes, one transaction per
 instance (batch × unit; main: scenario × block). `study:plan` checks that the batches are the study's and that no name pool runs dry.
 **More runs later:** append scenarios to `resources/study/main/scenarios/` (`s25.json` …) and run
@@ -285,15 +285,16 @@ Run it before an export and after anything unusual. It neither pauses nor alerts
 **Exporting the whole study.** Use `php artisan study:export-turns <path>.zip` on the server. It writes the
 tables row by row, so memory stays at about one run, but it reads each run on its own (about 35,000 queries for
 4,608 runs), far beyond what a web request survives under the PHP and nginx timeouts.
-The archive holds every discussion text: `turns.csv` has `message` (what the speaker said; with `turn_index` it
+The export (`app/Services/Study/Export/`, uuids read once from `study_runs`/`study_personas`) joins its tables by `run_uuid`/`expert_uuid`; the ids are the database's own. The archive holds every discussion text: `turns.csv` has `message` (what the speaker said; with `turn_index` it
 rebuilds the chat), `participants.csv` has `persona_description`, `runs.csv` has the topic as `description`.
 The ZIP also carries `study/<name>/` (`study.json` from the study class, `names.json`, `scenarios/sNN.json`) for every registered study
 whose runs it holds (by the `study` tag, `Studies::find()`), so the archive explains its own design.
-Each table keeps only what an analysis or a reader needs (columns of 19.12.2026): `runs.csv` run_uuid, title,
+Each table keeps only what an analysis or a reader needs (columns of 19.12.2026): `runs.csv` run_uuid, run_id, title,
 description, pipeline, model, seed, turn_budget, the tag columns, attribute_visibility, turns_spoken,
-turns_failed_without_speaking, turns_interrupted, code_commit; `participants.csv` run_uuid, expert_uuid,
-expert_token, name, persona_description, seat, the tag and attribute columns, turns, turn_share, words,
-word_share; `turns.csv` run_uuid, turn_index, status, expert_uuid, addressee_expert_uuid, message, words,
+turns_failed_without_speaking, turns_interrupted, code_commit; `participants.csv` run_uuid, run_id, expert_uuid,
+expert_id, expert_token, name, persona_description, seat, the tag and attribute columns, turns, turn_share, words,
+word_share; `turns.csv` run_uuid, run_id, turn_index, status, expert_uuid, expert_id, addressee_expert_uuid,
+addressee_expert_id, message, words,
 selector, fallback, selector_reasoning, selection_json (every bid and pick), tokens_in, tokens_out,
 tokens_reasoning.
 For the study, the scheduled database backup is the copy to keep (see [backup.md](backup.md)).

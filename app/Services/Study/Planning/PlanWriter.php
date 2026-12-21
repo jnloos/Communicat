@@ -113,7 +113,7 @@ final class PlanWriter
             throw new PlanRefused(["Persona {$plan->uuid()} ({$expert->name}) was changed by hand: name, description or attributes differ from its plan."]);
         }
 
-        // Tags reach no prompt and stay writable on a locked persona; add what is missing, change nothing.
+        // Tags reach no prompt and stay writable on a persona already in a run; add what is missing, change nothing.
         $missing = array_diff_key($catalog->personaTags($plan), $expert->tagSelection());
         if ($missing !== []) {
             $expert->syncTags($missing);

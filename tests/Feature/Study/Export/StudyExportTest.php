@@ -7,6 +7,8 @@ use App\Models\JobLog;
 use App\Models\Message;
 use App\Models\Project;
 use App\Models\PromptLog;
+use App\Models\StudyPersona;
+use App\Models\StudyRun;
 use App\Models\TagCategory;
 use App\Models\TagScope;
 use App\Models\User;
@@ -234,9 +236,9 @@ class StudyExportTest extends TestCase
 
         $zip = new ZipArchive;
         $zip->open($path);
-        $this->assertStringStartsWith('run_id,title,', $zip->getFromName('runs.csv'));
-        $this->assertStringStartsWith('run_id,expert_id,expert_token,', $zip->getFromName('participants.csv'));
-        $this->assertStringStartsWith('run_id,turn_index,status,', $zip->getFromName('turns.csv'));
+        $this->assertStringStartsWith('run_uuid,run_id,title,', $zip->getFromName('runs.csv'));
+        $this->assertStringStartsWith('run_uuid,run_id,expert_uuid,expert_id,expert_token,', $zip->getFromName('participants.csv'));
+        $this->assertStringStartsWith('run_uuid,run_id,turn_index,status,', $zip->getFromName('turns.csv'));
     }
 
     public function test_the_command_writes_the_three_files_with_only_the_users_runs(): void
@@ -382,5 +384,24 @@ class StudyExportTest extends TestCase
         $this->assertSame(['expert_id', 'expert_token'], array_slice($header, array_search('expert_id', $header), 2));
         $this->assertSame([(string) $alex->id, (string) $kim->id], array_column($participants, 'expert_id'));
         $this->assertSame(['S1', 'S2'], array_column($participants, 'expert_token'));
+    }
+
+    /** The eval scripts join on run_uuid and expert_uuid, which the study tables hold. */
+    public function test_uuids_come_from_the_study_tables_next_to_the_ids(): void
+    {
+        [$viewer, $run, $alex, $kim] = $this->makeRun();
+        StudyRun::create(['project_id' => $run->id, 'uuid' => 'run-uuid-1']);
+        StudyPersona::create(['expert_id' => $alex->id, 'uuid' => 'alex-uuid']);
+        StudyPersona::create(['expert_id' => $kim->id, 'uuid' => 'kim-uuid']);
+        $job = $this->log($run, 1, ['expert_id' => $alex->id, 'seat' => 1, 'words' => 3, 'chars' => 9]);
+        $message = new Message;
+        $message->forceFill(['project_id' => $run->id, 'expert_id' => $alex->id, 'job_log_id' => $job->id, 'content' => 'Hi', 'addressee_expert_id' => $kim->id])->save();
+
+        $files = $this->export($run, $viewer);
+
+        $this->assertSame(['run-uuid-1', (string) $run->id], [$files['runs.csv'][0]['run_uuid'], $files['runs.csv'][0]['run_id']]);
+        $this->assertSame(['run-uuid-1', 'alex-uuid', 'kim-uuid'], [$files['participants.csv'][0]['run_uuid'], $files['participants.csv'][0]['expert_uuid'], $files['participants.csv'][1]['expert_uuid']]);
+        $turn = $files['turns.csv'][0];
+        $this->assertSame(['run-uuid-1', 'alex-uuid', 'kim-uuid'], [$turn['run_uuid'], $turn['expert_uuid'], $turn['addressee_expert_uuid']]);
     }
 }
