@@ -82,4 +82,35 @@ class TieBreakerTest extends TestCase
 
         $this->assertCount(4, $picked, 'Some candidate is never drawn.');
     }
+
+    /** crc32 repeated the pick between two candidates in about 7 of 10 neighbouring turns, which made up runs of one speaker. */
+    public function test_neighbouring_turns_draw_independently_and_evenly(): void
+    {
+        $breaker = app(TieBreaker::class);
+
+        foreach ([2, 3] as $count) {
+            $experts = $this->experts($count);
+            $repeats = $pairs = 0;
+            $wins = [];
+
+            for ($seed = 1; $seed <= 300; $seed++) {
+                $project = Project::factory()->make(['seed' => $seed * 6_543_211]);
+                $previous = null;
+                for ($turn = 1; $turn <= 30; $turn++) {
+                    $picked = $breaker->pick($experts, $project, $turn)->id;
+                    $wins[$picked] = ($wins[$picked] ?? 0) + 1;
+                    if ($previous !== null) {
+                        $pairs++;
+                        $repeats += (int) ($picked === $previous);
+                    }
+                    $previous = $picked;
+                }
+            }
+
+            $this->assertEqualsWithDelta(1 / $count, $repeats / $pairs, 0.03, "{$count} candidates: repeated picks");
+            foreach ($wins as $won) {
+                $this->assertEqualsWithDelta(1 / $count, $won / (300 * 30), 0.03, "{$count} candidates: wins");
+            }
+        }
+    }
 }

@@ -26,7 +26,9 @@ class TieBreaker
         // Sorted by id so the caller's array order cannot influence the outcome.
         usort($candidates, fn (Expert $a, Expert $b) => $a->id <=> $b->id);
 
-        $draw = crc32($project->seed.':'.$turnIndex);
+        // A hash, not a checksum: crc32 of neighbouring turns gives related numbers. 15 hex digits fit an int; the
+        // prefix keeps the draw apart from SeededShuffle.
+        $draw = hexdec(substr(hash('sha256', "tie:{$project->seed}:{$turnIndex}"), 0, 15));
 
         return $candidates[$draw % count($candidates)];
     }
