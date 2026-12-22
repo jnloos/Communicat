@@ -109,7 +109,7 @@ class BlindJudgeSelector implements SpeakerSelector
     private function fallback(TurnPayload $payload, array $candidates, array $order, ?string $label, string $reasoning): Selection
     {
         return new Selection(
-            speaker: $this->tieBreaker->pick($candidates, $payload->project, $payload->turnIndex),
+            speaker: $this->tieBreaker->pick($candidates),
             selector: class_basename(static::class),
             signals: SelectionRecord::blindPickSignals($label, $order, fallback: true),
             reasoning: $reasoning,

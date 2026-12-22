@@ -25,7 +25,7 @@ class HighestBidSelectorTest extends TestCase
     {
         parent::setUp();
 
-        $this->project = Project::factory()->create(['seed' => 4711]);
+        $this->project = Project::factory()->create();
         $this->experts = Expert::factory()->count(3)->create()->all();
 
         foreach ($this->experts as $expert) {
@@ -81,13 +81,6 @@ class HighestBidSelectorTest extends TestCase
 
         $this->assertTrue($selection->tieBroken);
         $this->assertContains($selection->speaker->id, [$this->experts[0]->id, $this->experts[1]->id]);
-    }
-
-    public function test_the_same_seed_and_turn_break_a_tie_the_same_way(): void
-    {
-        $first = $this->select([0 => 5, 1 => 5, 2 => 1])->speaker->id;
-
-        $this->assertSame($first, $this->select([0 => 5, 1 => 5, 2 => 1])->speaker->id);
     }
 
     public function test_without_any_readable_bid_everyone_is_a_candidate(): void

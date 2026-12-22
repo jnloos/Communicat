@@ -75,7 +75,7 @@ class JudgeSelector implements SpeakerSelector
     private function fallback(TurnPayload $payload, array $candidates, ?string $token, string $reasoning): Selection
     {
         return new Selection(
-            speaker: $this->tieBreaker->pick($candidates, $payload->project, $payload->turnIndex),
+            speaker: $this->tieBreaker->pick($candidates),
             selector: class_basename(static::class),
             signals: SelectionRecord::pickSignals($token, fallback: true),
             reasoning: $reasoning,

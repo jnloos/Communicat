@@ -27,7 +27,7 @@ class CreateProject extends Command
         {--model= : A key from config ai.models}
         {--attributes= : How much of each persona attribute the prompts show: one level (none, own, all) for every attribute, or Name=level,... (default: Role=all, the rest none)}
         {--turns= : Turn budget; omit for unlimited}
-        {--seed= : Tie-breaker seed; omit for a random one}';
+        {--seed= : Seed for the order of the drafts in BlindQuality; omit for a random one}';
 
     protected $description = 'Create a discussion project with its pipeline, model, seat order and seed.';
 

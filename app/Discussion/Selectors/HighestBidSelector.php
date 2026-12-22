@@ -40,7 +40,7 @@ class HighestBidSelector implements SpeakerSelector
         $tie = count($leaders) > 1;
 
         return new Selection(
-            speaker: $tie ? $this->tieBreaker->pick($leaders, $payload->project, $payload->turnIndex) : $leaders[0],
+            speaker: $tie ? $this->tieBreaker->pick($leaders) : $leaders[0],
             selector: class_basename(static::class),
             signals: SelectionRecord::bidSignals($bids, $fallbacks),
             tieBroken: $tie,

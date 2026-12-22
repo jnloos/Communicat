@@ -26,7 +26,7 @@ class OrchestratorSelectorTest extends TestCase
     {
         parent::setUp();
 
-        $this->project = Project::factory()->create(['seed' => 4711]);
+        $this->project = Project::factory()->create();
         $this->experts = Expert::factory()->count(3)->create()->all();
 
         foreach ($this->experts as $expert) {

@@ -8,7 +8,7 @@ use Random\Engine\Xoshiro256StarStar;
 use Random\Randomizer;
 
 /**
- * Reproducible random order from the project seed and turn index, like TieBreaker. Local
+ * Reproducible random order from the project seed and turn index. Local
  * engine, never mt_srand().
  */
 class SeededShuffle

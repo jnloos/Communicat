@@ -59,7 +59,7 @@ class OrchestratorSelector implements SpeakerSelector
         }
 
         return new Selection(
-            speaker: $this->tieBreaker->pick($project->contributingExperts()->values()->all(), $project, $payload->turnIndex),
+            speaker: $this->tieBreaker->pick($project->contributingExperts()->values()->all()),
             selector: class_basename(static::class),
             signals: SelectionRecord::pickSignals($token, fallback: true),
             reasoning: $reasoning,
