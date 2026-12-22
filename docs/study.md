@@ -162,7 +162,10 @@ never queued by `study:queue`. Two commands bring it back, both only for given-u
 (admins only: `Gate::authorize('admin')` in `boot()` of the shell and of the dashboard, like pause and resume). The controls live in `StandardDashboard`, so every study has them; everything on the page has a CLI counterpart (pause and resume: `queue:pause|continue study:study`; start: `study:queue {study}`; stop: `study:feed --stop`; continue: `study:continue`; replace: `study:replace`; export: `study:export-turns`):
 
 - **Start study:** shown while no feed runs and the selected study has open runs, so a stopped or
-  half-done study can be started again. Same as `study:queue {study}` (`Control\StartFeed`).
+  half-done study can be started again. Same as `study:queue {study}` (`Control\StartFeed`), except that the main
+  and mini dashboards feed only `MainStudy::scenariosPerStart()` scenarios (1) per click: the feed then ends and
+  the study halts until the next click. `study:queue main` on the console does not halt; limit it with `--batches`.
+  A halt raises no standstill alarm: without a feed, a run that was never tried and is not queued is not due (`StudyProgress`).
   Both refuse while another feed is active: stop it first (`study:feed --stop`), then start again.
 - **Feed status / Stop feed:** the state `study:feed --status` prints, and `study:feed --stop`.
 - **Continue** per given-up run and for all given-up runs that are not finished (`study:continue`,

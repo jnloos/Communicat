@@ -85,6 +85,12 @@ class MainStudy implements DescribesPlan, Study
         return array_map(fn (int $id) => sprintf('S%02d', $id), $count > 0 ? range(1, $count) : []);
     }
 
+    /** How many scenarios one click on "Start study" runs before the study halts until the next click. */
+    public function scenariosPerStart(): int
+    {
+        return 1;
+    }
+
     /** @return list<Main\MainRun> */
     public function plan(string $batch): array
     {

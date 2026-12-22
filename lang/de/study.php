@@ -49,6 +49,8 @@ return [
         'no_signal' => 'Worker-Signal: keines',
         'stale_hint' => 'Nächster Schritt: den Study-Worker starten mit `php artisan queue:work study --queue=study`.',
         'idle_heading' => 'Leerlauf',
+        'halted_heading' => 'Studie wartet auf den nächsten Start',
+        'halted' => 'Es ist nichts eingereiht. „Studie starten“ setzt mit dem nächsten Batch fort. (Noch :turns Turns offen.)',
         'nosignal_heading' => 'Läufe offen, kein Worker-Signal',
         'nosignal' => 'Noch :turns Turns offen, aber kein Worker hat sich zuletzt gemeldet. Worker-Unit prüfen, bevor du wartest.',
         'quiet' => 'Keine Störungen in der letzten Stunde, keine fehlgeschlagenen Jobs.',
@@ -155,6 +157,7 @@ return [
             'label' => 'Studie starten',
             'button' => 'Starten',
             'message' => 'Reiht die offenen Läufe des ersten Batches mit offenen Läufen der Studie :study ein (Batch :batch, :runs Läufe) und startet den Feed, der den nächsten Batch einreiht, sobald dieses fertig ist.',
+            'message_halt' => 'Reiht die offenen Läufe der Studie :study ab Batch :batch ein (:runs Läufe). Nach Batch :last hält die Studie an, bis du sie hier wieder startest.',
         ],
         'stop' => [
             'label' => 'Feed stoppen',

@@ -77,7 +77,8 @@ class ProgressPageTest extends TestCase
             'payload' => '{"data":{"command":"O:28:\"App\\\\Jobs\\\\RunStudyProject\":1:{s:9:\"projectId\";i:'.$project->id.';}"}}',
             'exception' => "RuntimeException: Project {$project->id} stopped: failed\n#0 trace",
         ]);
-        $this->cell('ScorePipeline', $this->value('focus profile', 'S+G+E+'), $this->value('duo profile', 'S+G+E+'), spoken: 0);
+        $this->cell('ScorePipeline', $this->value('focus profile', 'S+G+E+'), $this->value('duo profile', 'S+G+E+'), spoken: 1);
+        JobLog::query()->update(['finished_at' => now()->subHour()]);
 
         $report = Livewire::test(MainStudyDashboard::class)->assertSee(__('study.progress.stale_heading'))->viewData('report');
 

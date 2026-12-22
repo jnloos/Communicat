@@ -3,6 +3,7 @@
 namespace App\Services\Study\Control;
 
 use App\Jobs\RunStudyProject;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -30,16 +31,13 @@ final class QueuedRuns
         return $this->read(fn ($rows) => $rows->where(fn ($row) => $row->where('available_at', '<=', $horizon)->orWhereNotNull('reserved_at')));
     }
 
-    /**
-     * Runs that wait as a delayed row beyond any backoff: the complement of active().
-     *
-     * @return array<int, true> project id => true
-     */
-    public function parked(): array
+    /** @return array<int, int> project id => unix time from which a worker can take its job; in the future for a parked or backing-off run */
+    public function availableAt(): array
     {
-        $horizon = $this->horizon();
-
-        return $this->read(fn ($rows) => $rows->where('available_at', '>', $horizon)->whereNull('reserved_at'));
+        return $this->rows()->pluck('available_at', 'payload')
+            ->mapWithKeys(fn ($at, string $payload) => [(int) self::projectIdIn($payload) => (int) $at])
+            ->except(0)
+            ->all();
     }
 
     /** A backoff (at most 15 min, RunStudyProject) still counts as active; only a park waits longer. */
@@ -48,18 +46,22 @@ final class QueuedRuns
         return now()->addSeconds(RunStudyProject::MAX_BACKOFF + 60)->timestamp;
     }
 
-    /** @param  callable(\Illuminate\Database\Query\Builder): \Illuminate\Database\Query\Builder  $filter */
+    /** @param  callable(Builder): Builder  $filter */
     private function read(callable $filter): array
     {
-        $config = config('queue.connections.'.RunStudyProject::CONNECTION);
-
-        return $filter(DB::connection($config['connection'] ?? null)->table($config['table'])
-            ->where('queue', $config['queue']))
+        return $filter($this->rows())
             ->pluck('payload')
             ->map(fn (string $payload) => self::projectIdIn($payload))
             ->filter()
             ->mapWithKeys(fn (int $id) => [$id => true])
             ->all();
+    }
+
+    private function rows(): Builder
+    {
+        $config = config('queue.connections.'.RunStudyProject::CONNECTION);
+
+        return DB::connection($config['connection'] ?? null)->table($config['table'])->where('queue', $config['queue']);
     }
 
     /** The project id inside a serialised RunStudyProject payload. */

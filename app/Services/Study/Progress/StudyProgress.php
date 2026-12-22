@@ -8,10 +8,12 @@ use App\Jobs\RunStudyProject;
 use App\Models\JobLog;
 use App\Models\Project;
 use App\Models\StudyEvent;
+use App\Services\Study\Control\BatchFeed;
 use App\Services\Study\Control\GiveUp;
 use App\Services\Study\Control\QueuedRuns;
 use App\Services\Study\StudyRuns;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -56,7 +58,18 @@ class StudyProgress
         $turnsLastHour = JobLog::whereIn('project_id', $ids)->whereNotNull('words')->where('finished_at', '>=', now()->subHour())->count();
         $lastTurnAt = JobLog::whereIn('project_id', $ids)->max('finished_at');
         $remaining = $runs->where('state', '!=', 'given_up')->sum('remaining');
-        $silent = $remaining > 0 && ($lastTurnAt === null || now()->diffInMinutes($lastTurnAt, true) > config('study.stale_after_minutes'));
+        $open = $runs->where('state', '!=', 'given_up')->where('remaining', '>', 0);
+        $queued = app(QueuedRuns::class)->availableAt();
+        $feed = app(BatchFeed::class)->state();
+        $fed = $feed !== null && ($study === null || $feed['study'] === $study);
+        $tried = JobLog::whereIn('project_id', $ids)->distinct()->pluck('project_id')->flip();
+        // Without a feed an untouched run waits for its start; a run that was tried and has no job row lost its chain and stays due.
+        $due = $fed ? $open : $open->filter(fn (array $run) => isset($tried[$run['id']]) || isset($queued[$run['id']]));
+        // A parked or backing-off run waits by design until its job row is available.
+        $overdue = $due->reject(fn (array $run) => ($queued[$run['id']] ?? 0) > now()->timestamp);
+        // A start, a continue or the end of a park gets the same grace as a finished turn, or it would alarm before its first turn.
+        $lastSign = collect([$lastTurnAt, $feed['started_at'] ?? null, $overdue->max(fn (array $run) => $queued[$run['id']] ?? null)])->filter()->map(fn (string|int $at) => is_int($at) ? Carbon::createFromTimestamp($at) : Carbon::parse($at))->max();
+        $stale = $overdue->isNotEmpty() && ($lastSign === null || now()->diffInMinutes($lastSign, true) > config('study.stale_after_minutes'));
 
         return [
             'runs' => $runs,
@@ -66,11 +79,12 @@ class StudyProgress
             'hoursLeft' => $turnsLastHour > 0 ? $remaining / $turnsLastHour : null,
             'lastTurnAt' => $lastTurnAt,
             'remaining' => $remaining,
-            // Parked runs wait by design: a standstill needs at least one open run that is not parked.
-            'stale' => $silent && ! $this->allParked($runs->where('state', '!=', 'given_up')->where('remaining', '>', 0)->pluck('id')),
+            'stale' => $stale,
+            // Runs are open, but all of them wait for a person to start them.
+            'halted' => $open->isNotEmpty() && $due->isEmpty(),
             'current' => $this->current($runs->where('state', 'started')),
             'disruptions' => $this->disruptions($ids),
-            'queued' => count(app(QueuedRuns::class)->ids()),
+            'queued' => count($queued),
             'failedJobs' => DB::table('failed_jobs')->where('queue', RunStudyProject::CONNECTION)->latest('failed_at')->limit(20)->get(['payload', 'exception', 'failed_at'])
                 ->map(fn ($row) => ['project' => QueuedRuns::projectIdIn($row->payload), 'reason' => strtok($row->exception, "\n"), 'at' => $row->failed_at])
                 ->all(),
@@ -117,18 +131,6 @@ class StudyProgress
         uksort($batches, 'strnatcmp');
 
         return $batches;
-    }
-
-    /** @param  Collection<int, int>  $openIds */
-    private function allParked(Collection $openIds): bool
-    {
-        if ($openIds->isEmpty()) {
-            return false;
-        }
-
-        $parked = app(QueuedRuns::class)->parked();
-
-        return $openIds->every(fn (int $id) => isset($parked[$id]));
     }
 
     /**

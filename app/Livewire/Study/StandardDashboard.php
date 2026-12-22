@@ -85,7 +85,7 @@ class StandardDashboard extends Component
 
     public function askToStart(): void
     {
-        $next = app(OpenBatches::class)->next($this->study);
+        $next = $this->nextBatch();
 
         if ($next === null) {
             $this->notify('not_startable', 'warning');
@@ -95,7 +95,12 @@ class StandardDashboard extends Component
 
         [$batch, $ids] = $next;
 
-        $this->askControl('start', 'startFeed', __('study.control.start.message', ['study' => $this->study, 'batch' => $batch, 'runs' => count($ids)]), 'primary');
+        $batches = $this->feedBatches($batch);
+        $message = $batches === null ? 'message' : 'message_halt';
+
+        $this->askControl('start', 'startFeed', __("study.control.start.{$message}", [
+            'study' => $this->study, 'batch' => $batch, 'runs' => count($ids), 'last' => $batches === null ? '' : end($batches),
+        ]), 'primary');
     }
 
     public function askToStopFeed(): void
@@ -124,7 +129,8 @@ class StandardDashboard extends Component
         $this->notice = null;
 
         try {
-            $start = app(StartFeed::class)->start($this->study);
+            $next = $this->nextBatch();
+            $start = app(StartFeed::class)->start($this->study, $next === null ? null : $this->feedBatches($next[0]));
         } catch (ControlRefused $e) {
             $this->refused($e);
 
@@ -235,7 +241,7 @@ class StandardDashboard extends Component
         $feed = app(BatchFeed::class)->state();
         $control = [
             'feed' => $feed,
-            'next' => $feed === null ? app(OpenBatches::class)->next($this->study) : null,
+            'next' => $feed === null ? $this->nextBatch() : null,
             'givenUp' => app(ContinueRuns::class)->givenUp(),
         ];
 
@@ -252,7 +258,7 @@ class StandardDashboard extends Component
 
     /**
      * The one status banner. Green only with a worker heartbeat and open runs; no heartbeat with open runs is amber, a
-     * standstill red, nothing open grey. A pause has its own callout.
+     * standstill red, nothing open or halted between batches grey. A pause has its own callout.
      *
      * @return array{state: string, variant: string|null, icon: string, heading: string, text: string}
      */
@@ -265,11 +271,29 @@ class StandardDashboard extends Component
                 'heading' => __('study.progress.stale_heading'), 'text' => __('study.progress.stale', ['minutes' => config('study.stale_after_minutes')]).' '.__('study.progress.stale_hint')],
             $turns === 0 => ['state' => 'idle', 'variant' => null, 'icon' => 'moon',
                 'heading' => __('study.progress.idle_heading'), 'text' => __('study.progress.running_idle')],
+            $snapshot->progress['halted'] ?? false => ['state' => 'halted', 'variant' => null, 'icon' => 'pause-circle',
+                'heading' => __('study.progress.halted_heading'), 'text' => __('study.progress.halted', ['turns' => $turns])],
             $snapshot->workerSeenAt === null || $snapshot->workerSilent() => ['state' => 'nosignal', 'variant' => 'warning', 'icon' => 'signal-slash',
                 'heading' => __('study.progress.nosignal_heading'), 'text' => __('study.progress.nosignal', ['turns' => $turns])],
             default => ['state' => 'ok', 'variant' => 'success', 'icon' => 'play-circle',
                 'heading' => __('study.progress.running_heading'), 'text' => __('study.progress.running', ['turns' => $turns])],
         };
+    }
+
+    /** @return array{0: string, 1: list<int>}|null the batch a start begins with and its open runs */
+    protected function nextBatch(): ?array
+    {
+        return app(OpenBatches::class)->next($this->study);
+    }
+
+    /**
+     * The batches one start feeds, from the first open one on; null feeds every batch without a halt.
+     *
+     * @return list<string>|null
+     */
+    protected function feedBatches(string $first): ?array
+    {
+        return null;
     }
 
     /** The Blade view of the dashboard; a custom one `@include`s the partials it wants. */

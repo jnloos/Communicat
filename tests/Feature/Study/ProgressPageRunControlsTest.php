@@ -59,6 +59,44 @@ class ProgressPageRunControlsTest extends TestCase
         $this->assertSame(1, StudyEvent::where('message', 'like', 'Feed on study main started by%')->count());
     }
 
+    public function test_the_study_halts_after_each_scenario_until_the_next_start(): void
+    {
+        $first = $this->makeRun('S01');
+        $second = $this->makeRun('S02');
+        $page = Livewire::test(MainStudyDashboard::class)->call('askToStart');
+        $this->assertStringContainsString('After batch S01 the study halts', $page->get('confirmMessage'));
+        $page->call('executeConfirmed');
+        $this->spokenTurn($first, 1);
+        $this->spokenTurn($first, 2);
+
+        $this->artisan('study:feed')->assertSuccessful();
+
+        $this->assertNull(app(BatchFeed::class)->state());
+        $this->assertSame([$first->id], $this->pushedIds(), 'the tick queues no second scenario');
+        $this->travel(1)->hours();
+        $page = Livewire::test(MainStudyDashboard::class)->assertSee(__('study.progress.halted_heading'))
+            ->assertDontSee(__('study.progress.stale_heading'));
+
+        $page->call('askToStart')->call('executeConfirmed');
+
+        $this->assertSame([$first->id, $second->id], $this->pushedIds());
+        $this->assertSame(['S02'], app(BatchFeed::class)->state()['batches']);
+    }
+
+    public function test_a_parked_straggler_does_not_block_the_next_scenario(): void
+    {
+        $straggler = $this->makeRun('S01');
+        $this->spokenTurn($straggler, 1);
+        $this->jobRow($straggler->id);
+        DB::table('jobs')->update(['available_at' => now()->addHour()->timestamp]);
+        $next = $this->makeRun('S02');
+
+        Livewire::test(MainStudyDashboard::class)->call('askToStart')->call('executeConfirmed');
+
+        $this->assertSame([$next->id], $this->pushedIds());
+        $this->assertSame(['S02'], app(BatchFeed::class)->state()['batches']);
+    }
+
     public function test_the_study_dropdown_lists_the_registered_studies_and_defaults_to_the_newest_planned(): void
     {
         $this->makeRun('S01', 'mini');

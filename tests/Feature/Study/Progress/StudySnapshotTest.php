@@ -4,6 +4,7 @@ namespace Tests\Feature\Study\Progress;
 
 use App\Models\JobLog;
 use App\Models\StudyEvent;
+use App\Services\Study\Control\BatchFeed;
 use App\Services\Study\Control\GiveUp;
 use App\Services\Study\Control\PauseFlag;
 use App\Services\Study\Progress\StudySnapshot;
@@ -130,13 +131,84 @@ class StudySnapshotTest extends TestCase
         $this->assertFalse(StudySnapshot::read()->standstill(), 'parked runs wait by design');
 
         DB::table('jobs')->where('payload', 'like', '%i:'.$b->id.';%')->update(['available_at' => now()->timestamp]);
+        $this->travel(21)->minutes();
 
         $this->assertTrue(StudySnapshot::read()->standstill());
     }
 
-    public function test_a_run_without_a_job_row_is_not_parked(): void
+    public function test_a_started_run_without_a_job_row_is_a_standstill(): void
     {
+        $this->travelTo('2026-11-16 10:00:00');
+        $this->cell(spoken: 1);
+        $this->travel(21)->minutes();
+
+        $this->assertTrue(StudySnapshot::read()->standstill());
+        $this->assertFalse(StudySnapshot::read()->progress['halted']);
+    }
+
+    public function test_untouched_runs_nobody_queued_are_a_halt_and_no_standstill_unless_a_feed_runs(): void
+    {
+        $this->travelTo('2026-11-16 10:00:00');
+        $this->cell(spoken: 2);
         $this->cell(spoken: 0);
+        $this->travel(1)->hours();
+
+        $this->assertFalse(StudySnapshot::read()->standstill());
+        $this->assertTrue(StudySnapshot::read()->progress['halted']);
+
+        app(BatchFeed::class)->start('main', 'S01', null);
+
+        $this->assertFalse(StudySnapshot::read()->standstill(), 'a fresh start has not had time for a turn');
+        $this->travel(21)->minutes();
+        $this->assertTrue(StudySnapshot::read()->standstill());
+        $this->assertFalse(StudySnapshot::read()->progress['halted']);
+    }
+
+    public function test_a_feed_of_another_study_does_not_turn_a_halt_into_a_standstill(): void
+    {
+        $this->travelTo('2026-11-16 10:00:00');
+        $this->cell(spoken: 0);
+        app(BatchFeed::class)->start('mini', 'S01', null);
+        $this->travel(1)->hours();
+
+        $this->assertTrue(StudySnapshot::read('main')->progress['halted']);
+        $this->assertFalse(StudySnapshot::read('main')->standstill());
+        $this->assertTrue(StudySnapshot::read()->standstill(), 'the watcher still sees that the feed makes no turns');
+    }
+
+    public function test_a_run_that_only_failed_and_lost_its_job_row_is_a_standstill(): void
+    {
+        $this->travelTo('2026-11-16 10:00:00');
+        $run = $this->cell(spoken: 0);
+        JobLog::create(['job_class' => 'x', 'project_id' => $run->id, 'status' => 'failed', 'started_at' => now(), 'finished_at' => now(), 'turn_index' => 1]);
+        $this->travel(21)->minutes();
+
+        $this->assertTrue(StudySnapshot::read()->standstill());
+    }
+
+    public function test_a_parked_run_is_no_standstill_until_its_grace_period_after_the_park_is_over(): void
+    {
+        $this->travelTo('2026-11-16 10:00:00');
+        $run = $this->cell(spoken: 1);
+        $this->jobRow($run->id, 3600);
+
+        foreach ([46 => false, 61 => false, 82 => true] as $minute => $standstill) {
+            $this->travelTo('2026-11-16 10:00:00');
+            $this->travel($minute)->minutes();
+            $this->assertSame($standstill, StudySnapshot::read()->standstill(), "minute {$minute}");
+        }
+    }
+
+    public function test_a_run_continued_after_a_halt_gets_the_grace_period(): void
+    {
+        $this->travelTo('2026-11-16 10:00:00');
+        $run = $this->cell(spoken: 1);
+        $this->travel(5)->hours();
+        $this->jobRow($run->id, 0);
+
+        $this->assertFalse(StudySnapshot::read()->standstill());
+
+        $this->travel(21)->minutes();
 
         $this->assertTrue(StudySnapshot::read()->standstill());
     }

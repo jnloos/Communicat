@@ -36,6 +36,7 @@ class StudyWatcherTest extends TestCase
     public function test_a_standstill_is_sent_once_and_cleared_once(): void
     {
         $project = $this->cell();
+        $this->queueRun($project);
 
         $this->watch();
         $this->travel(5)->hours();
@@ -51,7 +52,7 @@ class StudyWatcherTest extends TestCase
 
     public function test_the_standstill_text_names_the_worker_signal(): void
     {
-        $this->cell();
+        $this->queueRun($this->cell());
         Cache::put('study.worker.seen', now()->subSeconds(12)->timestamp);
 
         $this->watch();
@@ -127,6 +128,7 @@ class StudyWatcherTest extends TestCase
     public function test_pausing_during_a_standstill_sends_no_recovery(): void
     {
         $project = $this->cell();
+        $this->queueRun($project);
         $this->watch();
         app(PauseFlag::class)->pause();
 
@@ -178,6 +180,16 @@ class StudyWatcherTest extends TestCase
         $this->travel(2)->minutes();
         $this->watch();
         $this->assertSame(1, StudyEvent::where('kind', 'standstill')->count());
+    }
+
+    /** A waiting job of the run on the study queue, available for longer than the standstill threshold. */
+    private function queueRun(Project $project): void
+    {
+        DB::table('jobs')->insert([
+            'queue' => 'study', 'attempts' => 0, 'reserved_at' => null,
+            'available_at' => now()->subHour()->timestamp, 'created_at' => now()->timestamp,
+            'payload' => '{"data":{"command":"O:28:\"App\\\\Jobs\\\\RunStudyProject\":1:{s:9:\"projectId\";i:'.$project->id.';}"}}',
+        ]);
     }
 
     private function watch(): void

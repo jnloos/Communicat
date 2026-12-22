@@ -49,6 +49,8 @@ return [
         'no_signal' => 'Worker signal: none',
         'stale_hint' => 'Next step: start the study queue worker with `php artisan queue:work study --queue=study`.',
         'idle_heading' => 'Idle',
+        'halted_heading' => 'Study waits for the next start',
+        'halted' => 'Nothing is queued. "Start study" goes on with the next batch. (:turns turns left.)',
         'nosignal_heading' => 'Runs open, no worker signal',
         'nosignal' => ':turns turns left, but no worker has reported recently. Check the worker unit before waiting.',
         'quiet' => 'No disruptions in the last hour, no failed jobs.',
@@ -155,6 +157,7 @@ return [
             'label' => 'Start study',
             'button' => 'Start',
             'message' => 'Queues the open runs of the first batch with open runs of study :study (batch :batch, :runs runs) and starts the feed that queues the next batch when this one is done.',
+            'message_halt' => 'Queues the open runs of study :study from batch :batch on (:runs runs). After batch :last the study halts until you start it here again.',
         ],
         'stop' => [
             'label' => 'Stop feed',
