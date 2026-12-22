@@ -6,24 +6,23 @@ use App\Discussion\Agents\JudgeAgent;
 use App\Discussion\Memory\Memory;
 use App\Discussion\Schemas\DraftChoiceSchema;
 use App\Discussion\Support\PromptRenderer;
-use App\Discussion\Support\SeededShuffle;
 use App\Discussion\Support\TieBreaker;
 use App\Discussion\TurnPayload;
 use App\Discussion\Values\ModelConfig;
 use App\Discussion\Values\Selection;
 use App\Discussion\Values\SelectionRecord;
 use App\Models\Expert;
+use Illuminate\Support\Arr;
 
 /**
- * JudgeSelector without status: no roster, anonymous history, and letters shuffled per turn
- * from the seed. Content can still reveal authorship; that path is what this cell measures.
+ * JudgeSelector without status: no roster, anonymous history, and letters shuffled anew every
+ * turn. Content can still reveal authorship; that path is what this cell measures.
  */
 class BlindJudgeSelector implements SpeakerSelector
 {
     public function __construct(
         private readonly PromptRenderer $prompts,
         private readonly Memory $memory,
-        private readonly SeededShuffle $shuffle,
         private readonly TieBreaker $tieBreaker,
     ) {}
 
@@ -77,7 +76,7 @@ class BlindJudgeSelector implements SpeakerSelector
             ->values()
             ->all();
 
-        $shuffled = $this->shuffle->shuffle($drafters, $payload->project, $payload->turnIndex);
+        $shuffled = Arr::shuffle($drafters);
 
         return array_combine(array_map(self::label(...), array_keys($shuffled)), $shuffled);
     }
@@ -100,7 +99,7 @@ class BlindJudgeSelector implements SpeakerSelector
     }
 
     /**
-     * The floor goes to a reproducible random draw when the judge named no
+     * The floor goes to a random draw when the judge named no
      * letter that was on the table, or when there was no draft to judge.
      *
      * @param  list<Expert>  $candidates

@@ -7,7 +7,6 @@ use App\Livewire\Study\MainStudyDashboard;
 use App\Livewire\Study\ProgressPage;
 use App\Models\Project;
 use App\Models\StudyEvent;
-use App\Models\StudyRun;
 use App\Models\User;
 use App\Services\Study\Control\BatchFeed;
 use App\Services\Study\Control\GiveUp;
@@ -142,7 +141,7 @@ class ProgressPageRunControlsTest extends TestCase
     public function test_start_study_refuses_while_a_feed_is_active(): void
     {
         $this->makeRun('S01');
-        app(BatchFeed::class)->start('main', 'S01', null);
+        app(BatchFeed::class)->start('main', 'S01');
 
         $page = Livewire::test(MainStudyDashboard::class)->call('askToStart')->call('executeConfirmed');
 
@@ -216,14 +215,14 @@ class ProgressPageRunControlsTest extends TestCase
     {
         Livewire::test(MainStudyDashboard::class)->assertSee(__('study.control.feed_none'))->assertDontSee('data-stop-feed', false);
 
-        app(BatchFeed::class)->start('main', 'S02', 'seed7');
+        app(BatchFeed::class)->start('main', 'S02', true);
 
-        Livewire::test(MainStudyDashboard::class)->assertSee('data-stop-feed', false)->assertSee('batch S02')->assertSee('seed7');
+        Livewire::test(MainStudyDashboard::class)->assertSee('data-stop-feed', false)->assertSee('batch S02')->assertSee(__('study.control.order_shuffled'));
     }
 
     public function test_stop_feed_asks_first_and_then_ends_it(): void
     {
-        app(BatchFeed::class)->start('main', 'S01', null);
+        app(BatchFeed::class)->start('main', 'S01');
         $page = Livewire::test(MainStudyDashboard::class)->call('askToStopFeed');
 
         $page->assertSet('pendingMethod', 'stopFeed')->assertDispatched('open-confirm');
@@ -247,7 +246,7 @@ class ProgressPageRunControlsTest extends TestCase
 
     public function test_a_non_admin_cannot_stop_the_feed(): void
     {
-        app(BatchFeed::class)->start('main', 'S01', null);
+        app(BatchFeed::class)->start('main', 'S01');
         $page = Livewire::test(MainStudyDashboard::class)->call('askToStopFeed');
         $this->actingAs(User::factory()->create());
 
@@ -332,7 +331,7 @@ class ProgressPageRunControlsTest extends TestCase
 
         $page->call('executeConfirmed');
 
-        $new = Project::findOrFail(StudyRun::where('uuid', $plan->withAttempt(2)->uuid)->value('project_id'));
+        $new = Project::where('title', $plan->withAttempt(2)->title())->sole();
         $this->assertSame($projects + 1, Project::count());
         $this->assertSame([$new->id], $this->pushedIds());
         $this->assertStringContainsString("Replacement :a2 of run {$original->id} created and queued as project {$new->id}", $page->get('notice'));
@@ -394,7 +393,7 @@ class ProgressPageRunControlsTest extends TestCase
         app(PlanWriter::class)->write($study, PlansBatches::range($study, 1, 1), $owner);
         $plan = PlansBatches::range($study, 1, 1)[5];
 
-        return [Project::findOrFail(StudyRun::where('uuid', $plan->uuid)->value('project_id')), $plan];
+        return [Project::where('title', $plan->title())->sole(), $plan];
     }
 
     private function givenUp(int $spoken = 0): Project

@@ -25,7 +25,6 @@ trait PromptFixtures
             'title' => 'Fixture cell',
             'description' => 'Should the school ban phones during lessons?',
             'pipeline' => 'RoundRobinPipeline',
-            'seed' => 1,
         ]);
 
         foreach ([

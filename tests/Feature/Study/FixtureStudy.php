@@ -34,11 +34,6 @@ class FixtureStudy extends MainStudy
         return $this->data['study'];
     }
 
-    public function masterSeed(): int
-    {
-        return $this->data['master_seed'];
-    }
-
     public function model(): string
     {
         return $this->data['model'];
@@ -62,11 +57,6 @@ class FixtureStudy extends MainStudy
     public function seatsByBlock(): bool
     {
         return ($this->data['seating'] ?? null) === 'block';
-    }
-
-    public function reusesNames(): bool
-    {
-        return ($this->data['name_draw'] ?? null) === 'reuse';
     }
 
     public function genderValue(string $gender): string

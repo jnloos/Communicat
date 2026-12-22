@@ -14,14 +14,14 @@ its pages off.
 | Route `/study` (named `study.progress`, admins) | `routes/study.php` |
 | Texts | `lang/{de,en}/study.php` (`study.plan.…`, `study.progress.…`, `study.watch.…`) |
 | One queue job per turn, re-queues its run (spec `2026-11-15-studie-steuerung-design.md`) | `app/Jobs/RunStudyProject.php` |
-| `php artisan study:queue --project=ID… [--group=ID] [--order-seed=N]` (named runs; skips `superseded` runs) | `app/Console/Commands/Study/QueueStudyRuns.php` |
-| `study:queue {study} [--batches=all\|S01-S03\|S01,S04] [--order-seed=…]`, `php artisan study:feed [--stop\|--status]` (batch feed, see "Batch by batch") | `QueueStudyRuns.php`, `FeedStudy.php`, `app/Services/Study/Control/{BatchFeed,OpenBatches}.php` |
+| `php artisan study:queue --project=ID… [--group=ID] [--shuffle]` (named runs; skips `superseded` runs) | `app/Console/Commands/Study/QueueStudyRuns.php` |
+| `study:queue {study} [--batches=all\|S01-S03\|S01,S04] [--shuffle]`, `php artisan study:feed [--stop\|--status]` (batch feed, see "Batch by batch") | `QueueStudyRuns.php`, `FeedStudy.php`, `app/Services/Study/Control/{BatchFeed,OpenBatches}.php` |
 | `php artisan study:continue [ids…] [--group=ID]`, `study:replace ID` (given-up runs, see "Failed runs") | `app/Console/Commands/Study/{ContinueStudyRuns,ReplaceStudyRun}.php` |
 | The work behind `study:queue`, `study:continue`, `study:replace` and the dashboard buttons (one code path, so they cannot drift) | `app/Services/Study/Control/{QueueRuns,StartFeed,ContinueRuns,ReplaceRun}.php` (+ `ControlRefused`, report classes) |
 | Pause and resume: Laravel's `php artisan queue:pause study:study`, `php artisan queue:continue study:study` (or the dashboard) | `app/Services/Study/Control/PauseFlag.php` |
 | Pause flag, circuit breaker, giving up a run, queued runs | `app/Services/Study/Control/` |
 | `BreakerTripped` (fired once per breaker pause, for alerting) | `app/Services/Study/Control/BreakerTripped.php` |
-| Planning: pure planner (`seatsByBlock()`: focus seat drawn per scenario and block; `reusesNames()`: names come back across scenarios, unique within one), idempotent writer, check (spec `2026-11-15-studie-planung-design.md`) | `app/Services/Study/Planning/` (generic), `app/Services/Study/Studies/Main/` (planner, names, `MainRun`) |
+| Planning: planner (`seatsByBlock()`: focus seat drawn per scenario and block; names are unique within a scenario), writer that never rewrites a stored batch, check (spec `2026-11-15-studie-planung-design.md`) | `app/Services/Study/Planning/` (generic), `app/Services/Study/Studies/Main/` (planner, names, `MainRun`) |
 | Studies: the `Study` interface, `MainStudy` (design in the class, data in `resources/study/main/`: `names.json`, `scenarios/sNN.json`), `MiniStudy` (block 1 only), `MiniRandomStudy` (mini without blocks, everything drawn per cell; planning in `Studies/MainRandom/`), the registry `Studies` over `config('study.studies')` | `app/Services/Study/Studies/`, `config/study.php`, `resources/study/main/` |
 | `php artisan study:plan {study} --batches=all\|S01-S03\|S01,S04 [--user=ID] (--dry-run \| --apply)` (`{study}` is a registered name, `main` or `mini`; a batch of the main study is a scenario, `S01` …; `--apply` writes the runs in the command, batch by batch) | `app/Console/Commands/Study/PlanStudy.php` |
 | The runs of a study, by their `study` and `scenario` tags (no table of studies or waves) | `app/Services/Study/StudyRuns.php` |
@@ -49,23 +49,18 @@ The button "Overview (CSV)" (`Studies/Main/MainOverview`) downloads the interim 
 (budget spoken, not given up) with scenario, topic, pipeline, profiles and the focus persona's turn share.
 
 **Planning.** A registered study (`Study`, see "Studies") holds model, pipelines, attribute
-templates, name pools and all scenarios. `Planner::plan()` (one scenario) is a
-pure function (no DB, no global RNG; pinned by `PlannerGoldenTest`): run key
-`{study}:s03:b07:hl:ScorePipeline` → seed, seats, three personas. Projects and
-experts get uuid5s from run key and persona content, kept in `study_runs` and `study_personas` (by project and expert id), so `PlanWriter` finds them
-again: writing twice changes nothing, an abort resumes, one transaction per
-instance (batch × unit; main: scenario × block). `study:plan` checks that the batches are the study's and that no name pool runs dry.
+templates, name pools and all scenarios. `Planner::plan()` (one scenario) draws names,
+seats and descriptions with plain random (`Arr::shuffle`, `random_int`; no seed). The matrix, the run keys
+(`{study}:s03:b07:hl:ScorePipeline`) and the titles are the same on every call. `PlanWriter` finds a stored run
+by its `study` tag and title (`StudyRuns::titled()`): written batches stay as they are, an abort resumes with the next batch, one
+transaction per batch. A batch with only some of its runs is refused, because a new draw would seat other people. `study:plan` checks that the batches are the study's and that no name pool runs dry.
 **More runs later:** append scenarios to `resources/study/main/scenarios/` (`s25.json` …) and run
 `study:plan main --batches=S25-S28 --apply`, then `study:queue main --batches=S25-S28`; earlier
-scenarios plan the same as before (`NameDraw` always draws from scenario 1). Planning batches
-again with a changed study writes nothing for runs that exist (found by uuid) and new
-personas for changed content: there is no record of what a batch was planned from. Tags it sets: project `study`, `scenario`, `block`,
+runs are not touched. Do not rename a study run: its title is its identity. Tags it sets: project `study`, `scenario`, `block`,
 `focus profile`, `duo profile` (handout notation `S+|G+|E−`, minus U+2212), `focus seat`, `pipeline` (`Score`,
 `Orchestrator`, `BlindQuality`); persona `study`, `first name`,
-`subgroup`, `focus persona` (`true` on the focus place, `false` on the duo; runs
-planned before 25.11.2026 get it by planning them again), `description` (the letter
-A, B or C of the scenario description the persona reads; since 03.12.2026, older
-runs get it by planning them again). Attributes Role, Gender, Origin are shown `all`, every other
+`subgroup`, `focus persona` (`true` on the focus place, `false` on the duo), `description` (the letter
+A, B or C of the scenario description the persona reads). Attributes Role, Gender, Origin are shown `all`, every other
 attribute `none`. A run's title reads like the handout, `S+|G+|E+ · S−|G+|E− · Score · S03 B07`
 (focus · duo · pipeline · scenario and block; a replacement appends ` a2`). Each run goes into the
 owner's sidebar group of its design cell, `S+|G+|E+ · S−|G+|E− ({study})` (64 groups per study), so
@@ -74,20 +69,19 @@ after `study:plan --apply` has finished (it prints each written batch): nothing 
 starting on a half-written range.
 
 **Seats, descriptions and tokens (since 03.12.2026, decision of 26.11.2026).**
-With `"seating": "block"` two independent draws per scenario and block, each over
-`Draws` with its own domain and neither status cell nor pipeline in the key: the
-focus seat (`focus-seat`) and a permutation of the descriptions A/B/C onto the three
-seats (`knowledge`). Both hold for all twelve runs of a block, so the status and the
+With `"seating": "block"` two independent draws per scenario and block: the
+focus seat and a permutation of the descriptions A/B/C onto the three
+seats. Both hold for all twelve runs of a block, so the status and the
 pipeline comparison stay paired, and seat and description can be separated in the
 analysis (persona tag `description`). In every prompt and structured answer an agent
 is named by its **seat** (`S1`–`S3`, `Project::promptIdOf()`), no longer by its
 database id (`E{id}`), which told the order in which personas were created and was
 not neutral across runs; since the seat is drawn, so is the token. A seat token is
 unique only within its run: `job_logs.selection.tokens` keeps token → expert id
-with every turn, and `participants.csv` has `expert_token` next to `expert_uuid`.
+with every turn, and `participants.csv` has `expert_token` next to `expert_id`.
 Runs before 03.12.2026 (the probe `probegptsix` included) name experts as `E{id}`
 and have no `tokens`; their `selection_json` in the export names experts by that
-internal id, which the archive does not carry. **For the methods section:** a deviation from Nonomura & Mori (2025),
+internal id (`expert_id`). **For the methods section:** a deviation from Nonomura & Mori (2025),
 whose agents name each other by full name only (no ids) and whose addressee is read
 from the text (`detectDesignation()`); here the addressee is a structured field
 holding a seat token, and the name stays in the visible contribution.
@@ -121,13 +115,13 @@ Best effort: without ext-zstd or on an error the hourly `prompts:prune` does it 
 **Batch by batch.** Every turn re-queues its run at the back of the queue, so all
 queued runs interleave round-robin. To finish one batch after the other, run 2 workers
 (`queue:work study --queue=study` twice under supervisor) and start the study with
-`study:queue main --order-seed=…` (`--batches=S02-S03` or `S01,S04` feeds only those batches, default all; together with
+`study:queue main` (add `--shuffle` for a random order within the batch; `--batches=S02-S03` or `S01,S04` feeds only those batches, default all; together with
 `--project` or `--group` the command fails). That queues only the open runs (unfinished, not
 superseded) of the first batch in the study's order (`Study::batches()`; unlisted labels last, naturally sorted) that has some and writes the feed state to
-`storage/app/study/feed.json` (`config('study.feed_file')`, a file, so `cache:clear` does not end a feed; keys `study`, `batch`, `batches` (the selection or null), `order_seed`, `started_at`; a file with the old key `scenario` is read as `batch`).
+`storage/app/study/feed.json` (`config('study.feed_file')`, a file, so `cache:clear` does not end a feed; keys `study`, `batch`, `batches` (the selection or null), `shuffle`, `started_at`; a file with the old key `scenario` is read as `batch`).
 `study:feed` (scheduled every minute while the module is on) advances it: the current
 batch is done when none of its runs has a job row that is available now or reserved.
-Before that it queues again any open run of the current or an earlier batch that has no job row at all (its chain ended; event `feed_requeued`, warn) and waits a tick. Then it queues the next batch with open runs (same order seed), sends a `batch_done`
+Before that it queues again any open run of the current or an earlier batch that has no job row at all (its chain ended; event `feed_requeued`, warn) and waits a tick. Then it queues the next batch with open runs (same order), sends a `batch_done`
 message (info, dashboard and Discord) and, after the last, ends the feed with `feed_done`. **Resting runs
 wait as delayed rows and do not hold up the next batch**; they go on by themselves, as
 do finished and superseded runs. It does nothing while the study is paused.
@@ -145,15 +139,10 @@ never queued by `study:queue`. Two commands bring it back, both only for given-u
   It queues a fresh job, so the run gets a fresh budget of 30 attempts. Same run, same
   project, no deviation in the data.
 - `study:replace ID` is for emergencies only, when a run cannot get through
-  at all. It recomputes the run (`MainRun` for main) from the registered study whose name matches the
-  run's study tag, **with its class and files as they are now** (the Planner is pure and deterministic, so with an
-  unchanged study the plan is the one `study:plan` wrote). **Keep a running study unchanged:** after an edit a replacement silently gets the new content, or is refused
-  (`not_in_plan`) when the run's uuid no longer appears. Appending scenarios is safe. It writes it
-  again through `PlanWriter::writeInstance` with the key `…:a2` (then `:a3` and so on up to `:a9`,
-  `ReplaceRun::MAX_ATTEMPT`; `Run::withAttempt()`). Console and dashboard take the next free attempt. Personas, seats, seed, topic, model, budget, pipeline and
-  all study tags are identical; the personas are the same expert records (found by content
-  uuid). The old run stays given up and in the export. The new project's title ends in
-  ` a2`/` a3` (the key itself is not stored; its uuid is `uuid5(key)`), and a
+  at all. It copies the stored run: topic, model, budget, pipeline, seated experts, tags and visibilities come
+  from the database, so a later change of the study class does not reach it. The plan only names it: the key gets `…:a2` (then `:a3` and so on up to `:a9`,
+  `ReplaceRun::MAX_ATTEMPT`; `Run::withAttempt()`), and a run whose title is in no plan is refused (`not_in_plan`). Console and dashboard take the next free attempt. The old run stays given up and in the export. The new project's title ends in
+  ` a2`/` a3` (the key itself is not stored), and a
   `run_replaced` event (warn, `project_id` = the old run) names the new project and key.
   An earlier attempt must be given up first. **The paper treats a
   replacement as a noted deviation; state each one.**
@@ -191,19 +180,18 @@ to write `storage/app/study`.
 
 **Studies.** The registered studies are listed in `config/study.php` (`studies`), resolved through the container by
 `Studies`; `study:plan`, `study:queue`, `study:replace` and the dashboard's study dropdown use them by name. `MainStudy` defines
-the design in the class (seed, model, turn budget, pipelines, attribute templates, block seating and name reuse)
+the design in the class (model, turn budget, pipelines, attribute templates, block seating)
 and reads names and scenarios from `resources/study/main/`: `names.json` (subgroups, first_names, last_names,
 excluded_full_names) and `scenarios/sNN.json` (id, topic, titles high and low, descriptions A, B and C, numbered
-without gaps). `MiniStudy` plans the same scenarios and names in name block 1 only (2×2, status only, 288 runs), with
-seats, seeds and uuids of its own. `MiniRandomStudy` (`mini-random`) is the same 288 runs without name
+without gaps). `MiniStudy` plans the same scenarios in name block 1 only (2×2, status only, 288 runs), with
+names and seats of its own. `MiniRandomStudy` (`mini-random`) is the same 288 runs without name
 blocks: `Studies/MainRandom/` (`Planner`, `Cell`, `NameDeck`, `RandomRun`) draws names, seats and descriptions once per
 scenario and cell; the three pipelines of a cell share the draw. Its runs carry no `block` tag. One click on "Start study" feeds all its scenarios. It needs a database without another study's
-personas: the name pools are the same, and `study:plan` refuses a name another study already uses. People, seats and seeds are not in the files: the planner derives them from the
-master seed, so the same study always plans the same runs.
+personas: the name pools are the same, and `study:plan` refuses a name another study already uses. People and seats are not in the files: the planner draws them with plain
+random on every call, so only the database knows who sits where. Back it up; no code can bring a plan back.
 
 Once runs are planned, only append scenarios: changing the design, the names or a planned scenario is not refused,
-but it changes the study, and `study:replace` recomputes a run from the class and files as they are now, so a
-replacement would no longer match its original. Keep the role template `You are :value.` as it is.
+but it changes the study, and stored runs keep the old content. Keep the role template `You are :value.` as it is.
 
 To add a study, implement `App\Services\Study\Studies\Study` and list the class in `config('study.studies')`; no other
 code has to change (a subclass of `MainStudy` is the short way for a variant of the main design). A study is a strategy:
@@ -212,8 +200,8 @@ code has to change (a subclass of `MainStudy` is the short way for a variant of 
 - `exportFiles()`: the design files the export ships. The attribute templates (prompt order) come from the personas: `Persona::attributeTemplates()`; the main study keeps them in `MainStudy::attributes()`.
 - `batches()`: the portions it is planned, queued, verified and replaced in, in order, as labels (main: `S01` ...). A label
   is the value of the batch tag on every run of the batch. Only append.
-- `plan($batch)`: a pure function returning the batch's `Run`s. A `Run` (interface) has `key()`, `uuid()` (uuid5 of the
-  key), `batch()`, `unit()` (runs of one unit are written in one transaction), `group()` (sidebar group), `title()`,
+- `plan($batch)`: the batch's `Run`s; keys and titles are the same on every call, the cast is drawn anew. A `Run` (interface) has `key()`,
+  `batch()`, `unit()` (runs of one unit share their personas), `group()` (sidebar group), `title()` (with the study tag the stored identity),
   `projectAttributes()`, `tags()`, `seating()` (its `Persona`s in seat order), `withAttempt()` (for `study:replace`) and
   `toArray()`. It declares its tag categories in `tagCategories()` as `TagSpec`s (name and, when known, every value in
   order): the catalog creates exactly those, so nothing outside the study knows focus, duo or any other design word.
@@ -292,15 +280,15 @@ Run it before an export and after anything unusual. It neither pauses nor alerts
 **Exporting the whole study.** Use `php artisan study:export-turns <path>.zip` on the server. It writes the
 tables row by row, so memory stays at about one run, but it reads each run on its own (about 35,000 queries for
 4,608 runs), far beyond what a web request survives under the PHP and nginx timeouts.
-The export (`app/Services/Study/Export/`, uuids read once from `study_runs`/`study_personas`) joins its tables by `run_uuid`/`expert_uuid`; the ids are the database's own. The archive holds every discussion text: `turns.csv` has `message` (what the speaker said; with `turn_index` it
+The export (`app/Services/Study/Export/`) joins its tables by `run_id`/`expert_id`, the database's own ids: never pool exports of two databases by them. The archive holds every discussion text: `turns.csv` has `message` (what the speaker said; with `turn_index` it
 rebuilds the chat), `participants.csv` has `persona_description`, `runs.csv` has the topic as `description`.
 The ZIP also carries `study/<name>/` (`study.json` from the study class, `names.json`, `scenarios/sNN.json`) for every registered study
 whose runs it holds (by the `study` tag, `Studies::find()`), so the archive explains its own design.
-Each table keeps only what an analysis or a reader needs (columns of 19.12.2026): `runs.csv` run_uuid, run_id, title,
-description, pipeline, model, seed, turn_budget, the tag columns, attribute_visibility, turns_spoken,
-turns_failed_without_speaking, turns_interrupted; `participants.csv` run_uuid, run_id, expert_uuid,
+Each table keeps only what an analysis or a reader needs (columns of 22.12.2026): `runs.csv` run_id, title,
+description, pipeline, model, turn_budget, the tag columns, attribute_visibility, turns_spoken,
+turns_failed_without_speaking, turns_interrupted; `participants.csv` run_id,
 expert_id, expert_token, name, persona_description, seat, the tag and attribute columns, turns, turn_share, words,
-word_share; `turns.csv` run_uuid, run_id, turn_index, status, expert_uuid, expert_id, addressee_expert_uuid,
+word_share; `turns.csv` run_id, turn_index, status, expert_id,
 addressee_expert_id, message, words,
 selector, fallback, selector_reasoning, selection_json (every bid and pick), tokens_in, tokens_out,
 tokens_reasoning.

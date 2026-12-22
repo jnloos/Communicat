@@ -16,7 +16,7 @@ class BatchFeed
     /**
      * study is the study tag; batches is the selection the feed is restricted to, null for every batch.
      *
-     * @return array{study: string, batch: string, batches: list<string>|null, order_seed: string|null, started_at: string}|null
+     * @return array{study: string, batch: string, batches: list<string>|null, shuffle: bool, started_at: string}|null
      */
     public function state(): ?array
     {
@@ -38,14 +38,15 @@ class BatchFeed
         }
 
         $state['batches'] ??= null;
+        $state['shuffle'] ??= false;
 
         return $state;
     }
 
     /** @param  list<string>|null  $batches  the batches to feed, null for every batch of the study */
-    public function start(string $study, string $batch, ?string $orderSeed, ?array $batches = null): void
+    public function start(string $study, string $batch, bool $shuffle = false, ?array $batches = null): void
     {
-        $this->write(['study' => $study, 'batch' => $batch, 'batches' => $batches, 'order_seed' => $orderSeed, 'started_at' => CarbonImmutable::now()->toIso8601String()]);
+        $this->write(['study' => $study, 'batch' => $batch, 'batches' => $batches, 'shuffle' => $shuffle, 'started_at' => CarbonImmutable::now()->toIso8601String()]);
     }
 
     public function advance(string $batch): void

@@ -38,13 +38,12 @@ class ProjectSeatsTest extends TestCase
         $this->assertSame(1, $project->contributingExperts()->first()->pivot->seat);
     }
 
-    public function test_new_projects_get_pipeline_model_and_seed_defaults(): void
+    public function test_new_projects_get_pipeline_and_model_defaults(): void
     {
         $project = Project::factory()->create()->fresh();
 
         $this->assertSame('RoundRobinPipeline', $project->pipeline);
         $this->assertSame('openai-gpt-5', $project->model);
-        $this->assertGreaterThan(0, $project->seed);
         $this->assertNull($project->turn_budget);
     }
 }

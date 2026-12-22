@@ -25,14 +25,12 @@ class PlannerBlockSeatingTest extends TestCase
         $this->plan = PlansBatches::range($this->study, 1, self::SCENARIOS);
     }
 
-    /** The probe study seated by block and reusing names, its six scenarios repeated up to 24. */
-    public static function blockStudy(?int $masterSeed = null): FixtureStudy
+    /** The probe study seated by block, its six scenarios repeated up to 24. */
+    public static function blockStudy(): FixtureStudy
     {
         $data = FixtureStudy::decode('probe-manifest.json');
         $data['seating'] = 'block';
-        $data['name_draw'] = 'reuse';
-        $data['master_seed'] = $masterSeed ?? $data['master_seed'];
-        // Each repeat gets texts of its own, as distinct scenarios have: a persona's uuid hangs on them.
+        // Each repeat gets texts of its own, as distinct scenarios have.
         $data['scenarios'] = array_map(function (int $id) use ($data) {
             $scenario = $data['scenarios'][($id - 1) % count($data['scenarios'])];
             $scenario['descriptions'] = array_map(fn (string $text) => "{$text} (scenario {$id})", $scenario['descriptions']);
@@ -85,7 +83,7 @@ class PlannerBlockSeatingTest extends TestCase
     }
 
     /** Loose bounds against a broken draw ("seat 1 always reads A", "the focus always reads A"), not a balance the planner promises. */
-    public function test_each_seat_and_the_focus_read_every_letter_in_25_to_42_percent_of_the_blocks(): void
+    public function test_each_seat_and_the_focus_read_every_letter_in_20_to_47_percent_of_the_blocks(): void
     {
         $bySeat = [];
         $byFocus = [];
@@ -105,7 +103,7 @@ class PlannerBlockSeatingTest extends TestCase
             $this->assertCount(3, $counts, $label);
             foreach ($counts as $letter => $blocks) {
                 $share = $blocks / array_sum($counts);
-                $this->assertTrue($share >= 0.25 && $share <= 0.42, "{$label} letter {$letter}: {$share}");
+                $this->assertTrue($share >= 0.20 && $share <= 0.47, "{$label} letter {$letter}: {$share}");
             }
         }
     }
@@ -123,16 +121,8 @@ class PlannerBlockSeatingTest extends TestCase
         }
     }
 
-    public function test_the_master_seed_decides_the_seats_and_the_letters(): void
-    {
-        $seatsOf = fn (array $plan) => array_map(fn (MainRun $run) => [$run->seats, array_map(fn ($persona) => $persona->letter, $run->seating())], $plan);
-
-        $this->assertSame($seatsOf($this->plan), $seatsOf(PlansBatches::range(self::blockStudy(), 1, self::SCENARIOS)));
-        $this->assertNotSame($seatsOf($this->plan), $seatsOf(PlansBatches::range(self::blockStudy(4712), 1, self::SCENARIOS)));
-    }
-
     /** A loose bound against a broken draw such as "always seat 1", not a balance the planner promises. */
-    public function test_every_seat_gets_between_25_and_42_percent_of_a_pipelines_runs(): void
+    public function test_every_seat_gets_between_20_and_47_percent_of_a_pipelines_runs(): void
     {
         $counts = [];
         foreach ($this->plan as $run) {
@@ -144,7 +134,7 @@ class PlannerBlockSeatingTest extends TestCase
             $this->assertCount(3, $seats, $pipeline);
             foreach ($seats as $seat => $runs) {
                 $share = $runs / array_sum($seats);
-                $this->assertTrue($share >= 0.25 && $share <= 0.42, "{$pipeline} seat {$seat}: {$share}");
+                $this->assertTrue($share >= 0.20 && $share <= 0.47, "{$pipeline} seat {$seat}: {$share}");
             }
         }
     }

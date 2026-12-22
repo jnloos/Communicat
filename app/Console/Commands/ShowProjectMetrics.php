@@ -111,14 +111,13 @@ class ShowProjectMetrics extends Command
             'title' => $project->title,
             'pipeline' => $project->pipeline,
             'model' => $project->model,
-            'seed' => $project->seed,
             'turn_budget' => $project->turn_budget,
         ];
     }
 
     private function renderTable(Project $project, ShareReport $report): void
     {
-        $this->line("<info>{$project->title}</info> · {$project->pipeline} · {$project->model} · seed {$project->seed}");
+        $this->line("<info>{$project->title}</info> · {$project->pipeline} · {$project->model}");
         $this->newLine();
 
         if ($report->isEmpty()) {

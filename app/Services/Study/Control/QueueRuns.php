@@ -6,8 +6,6 @@ use App\Discussion\Metrics\SpokenTurns;
 use App\Jobs\RunStudyProject;
 use App\Models\Project;
 use Illuminate\Support\Collection;
-use Random\Engine\Xoshiro256StarStar;
-use Random\Randomizer;
 
 /**
  * Queues the unfinished runs among the given projects: what `study:queue` does, shared with the
@@ -25,7 +23,7 @@ final class QueueRuns
     /**
      * @param  Collection<int, Project>  $projects
      */
-    public function queue(Collection $projects, ?string $seed = null): QueueReport
+    public function queue(Collection $projects, bool $shuffle = false): QueueReport
     {
         $superseded = $projects->whereIn('id', $this->giveUp->marked($projects->pluck('id')->all()));
         $unbudgeted = $projects->whereNotIn('id', $superseded->pluck('id')->all())->whereNull('turn_budget');
@@ -34,7 +32,7 @@ final class QueueRuns
         // A parked run waits as a delayed row. A second chain from a race (two study:queue at once) is harmless:
         // the per-run lock runs one turn at a time, and every turn claims its index in the unique job_logs(project_id, turn_index).
         $pending = $this->queuedRuns->ids();
-        $toQueue = array_filter($this->ordered($open, $seed), fn (Project $project) => ! isset($pending[$project->id]));
+        $toQueue = array_filter(($shuffle ? $open->shuffle() : $open->sortBy('id'))->all(), fn (Project $project) => ! isset($pending[$project->id]));
 
         foreach ($toQueue as $project) {
             RunStudyProject::dispatch($project->id);
@@ -64,17 +62,5 @@ final class QueueRuns
 
         return $projects->whereNotNull('turn_budget')->whereNotIn('id', $superseded)
             ->filter(fn (Project $project) => ($spoken[$project->id] ?? 0) < $project->turn_budget);
-    }
-
-    /** @param  Collection<int, Project>  $projects */
-    private function ordered(Collection $projects, ?string $seed): array
-    {
-        $list = $projects->sortBy('id')->values()->all();
-
-        if ($seed === null) {
-            return $list;
-        }
-
-        return (new Randomizer(new Xoshiro256StarStar(hash('sha256', $seed, binary: true))))->shuffleArray($list);
     }
 }

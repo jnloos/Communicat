@@ -1,7 +1,6 @@
 {
     "study": "probe",
     "schema": 1,
-    "master_seed": 4711,
     "model": "openai-gpt-5-mini",
     "turn_budget": 30,
     "attributes": {

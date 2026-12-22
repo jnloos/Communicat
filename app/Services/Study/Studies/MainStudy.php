@@ -27,11 +27,6 @@ class MainStudy implements DescribesPlan, Study
         return 'main';
     }
 
-    public function masterSeed(): int
-    {
-        return 20261125;
-    }
-
     public function model(): string
     {
         return 'openai-gpt-6-luna';
@@ -61,12 +56,6 @@ class MainStudy implements DescribesPlan, Study
 
     /** The focus seat is drawn per scenario and block and the description follows the seat; false: seats per run, the focus reads A. */
     public function seatsByBlock(): bool
-    {
-        return true;
-    }
-
-    /** A full name may come back in another instance; false: every full name is handed out once. */
-    public function reusesNames(): bool
     {
         return true;
     }
@@ -205,7 +194,6 @@ class MainStudy implements DescribesPlan, Study
     {
         return [
             'study' => $this->name(),
-            'master_seed' => $this->masterSeed(),
             'model' => $this->model(),
             'turn_budget' => $this->turnBudget(),
             'pipelines' => $this->pipelines(),
@@ -213,7 +201,7 @@ class MainStudy implements DescribesPlan, Study
             'attributes' => $this->attributes(),
             'genders' => self::GENDERS,
             'seating' => $this->seatsByBlock() ? 'block' : 'run',
-            'name_draw' => $this->reusesNames() ? 'reuse' : 'once',
+            'name_draw' => 'reuse',
         ];
     }
 

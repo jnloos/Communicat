@@ -46,7 +46,7 @@ final class StudyPlanning
     }
 
     /**
-     * Writes every run of the batches; writing again after an abort continues it.
+     * Writes the batches not written yet, so running it again after an abort continues it.
      *
      * @param  (callable(string $batch): void)|null  $progress
      *

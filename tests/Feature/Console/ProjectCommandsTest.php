@@ -110,7 +110,6 @@ class ProjectCommandsTest extends TestCase
             '--experts' => "{$this->experts['Bob']->id},{$this->experts['Alice']->id}",
             '--pipeline' => 'RoundRobinPipeline',
             '--turns' => 5,
-            '--seed' => 4242,
         ])->assertSuccessful();
 
         $project = Project::where('title', 'Tempolimit')->sole();
@@ -118,15 +117,7 @@ class ProjectCommandsTest extends TestCase
         $this->assertSame($this->admin->id, $project->user_id);
         $this->assertSame('RoundRobinPipeline', $project->pipeline);
         $this->assertSame(5, $project->turn_budget);
-        $this->assertSame(4242, $project->seed);
         $this->assertSame(['Bob', 'Alice'], $project->contributingExperts()->pluck('name')->all());
-    }
-
-    public function test_create_without_a_seed_still_gets_one(): void
-    {
-        $this->artisan('project:create', ['--description' => 'Ein Thema.', 'title' => 'Ohne Seed'])->assertSuccessful();
-
-        $this->assertNotNull(Project::where('title', 'Ohne Seed')->sole()->seed);
     }
 
     /**
@@ -190,9 +181,9 @@ class ProjectCommandsTest extends TestCase
         $this->assertSame(0, Project::count());
     }
 
-    public function test_create_rejects_a_turn_budget_or_seed_that_is_not_a_number(): void
+    public function test_create_rejects_a_turn_budget_that_is_not_a_number(): void
     {
-        foreach ([['--turns' => '0'], ['--turns' => 'zehn'], ['--seed' => 'abc']] as $options) {
+        foreach ([['--turns' => '0'], ['--turns' => 'zehn']] as $options) {
             $this->artisan('project:create', ['title' => 'x', '--description' => 'Ein Thema.'] + $options)->assertFailed();
         }
 
@@ -430,7 +421,6 @@ class ProjectCommandsTest extends TestCase
 
         $this->assertStringContainsString($project->title, $output);
         $this->assertStringContainsString('RoundRobinPipeline', $output);
-        $this->assertStringContainsString((string) $project->seed, $output);
         $this->assertStringContainsString('1 / 6', $output);
     }
 

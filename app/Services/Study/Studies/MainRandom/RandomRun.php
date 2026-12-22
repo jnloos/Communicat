@@ -20,7 +20,6 @@ final readonly class RandomRun implements Run
         public int $scenario,
         public Cell $cell,
         public string $pipeline,
-        public int $seed,
         public array $seats,
         public array $personas,
         public string $topic,
@@ -40,14 +39,9 @@ final readonly class RandomRun implements Run
         return self::keyOf($this->study, $this->scenario, $this->cell, $this->pipeline).($this->attempt > 1 ? ":a{$this->attempt}" : '');
     }
 
-    public function uuid(): string
-    {
-        return MainRun::uuidOf($this->key());
-    }
-
     public function withAttempt(int $attempt): static
     {
-        return new self($this->study, $this->scenario, $this->cell, $this->pipeline, $this->seed, $this->seats,
+        return new self($this->study, $this->scenario, $this->cell, $this->pipeline, $this->seats,
             $this->personas, $this->topic, $this->model, $this->turnBudget, $attempt);
     }
 
@@ -56,7 +50,7 @@ final readonly class RandomRun implements Run
         return sprintf('S%02d', $this->scenario);
     }
 
-    /** The cell: its three runs share their personas, so they are written together. */
+    /** The cell: its three runs share their personas. */
     public function unit(): string
     {
         return $this->cell->label();
@@ -92,7 +86,6 @@ final readonly class RandomRun implements Run
             'model' => $this->model,
             'pipeline' => $this->pipeline,
             'turn_budget' => $this->turnBudget,
-            'seed' => $this->seed,
         ];
     }
 
@@ -127,7 +120,6 @@ final readonly class RandomRun implements Run
     {
         return [
             'key' => $this->key(),
-            'uuid' => $this->uuid(),
             ...$this->projectAttributes(),
             'tags' => $this->tags(),
             'seats' => array_map(fn (string $place) => ['place' => $place, ...$this->personas[$place]->toArray()], $this->seats),

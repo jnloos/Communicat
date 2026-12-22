@@ -29,7 +29,8 @@ interface Study
     public function batches(): array;
 
     /**
-     * The runs of one batch, as a pure function, so study:replace can recompute a run any time.
+     * The runs of one batch. Keys, tags of the design and titles are the same on every call; whom a run seats may be
+     * drawn anew, so only PlanWriter's stored cast counts.
      *
      * @return list<Run>
      *

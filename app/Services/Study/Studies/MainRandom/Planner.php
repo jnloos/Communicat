@@ -3,13 +3,13 @@
 namespace App\Services\Study\Studies\MainRandom;
 
 use App\Services\Study\Studies\Main\DrawnName;
-use App\Services\Study\Studies\Main\Draws;
 use App\Services\Study\Studies\Main\MainPersona;
 use App\Services\Study\Studies\MainStudy;
+use Illuminate\Support\Arr;
 
 /**
- * Pure planning function: the matrix sets status, gender and ethnicity, everything else (names, seats, descriptions) is
- * drawn once per scenario and cell. The pipelines of a cell share the draw, so they are compared on the same cast.
+ * The matrix sets status, gender and ethnicity, everything else (names, seats, descriptions) is
+ * drawn once per scenario and cell, anew on every call. The pipelines of a cell share the draw, so they are compared on the same cast.
  */
 final class Planner
 {
@@ -24,13 +24,12 @@ final class Planner
      */
     public function plan(MainStudy $study, array $cells, int $scenario): array
     {
-        $draws = new Draws($study->masterSeed());
-        $names = new NameDeck($study, $draws, $scenario);
+        $names = new NameDeck($study, $scenario);
         $runs = [];
 
         foreach ($cells as $cell) {
-            $seats = $draws->shuffle(self::PLACES, 'cell-seats', $study->name(), $scenario, $cell->label());
-            $letters = array_combine(self::PLACES, $draws->shuffle(self::LETTERS, 'cell-descriptions', $study->name(), $scenario, $cell->label()));
+            $seats = Arr::shuffle(self::PLACES);
+            $letters = array_combine(self::PLACES, Arr::shuffle(self::LETTERS));
             $personas = $this->cast($study, $cell, $scenario, $names->deal($cell), $letters);
 
             foreach ($study->pipelines() as $pipeline) {
@@ -39,7 +38,6 @@ final class Planner
                     scenario: $scenario,
                     cell: $cell,
                     pipeline: $pipeline,
-                    seed: $draws->seed(RandomRun::keyOf($study->name(), $scenario, $cell, $pipeline)),
                     seats: $seats,
                     personas: $personas,
                     topic: $study->scenario($scenario)['topic'],

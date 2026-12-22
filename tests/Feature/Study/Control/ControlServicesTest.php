@@ -46,11 +46,11 @@ class ControlServicesTest extends TestCase
         Queue::assertPushed(RunStudyProject::class, 1);
     }
 
-    public function test_a_seed_still_queues_every_open_run_once(): void
+    public function test_a_shuffled_order_still_queues_every_open_run_once(): void
     {
         $projects = collect(range(1, 6))->map(fn () => $this->cell());
 
-        app(QueueRuns::class)->queue($projects, 'seed');
+        app(QueueRuns::class)->queue($projects, shuffle: true);
         $pushed = Queue::pushed(RunStudyProject::class)->map->projectId->all();
 
         $this->assertCount(6, $pushed);
@@ -60,7 +60,7 @@ class ControlServicesTest extends TestCase
     public function test_start_feed_refuses_an_active_feed_on_every_path(): void
     {
         $run = $this->batchRun('S01');
-        app(BatchFeed::class)->start('T', 'S01', null);
+        app(BatchFeed::class)->start('T', 'S01');
 
         try {
             app(StartFeed::class)->start();

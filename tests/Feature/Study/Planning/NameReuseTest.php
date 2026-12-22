@@ -7,7 +7,7 @@ use Tests\Feature\Study\FixtureStudy;
 use Tests\Feature\Study\PlansBatches;
 use Tests\TestCase;
 
-/** "name_draw": "reuse": names are drawn with replacement, so a full name comes back across instances. */
+/** Names are drawn anew per scenario, so a full name may come back in another scenario. */
 class NameReuseTest extends TestCase
 {
     /** @var list<MainRun> */
@@ -59,7 +59,6 @@ class NameReuseTest extends TestCase
     {
         $excluded = $this->plan[0]->personas['focus']->name;
         $data = FixtureStudy::decode('probe-manifest.json');
-        $data['name_draw'] = 'reuse';
         $data['excluded_full_names'] = [$excluded];
 
         foreach (PlansBatches::range(new FixtureStudy($data), 1, 6) as $run) {

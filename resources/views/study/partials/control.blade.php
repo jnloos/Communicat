@@ -35,7 +35,7 @@
             @if ($control['feed'] === null)
                 {{ __('study.control.feed_none') }}
             @else
-                {{ __('study.control.feed_active', ['study' => $control['feed']['study'], 'batch' => $control['feed']['batch'], 'seed' => $control['feed']['order_seed'] ?? __('study.control.no_seed'), 'started' => \Illuminate\Support\Carbon::parse($control['feed']['started_at'])->diffForHumans()]) }}
+                {{ __('study.control.feed_active', ['study' => $control['feed']['study'], 'batch' => $control['feed']['batch'], 'order' => __($control['feed']['shuffle'] ? 'study.control.order_shuffled' : 'study.control.order_by_id'), 'started' => \Illuminate\Support\Carbon::parse($control['feed']['started_at'])->diffForHumans()]) }}
             @endif
         </p>
         @if ($control['feed'] !== null || $control['next'] === null)

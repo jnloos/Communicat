@@ -17,7 +17,7 @@ use Illuminate\Support\Collection;
 final class ParticipantTable
 {
     /** The columns before the persona tag columns, and those after them. */
-    private const HEAD = ['run_uuid', 'run_id', 'expert_uuid', 'expert_id', 'expert_token', 'name', 'persona_description', 'seat'];
+    private const HEAD = ['run_id', 'expert_id', 'expert_token', 'name', 'persona_description', 'seat'];
 
     private const TAIL = ['turns', 'turn_share', 'words', 'word_share'];
 
@@ -28,9 +28,8 @@ final class ParticipantTable
     /**
      * @param  Collection<int, TagCategory>  $categories  the persona tag categories, in column order
      * @param  Collection<int, PersonaAttribute>  $attributes  the attribute definitions, in column order
-     * @param  ExportIds  $ids  the study's uuids, read once for all runs
      */
-    public function __construct(Collection $categories, Collection $attributes, private readonly ExportIds $ids)
+    public function __construct(Collection $categories, Collection $attributes)
     {
         $fixed = [...self::HEAD, ...self::TAIL];
         $this->tags = new TagColumns($categories, $fixed);
@@ -75,9 +74,7 @@ final class ParticipantTable
     private function row(Project $run, SpeakerShare $share, Expert $expert): array
     {
         return [
-            'run_uuid' => $this->ids->run($run->id),
             'run_id' => $run->id,
-            'expert_uuid' => $this->ids->expert($expert->id),
             'expert_id' => $expert->id,
             // The seat token the run's prompts and selection_json use; empty for one who left the run.
             'expert_token' => $share->seat === null ? null : Project::seatToken($share->seat),

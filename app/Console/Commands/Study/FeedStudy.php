@@ -36,7 +36,7 @@ class FeedStudy extends Command
         }
 
         if ($this->option('status')) {
-            $this->line($state === null ? 'No feed active.' : "Feed on study {$state['study']}, batch {$state['batch']}, order seed ".($state['order_seed'] ?? 'none').", started {$state['started_at']}.");
+            $this->line($state === null ? 'No feed active.' : "Feed on study {$state['study']}, batch {$state['batch']}, ".($state['shuffle'] ? 'shuffled' : 'by id').", started {$state['started_at']}.");
 
             return self::SUCCESS;
         }
@@ -58,7 +58,7 @@ class FeedStudy extends Command
         $orphans = array_values(array_filter($batches->openUpTo($study, $state['batch'], $state['batches']), fn (int $id) => ! isset($all[$id])));
 
         if ($orphans !== []) {
-            $this->queue($orphans, $state['order_seed']);
+            $this->queue($orphans, $state['shuffle']);
             $this->record('feed_requeued', 'Feed: queued '.count($orphans).' open runs without a job row again: '.implode(', ', $orphans).'.', 'warn');
 
             return self::SUCCESS;
@@ -75,7 +75,7 @@ class FeedStudy extends Command
 
         [$batch, $ids] = $next;
 
-        $this->queue($ids, $state['order_seed']);
+        $this->queue($ids, $state['shuffle']);
         $feed->advance($batch);
         $notifier->send($alerts->batchDone($study, $state['batch'], $batch, count($ids)));
 
@@ -83,9 +83,9 @@ class FeedStudy extends Command
     }
 
     /** @param list<int> $ids */
-    private function queue(array $ids, ?string $seed): void
+    private function queue(array $ids, bool $shuffle): void
     {
-        app(QueueRuns::class)->queue(Project::whereKey($ids)->get(), $seed);
+        app(QueueRuns::class)->queue(Project::whereKey($ids)->get(), $shuffle);
     }
 
     private function record(string $kind, string $message, string $level = 'info'): void

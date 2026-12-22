@@ -2,23 +2,15 @@
 
 namespace Tests\Feature\Discussion;
 
-use App\Discussion\Agents\JudgeAgent;
-use App\Discussion\Selectors\BlindJudgeSelector;
 use App\Discussion\Support\PromptRenderer;
-use App\Discussion\TurnPayload;
 use App\Discussion\Values\MemoryView;
-use App\Discussion\Values\Thought;
-use App\Models\Expert;
-use App\Models\Project;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
-use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\PromptFixtures;
-use Tests\Fakes\FakeAgents;
 use Tests\TestCase;
 
 /**
- * Pins the team selectors' prompts with a non-empty memory, and the blind judge's letters.
+ * Pins the team selectors' prompts with a non-empty memory.
  * Regenerate a fixture only for a deliberate prompt change.
  */
 class TeamSelectorGoldenTest extends TestCase
@@ -61,51 +53,5 @@ class TeamSelectorGoldenTest extends TestCase
         $data = ['memory' => $this->memory()] + $this->promptData($this->fixtureProject());
 
         $this->assertRendersFixture('think.prioritize.memory', 'prompts.think.prioritize', $data);
-    }
-
-    /**
-     * The letters the blind judge hands out for a fixed seed, turn and set of
-     * drafters. A later refactor of BlindJudgeSelector must leave every row of
-     * this table as it is.
-     *
-     * @return array<string, array{int, list<int>, array<string, int>}>
-     */
-    public static function letterAssignments(): array
-    {
-        return [
-            'four drafters, turn 1' => [1, [21, 22, 23, 24], ['A' => 22, 'B' => 24, 'C' => 23, 'D' => 21]],
-            'four drafters, turn 2' => [2, [21, 22, 23, 24], ['A' => 24, 'B' => 21, 'C' => 22, 'D' => 23]],
-            'four drafters, turn 3' => [3, [21, 22, 23, 24], ['A' => 22, 'B' => 24, 'C' => 23, 'D' => 21]],
-            'four drafters, turn 4' => [4, [21, 22, 23, 24], ['A' => 22, 'B' => 23, 'C' => 21, 'D' => 24]],
-            'four drafters, turn 5' => [5, [21, 22, 23, 24], ['A' => 21, 'B' => 23, 'C' => 24, 'D' => 22]],
-            'two drafters, turn 1' => [1, [22, 24], ['A' => 24, 'B' => 22]],
-            'two drafters, turn 4' => [4, [22, 24], ['A' => 22, 'B' => 24]],
-        ];
-    }
-
-    /**
-     * @param  list<int>  $drafting  ids of the experts who handed in a draft
-     * @param  array<string, int>  $order
-     */
-    #[DataProvider('letterAssignments')]
-    public function test_the_blind_judge_assigns_the_same_letters_for_a_fixed_seed_and_turn(int $turn, array $drafting, array $order): void
-    {
-        $project = Project::factory()->create(['seed' => 20261019]);
-
-        foreach ([21, 22, 23, 24] as $id) {
-            $project->addContributingExpert(Expert::factory()->create(['id' => $id]));
-        }
-
-        FakeAgents::always(JudgeAgent::class, ['label' => 'A', 'reasoning' => '-']);
-        $payload = new TurnPayload($project->fresh(), $turn);
-
-        foreach ($project->contributingExperts() as $expert) {
-            $payload->addThought(new Thought($expert->id, 'a thought', proposal: in_array($expert->id, $drafting, true) ? 'a draft' : null));
-        }
-
-        $selection = app(BlindJudgeSelector::class)->select($payload);
-
-        $this->assertSame($order, $selection->signals['order']);
-        $this->assertSame($order['A'], $selection->speaker->id, 'the judge answered "A"');
     }
 }

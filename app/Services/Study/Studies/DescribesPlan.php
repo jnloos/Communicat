@@ -18,7 +18,7 @@ interface DescribesPlan
      * The run whose real prompt the dry run shows, per batch.
      *
      * @param  list<Run>  $runs
-     * @return array<string, array{0: Run, 1: string}> batch => [run, persona uuid]
+     * @return array<string, array{0: Run, 1: string}> batch => [run, persona name]
      */
     public function promptSamples(array $runs): array;
 }

@@ -5,12 +5,12 @@ namespace App\Services\Study\Studies;
 use App\Services\Study\Planning\TagSpec;
 
 /**
- * One planned persona: name, description and attributes, plus the tags the analysis reads. Its uuid addresses its
- * content, so the same persona in several runs is one record as long as its content agrees.
+ * One planned persona: name, description and attributes, plus the tags the analysis reads.
  */
 interface Persona
 {
-    public function uuid(): string;
+    /** Equal for equal content: the runs of a batch that seat the same persona share one record. */
+    public function key(): string;
 
     public function name(): string;
 

@@ -13,7 +13,7 @@ use InvalidArgumentException;
 
 /**
  * Queues study runs (one RunStudyProject each); finished, superseded and already queued runs are skipped.
- * `--order-seed` shuffles reproducibly.
+ * `--shuffle` queues them in random order.
  */
 class QueueStudyRuns extends Command
 {
@@ -24,14 +24,14 @@ class QueueStudyRuns extends Command
         {--batches= : With a study: all, one batch, a range S01-S03 or a list S01,S04; default all}
         {--project=* : Queue exactly this project id (repeatable)}
         {--group= : Queue every project in this sidebar group}
-        {--order-seed= : Shuffle the queue order with this seed; without it, by id}';
+        {--shuffle : Queue in random order; without it, by id}';
 
     protected $description = 'Queue the unfinished study runs on the study queue, a study batch by batch or named runs.';
 
     public function handle(QueueRuns $queueRuns, PauseFlag $pause): int
     {
-        $seed = $this->option('order-seed') === null ? null : (string) $this->option('order-seed');
-        $code = $this->argument('study') === null ? $this->queueProjects($queueRuns, $seed) : $this->startFeed($seed);
+        $shuffle = (bool) $this->option('shuffle');
+        $code = $this->argument('study') === null ? $this->queueProjects($queueRuns, $shuffle) : $this->startFeed($shuffle);
 
         if ($code === self::SUCCESS && $pause->active()) {
             $this->warn('Study is paused: the runs are queued, but no worker takes them before php artisan queue:continue study:study (or Resume on /study).');
@@ -40,7 +40,7 @@ class QueueStudyRuns extends Command
         return $code;
     }
 
-    private function queueProjects(QueueRuns $queueRuns, ?string $seed): int
+    private function queueProjects(QueueRuns $queueRuns, bool $shuffle): int
     {
         if ($this->option('batches') !== null) {
             $this->error('--batches only goes with a study.');
@@ -60,7 +60,7 @@ class QueueStudyRuns extends Command
             return self::FAILURE;
         }
 
-        $report = $queueRuns->queue($projects, $seed);
+        $report = $queueRuns->queue($projects, $shuffle);
 
         foreach ($report->unbudgeted as $id) {
             $this->warn("Skipped project {$id}: no turn budget, a study job would never end.");
@@ -72,13 +72,13 @@ class QueueStudyRuns extends Command
             ['Already finished', $report->finished],
             ['Skipped, superseded', $report->superseded],
             ['Skipped, no budget', count($report->unbudgeted)],
-            ['Order', $seed === null ? 'by id' : 'shuffled, seed '.$seed],
+            ['Order', $shuffle ? 'shuffled' : 'by id'],
         ]);
 
         return self::SUCCESS;
     }
 
-    private function startFeed(?string $seed): int
+    private function startFeed(bool $shuffle): int
     {
         if ($this->option('project') !== [] || $this->option('group') !== null) {
             $this->error('A study takes no --project ids and no --group.');
@@ -96,7 +96,7 @@ class QueueStudyRuns extends Command
 
         try {
             $batches = BatchSelection::parse($study, $this->option('batches') ?? 'all');
-            $start = app(StartFeed::class)->start($study->name(), $batches === $study->batches() ? null : $batches, $seed);
+            $start = app(StartFeed::class)->start($study->name(), $batches === $study->batches() ? null : $batches, $shuffle);
         } catch (InvalidArgumentException|ControlRefused $e) {
             $this->error($e->getMessage());
 

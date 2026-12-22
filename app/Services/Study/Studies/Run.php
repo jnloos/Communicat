@@ -5,26 +5,24 @@ namespace App\Services\Study\Studies;
 use App\Services\Study\Planning\TagSpec;
 
 /**
- * One planned run: which project to open, with whom on which seat. Its uuid derives from the key (uuid5), so the
- * project is found again without a table of its own.
+ * One planned run: which project to open, with whom on which seat. The project is found again by its study tag and
+ * title (StudyRuns::titled()).
  */
 interface Run
 {
     /** Unique per study and attempt; a replacement appends `:aN`. */
     public function key(): string;
 
-    /** The project uuid. */
-    public function uuid(): string;
-
     /** One of Study::batches(). */
     public function batch(): string;
 
-    /** Runs of one batch that share a unit are written in one transaction (main: the name block `B07`). */
+    /** Runs of one batch that share a unit share their personas (main: the name block `B07`). */
     public function unit(): string;
 
     /** The sidebar group of the owner the run is filed in (main: "{cell} ({study})"). */
     public function group(): string;
 
+    /** The same on every plan() call and unique per study and attempt. */
     public function title(): string;
 
     /** @return array<string, mixed> OpenProject's project columns; contains 'pipeline' (string) */
@@ -39,7 +37,7 @@ interface Run
     /** @return list<Persona> in seat order, as OpenProject seats them */
     public function seating(): array;
 
-    /** The same run again under the key `...:aN`: everything identical, only the key and so the uuid differ. N >= 1; 1 is the planned run. */
+    /** The same run again under the key `...:aN`: everything identical, only the key and the title differ. N >= 1; 1 is the planned run. */
     public function withAttempt(int $attempt): static;
 
     /** @return array<string, mixed> a stable serialization (golden comparison, debugging) */

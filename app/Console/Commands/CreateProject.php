@@ -14,7 +14,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Validator;
 
 /**
- * Creates a fully specified discussion; the seed is explicit because a random one breaks reproducibility.
+ * Creates a fully specified discussion.
  */
 class CreateProject extends Command
 {
@@ -26,10 +26,9 @@ class CreateProject extends Command
         {--pipeline= : Short class name from app/Discussion/Pipelines}
         {--model= : A key from config ai.models}
         {--attributes= : How much of each persona attribute the prompts show: one level (none, own, all) for every attribute, or Name=level,... (default: Role=all, the rest none)}
-        {--turns= : Turn budget; omit for unlimited}
-        {--seed= : Seed for the order of the drafts in BlindQuality; omit for a random one}';
+        {--turns= : Turn budget; omit for unlimited}';
 
-    protected $description = 'Create a discussion project with its pipeline, model, seat order and seed.';
+    protected $description = 'Create a discussion project with its pipeline, model and seat order.';
 
     public function handle(PipelineRegistry $pipelines, OpenProject $openProject): int
     {
@@ -79,7 +78,6 @@ class CreateProject extends Command
             'pipeline' => $pipeline,
             'model' => $model,
             'turn_budget' => $this->option('turns') === null ? null : (int) $this->option('turns'),
-            'seed' => $this->option('seed') === null ? null : (int) $this->option('seed'),
         ], fn ($value) => $value !== null), $experts, visibilities: $visibilities);
 
         $this->info("Project {$project->id} created.");
@@ -88,7 +86,6 @@ class CreateProject extends Command
             ['Owner', $owner->email],
             ['Pipeline', $project->pipeline],
             ['Model', $project->model],
-            ['Seed', $project->seed],
             ['Turn budget', $project->turn_budget ?? 'unlimited'],
             ['Seated', $project->contributingExperts()->pluck('name')->implode(', ') ?: '—'],
         ]);
@@ -152,7 +149,7 @@ class CreateProject extends Command
     }
 
     /**
-     * The description is the topic every prompt needs. A non-integer budget or seed would silently cast to 0.
+     * The description is the topic every prompt needs. A non-integer budget would silently cast to 0.
      */
     private function optionsAreValid(): bool
     {
@@ -160,12 +157,10 @@ class CreateProject extends Command
             [
                 'description' => $this->option('description'),
                 'turns' => $this->option('turns'),
-                'seed' => $this->option('seed'),
             ],
             [
                 'description' => ['required', 'string'],
                 'turns' => ['nullable', 'integer', 'min:1'],
-                'seed' => ['nullable', 'integer'],
             ],
         );
 

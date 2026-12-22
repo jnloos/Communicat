@@ -1,7 +1,7 @@
 # Study workers: one unit per worker, six of them on the 2 vCPU / 4 GB host:
 #   systemctl enable --now communicat-study@{1..6}
 # Copy to /etc/systemd/system/communicat-study@.service. Thesis study, see docs/study.md. Fill the queue with
-#   php artisan study:queue main --order-seed=SEED   (or --group=ID / --project=ID for named runs)
+#   php artisan study:queue main --shuffle   (or --group=ID / --project=ID for named runs)
 # Broadcasting is off for these workers: a study run has no viewer, and a missing
 # Reverb would otherwise interrupt every turn.
 # The job's turn timeout (config study.run.turn_timeout) only works with ext-pcntl.

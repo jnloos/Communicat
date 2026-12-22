@@ -35,7 +35,7 @@ class PlanStudyCommandTest extends TestCase
             ->expectsOutputToContain('Focus seat')
             ->expectsOutputToContain('Focus subgroup')
             ->expectsOutputToContain('First names')
-            ->expectsOutputToContain('Full names in two instances: 0');
+            ->expectsOutputToContain('Full names in two instances');
 
         foreach (range(1, 6) as $scenario) {
             $command->expectsOutputToContain(sprintf('Prompt, batch S%02d', $scenario));
@@ -67,8 +67,8 @@ class PlanStudyCommandTest extends TestCase
     public function test_a_pool_that_runs_dry_refuses_the_plan(): void
     {
         $data = FixtureStudy::decode('probe-manifest.json');
-        // Leave (G+, BO) only as many pairs as one scenario needs: scenario 2 runs dry.
-        $data['first_names']['BO']['G+'] = array_slice($data['first_names']['BO']['G+'], 0, 3);
+        // Leave (G+, BO) three pairs where a scenario needs four.
+        $data['first_names']['BO']['G+'] = array_slice($data['first_names']['BO']['G+'], 0, 1);
         $data['last_names']['BO'] = array_slice($data['last_names']['BO'], 0, 3);
         $this->registerStudy(new FixtureStudy($data));
 
@@ -111,8 +111,10 @@ class PlanStudyCommandTest extends TestCase
         $this->artisan('study:plan', $arguments)->expectsOutputToContain('Batch S01 written')->assertSuccessful();
         $this->assertSame(64, Project::count());
 
+        $cast = Expert::orderBy('id')->pluck('name');
         $this->artisan('study:plan', $arguments)->assertSuccessful();
         $this->assertSame(64, Project::count());
+        $this->assertEquals($cast, Expert::orderBy('id')->pluck('name'));
     }
 
     public static function path(string $fixture): string

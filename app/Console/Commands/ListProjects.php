@@ -13,7 +13,7 @@ class ListProjects extends Command
 {
     protected $signature = 'project:list';
 
-    protected $description = 'List the discussions with their pipeline, model, seed and progress.';
+    protected $description = 'List the discussions with their pipeline, model and progress.';
 
     public function handle(SpokenTurns $spokenTurns): int
     {
@@ -30,13 +30,12 @@ class ListProjects extends Command
         $spoken = $spokenTurns->counts($projects);
 
         $this->table(
-            ['Id', 'Title', 'Pipeline', 'Model', 'Seed', 'Seats', 'Spoken'],
+            ['Id', 'Title', 'Pipeline', 'Model', 'Seats', 'Spoken'],
             $projects->map(fn (Project $project) => [
                 $project->id,
                 str($project->title)->limit(34),
                 $project->pipeline,
                 $project->model,
-                $project->seed,
                 $project->experts_count,
                 ($spoken[$project->id] ?? 0).($project->turn_budget === null ? '' : ' / '.$project->turn_budget),
             ])->all(),

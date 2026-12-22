@@ -19,7 +19,7 @@ class Project extends Model
 
     protected $fillable = [
         'title', 'description', 'user_id',
-        'model', 'pipeline', 'turn_budget', 'seed',
+        'model', 'pipeline', 'turn_budget',
         'long_term_memory', 'summarized_until_message_id',
         'summarize_threshold', 'summarize_oldest',
     ];
@@ -250,7 +250,6 @@ class Project extends Model
         static::creating(function (Project $project): void {
             $project->pipeline ??= config('discussion.default_pipeline');
             $project->model ??= config('ai.default_model');
-            $project->seed ??= random_int(1, 2_000_000_000);
         });
     }
 

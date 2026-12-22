@@ -156,7 +156,7 @@ class StudySnapshotTest extends TestCase
         $this->assertFalse(StudySnapshot::read()->standstill());
         $this->assertTrue(StudySnapshot::read()->progress['halted']);
 
-        app(BatchFeed::class)->start('main', 'S01', null);
+        app(BatchFeed::class)->start('main', 'S01');
 
         $this->assertFalse(StudySnapshot::read()->standstill(), 'a fresh start has not had time for a turn');
         $this->travel(21)->minutes();
@@ -168,7 +168,7 @@ class StudySnapshotTest extends TestCase
     {
         $this->travelTo('2026-11-16 10:00:00');
         $this->cell(spoken: 0);
-        app(BatchFeed::class)->start('mini', 'S01', null);
+        app(BatchFeed::class)->start('mini', 'S01');
         $this->travel(1)->hours();
 
         $this->assertTrue(StudySnapshot::read('main')->progress['halted']);

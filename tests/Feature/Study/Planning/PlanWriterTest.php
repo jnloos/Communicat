@@ -6,14 +6,13 @@ use App\Models\Expert;
 use App\Models\PersonaAttribute;
 use App\Models\Project;
 use App\Models\ProjectGroup;
-use App\Models\StudyPersona;
-use App\Models\StudyRun;
 use App\Models\TagCategory;
 use App\Models\TagScope;
 use App\Models\User;
 use App\Services\Study\Planning\Catalog;
 use App\Services\Study\Planning\PlanRefused;
 use App\Services\Study\Planning\PlanWriter;
+use App\Services\Study\Studies\Main\MainRun;
 use App\Services\Study\StudyRuns;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -39,17 +38,17 @@ class PlanWriterTest extends TestCase
     {
         $hidden = PersonaAttribute::create(['name' => 'Hobby', 'self_template' => 'You like :value.', 'roster_template' => ':value']);
         $study = self::tiny();
-        $this->write($study, 1, 1);
+        $runs = $this->write($study, 1, 1);
 
         $this->assertSame(64, Project::count());
         $this->assertSame(16 * 6, Expert::count());
 
-        $run = PlansBatches::range($study, 1, 1)[5];
-        $project = Project::findOrFail(StudyRun::where('uuid', $run->uuid)->value('project_id'));
+        $run = $runs[5];
+        $project = Project::where('title', $run->title())->sole();
 
-        $this->assertSame([$run->title(), $run->topic, 'openai-gpt-5-mini', 'ScorePipeline', 30, $run->seed],
-            [$project->title, $project->description, $project->model, $project->pipeline, $project->turn_budget, $project->seed]);
-        $this->assertSame(array_map(fn ($persona) => $persona->uuid, $run->seating()), $project->experts->map(fn ($expert) => StudyPersona::where('expert_id', $expert->id)->value('uuid'))->all());
+        $this->assertSame([$run->title(), $run->topic, 'openai-gpt-5-mini', 'ScorePipeline', 30],
+            [$project->title, $project->description, $project->model, $project->pipeline, $project->turn_budget]);
+        $this->assertSame(array_map(fn ($persona) => [$persona->name, $persona->description], $run->seating()), $project->experts->map(fn ($expert) => [$expert->name, $expert->description])->all());
         $this->assertSame([1, 2, 3], $project->experts->pluck('pivot.seat')->all());
 
         $this->assertSame([
@@ -62,12 +61,12 @@ class PlanWriterTest extends TestCase
             Catalog::role()->id, PersonaAttribute::where('name', 'Gender')->value('id'), PersonaAttribute::where('name', 'Origin')->value('id'), $hidden->id,
         ])));
 
-        $focus = $project->experts->firstWhere('id', StudyPersona::where('uuid', $run->personas['focus']->uuid)->value('expert_id'));
+        $focus = $project->experts->firstWhere('name', $run->personas['focus']->name);
         $this->assertSame($run->personas['focus']->name, $focus->name);
         $this->assertSame($run->personas['focus']->attributes, $focus->personaAttributes->pluck('pivot.value', 'name')->only(['Role', 'Gender', 'Origin'])->all());
         $this->assertSame(['study' => 'tiny', 'first name' => $run->personas['focus']->firstNameId, 'subgroup' => $run->personas['focus']->subgroup, 'focus persona' => 'true'],
             $this->tagsOf($focus, ['study', 'first name', 'subgroup', 'focus persona']));
-        $duo = $project->experts->firstWhere('id', StudyPersona::where('uuid', $run->personas['duo1']->uuid)->value('expert_id'));
+        $duo = $project->experts->firstWhere('name', $run->personas['duo1']->name);
         $this->assertSame(['focus persona' => 'false'], $this->tagsOf($duo, ['focus persona']));
 
         // One sidebar group per focus × duo cell; scenario 1 has one run per cell.
@@ -97,20 +96,6 @@ class PlanWriterTest extends TestCase
         $this->assertSame($before, [$this->snapshot(), $this->counts()]);
     }
 
-    public function test_a_deleted_run_is_opened_again_and_only_that_one(): void
-    {
-        $this->write(self::tiny(), 1, 1);
-        $gone = Project::orderBy('id')->skip(7)->firstOrFail();
-        $uuid = StudyRun::where('project_id', $gone->id)->value('uuid');
-        $gone->delete();
-
-        $this->write(self::tiny(), 1, 1);
-
-        $this->assertSame(64, Project::count());
-        $this->assertSame(1, StudyRun::where('uuid', $uuid)->count());
-        $this->assertSame(16 * 6, Expert::count());
-    }
-
     public function test_a_gender_definition_with_other_templates_refuses_before_anything_is_written(): void
     {
         PersonaAttribute::create(['name' => 'Gender', 'self_template' => 'You are a :value person.', 'roster_template' => ':value']);
@@ -121,45 +106,48 @@ class PlanWriterTest extends TestCase
         $this->assertSame(0, TagCategory::count());
     }
 
-    /** Runs planned before the focus tag existed get it when planned again; nothing else moves. */
-    public function test_applying_again_adds_a_missing_focus_tag(): void
+    /** A new draw would seat other people beside the stored ones, so a gap in a batch is not filled. */
+    public function test_a_batch_with_a_missing_run_is_refused(): void
     {
         $this->write(self::tiny(), 1, 1);
-        $focusUuid = PlansBatches::range(self::tiny(), 1, 1)[0]->personas['focus']->uuid;
-        $expert = Expert::findOrFail(StudyPersona::where('uuid', $focusUuid)->value('expert_id'));
-        $expert->tagValues()->detach($expert->tagValues->firstWhere('category.name', 'focus persona'));
-        $projects = Project::count();
+        Project::orderBy('id')->skip(7)->firstOrFail()->delete();
 
-        $this->write(self::tiny(), 1, 1);
-
-        $this->assertSame(['focus persona' => 'true'], $this->tagsOf($expert->refresh(), ['focus persona']));
-        $this->assertSame($projects, Project::count());
+        $this->assertRefused(fn () => $this->write(self::tiny(), 1, 1), 'Batch S01: 1 of 64 runs are missing');
+        $this->assertSame(63, Project::count());
+        $this->assertSame(16 * 6, Expert::count());
     }
 
-    public function test_block_seating_writes_one_record_per_title_and_seat_under_one_name(): void
+    public function test_block_seating_writes_one_record_per_persona(): void
     {
-        $study = PlannerBlockSeatingTest::blockStudy();
-        $this->write($study, 1, 1);
+        $runs = $this->write(PlannerBlockSeatingTest::blockStudy(), 1, 1);
 
         $this->assertSame(16 * 4 * 3, Project::count());
-        // One record per person, title and drawn seat (the description follows the seat).
-        $records = [];
-        foreach (PlansBatches::range($study, 1, 1) as $run) {
-            foreach ($run->personas as $persona) {
-                $records[$persona->uuid] = true;
-            }
-        }
-        $this->assertSame(count($records), Expert::count());
+        // Each of the 48 people is written with the high and with the low title.
+        $this->assertSame(16 * 3 * 2, Expert::count());
         $this->assertSame(16 * 3, Expert::distinct()->count('name'));
+        $this->assertSame(16 * 3 * 2, collect($runs)->flatMap->seating()->unique(fn ($persona) => $persona->key())->count());
     }
 
     public function test_a_planned_name_held_by_another_persona_refuses(): void
     {
-        $name = PlansBatches::range(self::tiny(), 1, 1)[40]->personas['duo2']->name;
+        $plan = PlansBatches::range(self::tiny(), 1, 1);
+        $name = $plan[40]->personas['duo2']->name;
         Expert::factory()->create(['name' => $name]);
 
-        $this->assertRefused(fn () => $this->write(self::tiny(), 1, 1), $name);
+        $this->assertRefused(fn () => app(PlanWriter::class)->write(self::tiny(), $plan, $this->owner), $name);
         $this->assertSame(0, Project::count());
+    }
+
+    /** A name may come back in a later batch, as a persona of its own. */
+    public function test_a_planned_name_held_by_this_studys_persona_is_accepted(): void
+    {
+        $plan = $this->write(self::tiny(), 1, 1);
+        Project::query()->each(fn (Project $project) => $project->delete());
+
+        app(PlanWriter::class)->write(self::tiny(), $plan, $this->owner);
+
+        $this->assertSame(64, Project::count());
+        $this->assertSame(2 * 16 * 6, Expert::count());
     }
 
     public function test_planning_appended_scenarios_leaves_the_earlier_ones_untouched(): void
@@ -176,27 +164,10 @@ class PlanWriterTest extends TestCase
         $this->assertSame(64, StudyRuns::of('tiny', 'S02')->count());
     }
 
-    /** A name of scenario 1 that comes back in scenario 2 is this study's own persona, not a foreign one. */
-    public function test_with_name_reuse_a_later_scenario_may_bring_back_an_earlier_name(): void
-    {
-        $this->write(self::tiny(reuse: true), 1, 1);
-        $namesOfScenario1 = Expert::pluck('name')->unique()->all();
-
-        $this->write(self::tiny(appended: true, reuse: true), 2, 2);
-
-        $this->assertSame(128, Project::count());
-        $namesOfScenario2 = array_map(fn ($run) => $run->personas['focus']->name, PlansBatches::range(self::tiny(appended: true, reuse: true), 2, 2));
-        $this->assertNotEmpty(array_intersect($namesOfScenario1, $namesOfScenario2), 'No name came back, so the test proves nothing.');
-    }
-
-    /** The tiny study; appended: a second scenario after the first, same core; reuse: "name_draw": "reuse". */
-    public static function tiny(bool $appended = false, bool $reuse = false): FixtureStudy
+    /** The tiny study; appended: a second scenario after the first, same core. */
+    public static function tiny(bool $appended = false): FixtureStudy
     {
         $data = FixtureStudy::decode('tiny-manifest.json');
-
-        if ($reuse) {
-            $data['name_draw'] = 'reuse';
-        }
 
         if ($appended) {
             $data['scenarios'][] = ['id' => 2, 'topic' => 'Should the market move to the square?'] + array_slice($data['scenarios'][0], 2);
@@ -205,9 +176,13 @@ class PlanWriterTest extends TestCase
         return new FixtureStudy($data);
     }
 
-    private function write(FixtureStudy $study, int $from, int $to): void
+    /** @return list<MainRun> the plan it wrote */
+    private function write(FixtureStudy $study, int $from, int $to): array
     {
-        app(PlanWriter::class)->write($study, PlansBatches::range($study, $from, $to), $this->owner);
+        $plan = PlansBatches::range($study, $from, $to);
+        app(PlanWriter::class)->write($study, $plan, $this->owner);
+
+        return $plan;
     }
 
     private function assertRefused(callable $write, string $expected): void

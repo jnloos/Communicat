@@ -25,21 +25,11 @@ class PlannerInvariantsTest extends TestCase
         $this->plan = PlansBatches::range($this->study, 1, 6);
     }
 
-    public function test_a_persona_of_another_study_is_another_record(): void
-    {
-        $other = FixtureStudy::decode('probe-manifest.json');
-        $other['study'] = 'other';
-        $plan = PlansBatches::range(new FixtureStudy($other), 1, 1);
-
-        $this->assertSame($this->plan[0]->personas['focus']->name, $plan[0]->personas['focus']->name);
-        $this->assertNotSame($this->plan[0]->personas['focus']->uuid, $plan[0]->personas['focus']->uuid);
-    }
-
     public function test_1_every_scenario_has_16_instances_of_4_status_cells_per_pipeline(): void
     {
         $this->assertCount(6 * 16 * 4 * 3, $this->plan);
         $this->assertCount(count($this->plan), array_unique(array_map(fn (MainRun $run) => $run->key, $this->plan)));
-        $this->assertCount(count($this->plan), array_unique(array_map(fn (MainRun $run) => $run->uuid, $this->plan)));
+        $this->assertCount(count($this->plan), array_unique(array_map(fn (MainRun $run) => $run->title(), $this->plan)));
         $this->assertSame('probe:s03:b07:hl:ScorePipeline', $this->runAt(3, 7, 'h', 'l', 'ScorePipeline')->key);
     }
 
@@ -59,11 +49,8 @@ class PlannerInvariantsTest extends TestCase
             }
 
             // Seats drawn per run: a persona is the same record in the 2 status cells × 3 pipelines it belongs to.
-            $this->assertCount(2, array_unique(array_map(fn (MainRun $run) => $run->personas['focus']->uuid, $runs)));
+            $this->assertCount(2, array_unique(array_map(fn (MainRun $run) => $run->personas['focus']->key(), $runs)));
         }
-
-        $seeds = array_map(fn (MainRun $run) => $run->seed, $this->plan);
-        $this->assertCount(count($seeds), array_unique($seeds));
     }
 
     public function test_3_the_focus_reads_description_a_the_duo_b_and_c(): void
@@ -79,20 +66,20 @@ class PlannerInvariantsTest extends TestCase
     public function test_exactly_the_focus_place_carries_the_focus_tag_with_and_without_a_seat_table(): void
     {
         foreach ([$this->plan, PlansBatches::range(PlannerBlockSeatingTest::blockStudy(), 1, 1)] as $plan) {
-            $byUuid = [];
+            $byKey = [];
             foreach ($plan as $run) {
                 foreach ($run->personas as $place => $persona) {
                     $this->assertSame($place === 'focus' ? 'true' : 'false', $persona->tags()['focus'], $run->key);
-                    $byUuid[$persona->uuid][$persona->tags()['focus']] = true;
+                    $byKey[$persona->key()][$persona->tags()['focus']] = true;
                 }
             }
 
             // A record is the focus or not, wherever it sits.
-            $this->assertSame([1], array_values(array_unique(array_map('count', $byUuid))));
+            $this->assertSame([1], array_values(array_unique(array_map('count', $byKey))));
         }
     }
 
-    public function test_4_no_full_name_in_two_instances_and_no_shared_first_or_last_name_within_one(): void
+    public function test_4_no_full_name_in_two_instances_of_a_scenario_and_no_shared_first_or_last_name_within_one(): void
     {
         $instanceOf = [];
 
@@ -102,11 +89,11 @@ class PlannerInvariantsTest extends TestCase
             $this->assertCount(3, array_unique(array_map(fn (MainPersona $persona) => $persona->lastName, $people)), $instance);
 
             foreach ($people as $persona) {
-                $this->assertArrayNotHasKey($persona->name, $instanceOf, "{$persona->name} in {$instance} and ".($instanceOf[$persona->name] ?? ''));
+                $this->assertArrayNotHasKey($runs[0]->scenario.$persona->name, $instanceOf, "{$persona->name} twice in {$instance}");
                 $this->assertNotContains($persona->name, $this->study->excludedFullNames());
             }
             foreach ($people as $persona) {
-                $instanceOf[$persona->name] = $instance;
+                $instanceOf[$runs[0]->scenario.$persona->name] = true;
             }
         }
     }
@@ -143,37 +130,21 @@ class PlannerInvariantsTest extends TestCase
         }
     }
 
-    public function test_6_a_shorter_plan_is_a_prefix_and_an_appended_scenario_changes_no_earlier_row(): void
+    /** PlanWriter and study:replace find a run by its title, although every call draws another cast. */
+    public function test_6_planning_again_and_appending_a_scenario_keep_keys_and_titles(): void
     {
-        $rows = fn (array $plan) => array_map(fn (MainRun $run) => $run->toArray(), $plan);
-
-        $this->assertSame($rows(array_slice($this->plan, 0, 2 * 192)), $rows(PlansBatches::range($this->study, 1, 2)));
-        $this->assertSame($rows(array_slice($this->plan, 3 * 192, 192)), $rows(PlansBatches::range($this->study, 4, 4)));
-
+        $identities = fn (array $plan) => array_map(fn (MainRun $run) => [$run->key, $run->title()], $plan);
         $data = FixtureStudy::decode('probe-manifest.json');
         $data['scenarios'][] = ['id' => 7] + array_slice($data['scenarios'][0], 1);
-        $data['scenarios'][6]['topic'] = 'Should the ferry run at night?';
-        $sameCore = new FixtureStudy($data);
+        $again = PlansBatches::range(new FixtureStudy($data), 1, 6);
 
-        $this->assertSame($rows($this->plan), $rows(PlansBatches::range($sameCore, 1, 6)));
+        $this->assertSame($identities($this->plan), $identities($again));
+        $this->assertNotSame($this->plan[0]->toArray(), $again[0]->toArray());
     }
 
-    public function test_7_no_global_random_state_is_read(): void
-    {
-        mt_srand(1);
-        $first = array_map(fn (MainRun $run) => $run->toArray(), PlansBatches::range($this->study, 1, 1));
-        mt_srand(2);
-        $second = array_map(fn (MainRun $run) => $run->toArray(), PlansBatches::range($this->study, 1, 1));
-
-        $this->assertSame($first, $second);
-    }
-
-    public function test_8_seeds_are_in_range_and_seats_are_permutations(): void
+    public function test_7_seats_are_permutations(): void
     {
         foreach ($this->plan as $run) {
-            $this->assertGreaterThanOrEqual(1, $run->seed);
-            $this->assertLessThanOrEqual(2_000_000_000, $run->seed);
-
             $seats = [$run->seatOf('focus'), $run->seatOf('duo1'), $run->seatOf('duo2')];
             sort($seats);
             $this->assertSame([1, 2, 3], $seats);

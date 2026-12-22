@@ -2,21 +2,19 @@
 
 namespace App\Services\Study\Control;
 
+use App\Actions\Projects\OpenProject;
 use App\Jobs\RunStudyProject;
 use App\Models\Project;
 use App\Models\StudyEvent;
-use App\Models\StudyRun;
 use App\Models\User;
-use App\Services\Study\Planning\Catalog;
-use App\Services\Study\Planning\PlanWriter;
 use App\Services\Study\Studies\Run;
 use App\Services\Study\Studies\Studies;
 use App\Services\Study\StudyRuns;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Rewrites a given-up run from its recomputed plan as attempt `:a2` to `:a9`, identical except key and uuid. The plan
- * comes from the study class as it is now, so never change a running study's class or files.
+ * Opens a given-up run again as attempt `:a2` to `:a9`: a copy of the stored run (topic, settings, seats, tags),
+ * identical except key and title. The study's plan only names the run; its draw is never used.
  */
 final class ReplaceRun
 {
@@ -25,8 +23,7 @@ final class ReplaceRun
 
     public function __construct(
         private readonly GiveUp $giveUp,
-        private readonly PlanWriter $writer,
-        private readonly Catalog $catalog,
+        private readonly OpenProject $openProject,
     ) {}
 
     /**
@@ -53,22 +50,12 @@ final class ReplaceRun
         $plan = in_array($batch, $registered->batches(), true) ? $this->planOf($project, $registered->plan($batch)) : null;
 
         if ($plan === null) {
-            throw new ControlRefused("Run {$project->id} is not in the plan of study {$study}; its uuid matches no planned run.", 'not_in_plan', ['id' => $project->id, 'study' => $study]);
+            throw new ControlRefused("Run {$project->id} is not in the plan of study {$study}; its title matches no planned run.", 'not_in_plan', ['id' => $project->id, 'study' => $study]);
         }
 
-        $attempt = $this->nextAttempt($plan);
+        $attempt = $this->nextAttempt($study, $plan);
         $replacement = $plan->withAttempt($attempt);
-        $problems = $this->writer->problems($registered, [$replacement]);
-
-        if ($problems !== []) {
-            throw new ControlRefused(implode("\n", $problems), 'plan_problems', ['problems' => implode(' ', $problems)]);
-        }
-
-        $owner = User::findOrFail($project->user_id);
-        $ids = DB::transaction(fn () => $this->catalog->ensure([$replacement]));
-        DB::transaction(fn () => $this->writer->writeInstance([$replacement], $ids, $owner));
-
-        $new = Project::findOrFail(StudyRun::where('uuid', $replacement->uuid())->value('project_id'));
+        $new = DB::transaction(fn () => $this->copy($project, $replacement));
         StudyEvent::create([
             'kind' => 'run_replaced',
             'level' => 'warn',
@@ -78,6 +65,18 @@ final class ReplaceRun
         RunStudyProject::dispatch($new->id);
 
         return new Replacement($new, $replacement->key(), $attempt);
+    }
+
+    private function copy(Project $project, Run $replacement): Project
+    {
+        $owner = User::findOrFail($project->user_id);
+        $columns = $project->only(['description', 'model', 'pipeline', 'turn_budget', 'summarize_threshold', 'summarize_oldest']);
+        $tags = array_diff_key($project->tagSelection(), array_flip(StudyRuns::categoryIds('superseded')));
+
+        $copy = $this->openProject->handle($owner, ['title' => $replacement->title()] + $columns, $project->contributingExperts()->all(), $tags, $project->attributeVisibilities());
+        $copy->fileInGroupFor($owner, $project->groupIdFor($owner));
+
+        return $copy;
     }
 
     /** @return array{0: ?string, 1: ?string} the run's study and batch tag (`S03`) */
@@ -96,11 +95,9 @@ final class ReplaceRun
      */
     private function planOf(Project $project, array $plans): ?Run
     {
-        $ownUuid = StudyRun::where('project_id', $project->id)->value('uuid');
-
         foreach ($plans as $plan) {
             foreach (range(1, self::MAX_ATTEMPT) as $attempt) {
-                if ($plan->withAttempt($attempt)->uuid() === $ownUuid) {
+                if ($plan->withAttempt($attempt)->title() === $project->title) {
                     return $plan;
                 }
             }
@@ -110,11 +107,10 @@ final class ReplaceRun
     }
 
     /** @throws ControlRefused */
-    private function nextAttempt(Run $plan): int
+    private function nextAttempt(string $study, Run $plan): int
     {
-        $attempts = collect(range(1, self::MAX_ATTEMPT))->mapWithKeys(fn (int $n) => [$n => $plan->withAttempt($n)->uuid()]);
-        $uuids = StudyRun::whereIn('uuid', $attempts->all())->pluck('uuid', 'project_id');
-        $existing = Project::findMany($uuids->keys())->keyBy(fn (Project $p) => $attempts->search($uuids[$p->id]));
+        $attempts = collect(range(1, self::MAX_ATTEMPT))->mapWithKeys(fn (int $n) => [$n => $plan->withAttempt($n)->title()]);
+        $existing = StudyRuns::titled($study, $attempts->all())->get()->keyBy(fn (Project $p) => $attempts->search($p->title));
 
         $marked = $this->giveUp->marked($existing->modelKeys());
         $running = $existing->first(fn (Project $p) => ! in_array($p->id, $marked, true));

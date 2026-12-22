@@ -52,7 +52,7 @@ final class MainPlanReport
      * topic.
      *
      * @param  list<MainRun>  $runs
-     * @return array<string, array{0: MainRun, 1: string}> batch => [run, persona uuid]
+     * @return array<string, array{0: MainRun, 1: string}> batch => [run, persona name]
      */
     public function promptSamples(array $runs): array
     {
@@ -60,7 +60,7 @@ final class MainPlanReport
 
         foreach (collect($runs)->where('block', 1)->groupBy(fn (MainRun $run) => $run->batch()) as $batch => $instance) {
             $run = $instance->first(fn (MainRun $run) => $run->focusStatus.$run->duoStatus === 'hh');
-            $samples[$batch] = [$run, $run->personas['focus']->uuid];
+            $samples[$batch] = [$run, $run->personas['focus']->name];
         }
 
         return $samples;
@@ -99,7 +99,7 @@ final class MainPlanReport
      */
     private function names(Collection $plans): array
     {
-        $personas = $plans->flatMap(fn (MainRun $run) => array_values($run->personas))->unique('uuid');
+        $personas = $plans->flatMap(fn (MainRun $run) => array_values($run->personas))->unique(fn (MainPersona $persona) => $persona->key());
         $used = $personas->countBy(fn (MainPersona $persona) => $persona->firstNameId);
 
         return collect($this->study->namePools())->map(function (array $ids) use ($used) {

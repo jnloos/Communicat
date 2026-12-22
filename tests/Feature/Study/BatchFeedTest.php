@@ -5,12 +5,12 @@ namespace Tests\Feature\Study;
 use App\Jobs\RunStudyProject;
 use App\Models\Project;
 use App\Models\StudyEvent;
+use App\Services\Study\Control\BatchFeed;
 use App\Services\Study\Control\GiveUp;
 use App\Services\Study\Control\PauseFlag;
 use App\Services\Study\Planning\BatchSelection;
 use App\Services\Study\Studies\MainStudy;
 use App\Services\Study\Studies\Studies;
-use App\Services\Study\Control\BatchFeed;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
@@ -35,13 +35,13 @@ class BatchFeedTest extends TestCase
         $first = [$this->makeRun('S02'), $this->makeRun('S02')];
         $this->makeRun('S03');
 
-        $this->artisan('study:queue', ['study' => 'main', '--order-seed' => 'x'])->assertSuccessful();
+        $this->artisan('study:queue', ['study' => 'main', '--shuffle' => true])->assertSuccessful();
 
         $this->assertSame(array_map(fn (Project $p) => $p->id, $first), $this->pushedIds(sorted: true));
         $this->assertNotContains($done->id, $this->pushedIds());
         $this->assertSame(
-            ['study' => 'main', 'batch' => 'S02', 'order_seed' => 'x'],
-            array_intersect_key(app(BatchFeed::class)->state(), array_flip(['study', 'batch', 'order_seed'])),
+            ['study' => 'main', 'batch' => 'S02', 'shuffle' => true],
+            array_intersect_key(app(BatchFeed::class)->state(), array_flip(['study', 'batch', 'shuffle'])),
         );
     }
 
@@ -127,7 +127,7 @@ class BatchFeedTest extends TestCase
 
         $state = app(BatchFeed::class)->state();
 
-        $this->assertSame(['main', 'S04', null], [$state['study'], $state['batch'], $state['batches']]);
+        $this->assertSame(['main', 'S04', null, false], [$state['study'], $state['batch'], $state['batches'], $state['shuffle']]);
         $this->assertArrayNotHasKey('scenario', $state);
     }
 
@@ -257,11 +257,11 @@ class BatchFeedTest extends TestCase
         $this->assertStringContainsString('S02', $event->message);
     }
 
-    public function test_the_feed_keeps_the_order_seed_when_it_advances(): void
+    public function test_the_feed_keeps_the_random_order_when_it_advances(): void
     {
         $first = $this->makeRun('S01');
         $ids = collect(range(1, 12))->map(fn () => $this->makeRun('S02')->id)->all();
-        $this->artisan('study:queue', ['study' => 'main', '--order-seed' => '7'])->assertSuccessful();
+        $this->artisan('study:queue', ['study' => 'main', '--shuffle' => true])->assertSuccessful();
         $this->jobRow($first->id, availableIn: 3600);
         Queue::fake();
 
@@ -318,7 +318,7 @@ class BatchFeedTest extends TestCase
         $this->artisan('study:feed', ['--stop' => true])->expectsOutputToContain('No feed was active')->assertSuccessful();
         $this->assertSame(0, StudyEvent::where('kind', 'manual')->count());
 
-        app(BatchFeed::class)->start('main', 'S01', null);
+        app(BatchFeed::class)->start('main', 'S01');
         $this->artisan('study:feed', ['--stop' => true])->expectsOutputToContain('Feed stopped')->assertSuccessful();
 
         $event = StudyEvent::where('kind', 'manual')->sole();

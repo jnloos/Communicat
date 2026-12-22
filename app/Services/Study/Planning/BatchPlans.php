@@ -23,13 +23,4 @@ final class BatchPlans
 
         return $runs;
     }
-
-    /** @return list<Run> the runs of every batch up to and including $last */
-    public static function upTo(Study $study, string $last): array
-    {
-        $batches = $study->batches();
-        $position = array_search($last, $batches, true);
-
-        return self::of($study, $position === false ? [] : array_slice($batches, 0, $position + 1));
-    }
 }

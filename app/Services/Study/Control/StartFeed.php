@@ -23,7 +23,7 @@ final class StartFeed
      *
      * @throws ControlRefused
      */
-    public function start(?string $study = null, ?array $batches = null, ?string $seed = null): FeedStart
+    public function start(?string $study = null, ?array $batches = null, bool $shuffle = false): FeedStart
     {
         $active = $this->feed->state();
 
@@ -44,8 +44,8 @@ final class StartFeed
         }
 
         [$batch, $ids] = $next;
-        $report = $this->queueRuns->queue(Project::whereKey($ids)->get(), $seed);
-        $this->feed->start($study, $batch, $seed, $batches);
+        $report = $this->queueRuns->queue(Project::whereKey($ids)->get(), $shuffle);
+        $this->feed->start($study, $batch, $shuffle, $batches);
         ManualEvent::record('manual_feed_started', ['study' => $study]);
 
         return new FeedStart($study, $batch, $report);

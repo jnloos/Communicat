@@ -3,9 +3,9 @@
 namespace App\Services\Study\Studies\MainRandom;
 
 use App\Services\Study\Studies\Main\DrawnName;
-use App\Services\Study\Studies\Main\Draws;
 use App\Services\Study\Studies\Main\Pot;
 use App\Services\Study\Studies\MainStudy;
+use Illuminate\Support\Arr;
 use RuntimeException;
 
 /**
@@ -19,7 +19,6 @@ final class NameDeck
 
     public function __construct(
         private readonly MainStudy $study,
-        private readonly Draws $draws,
         private readonly int $scenario,
     ) {}
 
@@ -68,6 +67,6 @@ final class NameDeck
 
         $allowed = array_values(array_filter($names, fn (DrawnName $name) => ! in_array($name->fullName(), $this->study->excludedFullNames(), true)));
 
-        return $this->draws->shuffle($allowed, 'name-deck', $this->study->name(), $this->scenario, $pot->value);
+        return Arr::shuffle($allowed);
     }
 }

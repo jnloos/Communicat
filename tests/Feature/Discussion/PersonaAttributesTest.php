@@ -41,7 +41,6 @@ class PersonaAttributesTest extends TestCase
         $this->project = Project::factory()->create([
             'description' => 'Should the school ban phones?',
             'pipeline' => 'RoundRobinPipeline',
-            'seed' => 1,
         ]);
         $this->alice = Expert::factory()->create(['name' => 'Alice', 'description' => 'Curious.']);
         $this->bob = Expert::factory()->create(['name' => 'Bob', 'description' => 'Strict.']);

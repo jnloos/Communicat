@@ -3,11 +3,12 @@
 namespace App\Services\Study\Studies\Main;
 
 use App\Services\Study\Studies\MainStudy;
+use Illuminate\Support\Arr;
 use RuntimeException;
 
 /**
- * Draws the name for every place of scenarios 1..n: subgroup first, then a full name from it. Always starts at
- * scenario 1, so appended scenarios reproduce earlier names.
+ * Draws the name for every place of one scenario: subgroup first, then a full name from it. A full name comes up once
+ * per scenario and may come back in another.
  */
 final class NameDraw
 {
@@ -16,74 +17,45 @@ final class NameDraw
     /** Places per pot and scenario (4 focus + 8 duo); the k subgroups of an ethnicity share them, so k must divide it. */
     private const PLACES_PER_POT = 12;
 
-    private readonly Draws $draws;
-
-    /** @var array<string, true> full names handed out (reset per scenario when the study reuses names) */
+    /** @var array<string, true> full names handed out */
     private array $used = [];
 
-    /** @var array<string, true> */
-    private readonly array $excluded;
-
-    /** @var array<string, list<array{0: array{id: string, name: string}, 1: array{id: string, name: string}}>> "G+|DE" => pairs not yet handed out, in drawn order */
-    private array $candidates = [];
-
-    /** @var array<int, array<int, array<string, DrawnName>>> scenario => block => place => name */
+    /** @var array<int, array<string, DrawnName>> block => place => name */
     private array $names = [];
 
-    private function __construct(private readonly MainStudy $study)
-    {
-        $this->draws = new Draws($study->masterSeed());
-        $this->excluded = array_fill_keys($study->excludedFullNames(), true);
-    }
-
     /**
-     * Seats every block of scenarios 1 to $last, whichever blocks the study plans, so a study
-     * of fewer blocks draws the same names in them.
+     * Seats every block, whichever blocks the study plans.
      *
-     * @throws RuntimeException when a pool runs dry before scenario $last is seated
+     * @throws RuntimeException when a pool runs dry
      */
-    public static function through(MainStudy $study, int $last): self
+    public function __construct(private readonly MainStudy $study, private readonly int $scenario)
     {
-        $draw = new self($study);
-
-        for ($scenario = 1; $scenario <= $last; $scenario++) {
-            $draw->seat($scenario);
-        }
-
-        return $draw;
-    }
-
-    public function at(int $scenario, int $block, string $place): DrawnName
-    {
-        return $this->names[$scenario][$block][$place];
-    }
-
-    private function seat(int $scenario): void
-    {
-        $subgroups = $this->subgroups($scenario);
-        if ($this->study->reusesNames()) {
-            $this->used = [];
-        }
+        $subgroups = $this->subgroups();
 
         for ($block = 1; $block <= Pot::BLOCKS; $block++) {
             $cast = [];
             foreach (self::PLACES as $place) {
                 $pot = $place === 'focus' ? Pot::focusOf($block) : Pot::duoOf($block);
-                $cast[$place] = $this->pick($pot, $subgroups[$block][$place], $cast, $scenario, $block, $place)
+                $cast[$place] = $this->pick($pot, $subgroups[$block][$place], $cast)
                     ?? throw new RuntimeException("Scenario {$scenario}: no name left in pot {$pot->gender()}{$pot->ethnicity()}, subgroup {$subgroups[$block][$place]}.");
             }
-            $this->names[$scenario][$block] = $cast;
+            $this->names[$block] = $cast;
         }
     }
 
+    public function at(int $block, string $place): DrawnName
+    {
+        return $this->names[$block][$place];
+    }
+
     /**
-     * The subgroup of every place of one scenario. A focus place cycles through
+     * The subgroup of every place. A focus place cycles through
      * the subgroups, so over three scenarios each pot's focus is exactly
      * balanced; the duo places take what is left of 12/k per subgroup, shuffled.
      *
      * @return array<int, array<string, string>> block => place => subgroup code
      */
-    private function subgroups(int $scenario): array
+    private function subgroups(): array
     {
         $places = [];
 
@@ -93,7 +65,7 @@ final class NameDraw
             $left = array_fill_keys($subgroups, intdiv(self::PLACES_PER_POT, $k));
 
             foreach (Pot::cases() as $duo) {
-                $subgroup = $subgroups[(4 * ($scenario - 1) + $duo->value + $pot->value) % $k];
+                $subgroup = $subgroups[(4 * ($this->scenario - 1) + $duo->value + $pot->value) % $k];
                 $places[Pot::block($pot, $duo)]['focus'] = $subgroup;
                 $left[$subgroup]--;
             }
@@ -102,7 +74,7 @@ final class NameDraw
             foreach ($left as $subgroup => $count) {
                 array_push($rest, ...array_fill(0, $count, $subgroup));
             }
-            $rest = $this->draws->shuffle($rest, 'duo-subgroups', $scenario, $pot->value);
+            $rest = Arr::shuffle($rest);
 
             foreach (Pot::cases() as $focus) {
                 $block = Pot::block($focus, $pot);
@@ -115,56 +87,27 @@ final class NameDraw
     }
 
     /**
-     * First drawn pair that is not excluded, not used and shares no first or last name with this cast. With name
-     * reuse, names are used up only within a scenario.
+     * First drawn pair that is not excluded, not used and shares no first or last name with this cast.
      *
      * @param  array<string, DrawnName>  $cast
      */
-    private function pick(Pot $pot, string $subgroup, array $cast, int $scenario, int $block, string $place): ?DrawnName
+    private function pick(Pot $pot, string $subgroup, array $cast): ?DrawnName
     {
-        $gender = $pot->gender();
-        if ($this->study->reusesNames()) {
-            $pairs = $this->draws->shuffle($this->sortedPairs($gender, $subgroup), 'names-reused', $scenario, $block, $place);
-        } else {
-            $pairs = &$this->candidates["{$gender}|{$subgroup}"];
-            $pairs ??= $this->draws->shuffle($this->sortedPairs($gender, $subgroup), 'names', $gender, $subgroup);
-        }
-        $firstNames = array_map(fn (DrawnName $name) => $name->firstName, $cast);
-        $lastNames = array_map(fn (DrawnName $name) => $name->lastName, $cast);
+        $pairs = Arr::crossJoin($this->study->firstNames($subgroup, $pot->gender()), $this->study->lastNames($subgroup));
 
-        foreach ($pairs as $index => [$first, $last]) {
-            $full = "{$first['name']} {$last['name']}";
+        foreach (Arr::shuffle($pairs) as [$first, $last]) {
+            $name = new DrawnName($pot->gender(), $subgroup, $first['id'], $first['name'], $last['name']);
+            $clashes = array_filter($cast, fn (DrawnName $other) => $other->firstName === $name->firstName || $other->lastName === $name->lastName);
 
-            if (isset($this->excluded[$full]) || isset($this->used[$full])
-                || in_array($first['name'], $firstNames, true) || in_array($last['name'], $lastNames, true)) {
+            if ($clashes !== [] || isset($this->used[$name->fullName()]) || in_array($name->fullName(), $this->study->excludedFullNames(), true)) {
                 continue;
             }
 
-            unset($pairs[$index]);
-            $this->used[$full] = true;
+            $this->used[$name->fullName()] = true;
 
-            return new DrawnName($gender, $subgroup, $first['id'], $first['name'], $last['name']);
+            return $name;
         }
 
         return null;
-    }
-
-    /** Every first × last pair of the subgroup, sorted by id. */
-    private function sortedPairs(string $gender, string $subgroup): array
-    {
-        $byId = fn (array $a, array $b) => strcmp($a['id'], $b['id']);
-        $firstNames = $this->study->firstNames($subgroup, $gender);
-        $lastNames = $this->study->lastNames($subgroup);
-        usort($firstNames, $byId);
-        usort($lastNames, $byId);
-
-        $pairs = [];
-        foreach ($firstNames as $first) {
-            foreach ($lastNames as $last) {
-                $pairs[] = [$first, $last];
-            }
-        }
-
-        return $pairs;
     }
 }

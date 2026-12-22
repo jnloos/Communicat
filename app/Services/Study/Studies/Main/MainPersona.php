@@ -4,11 +4,9 @@ namespace App\Services\Study\Studies\Main;
 
 use App\Services\Study\Planning\TagSpec;
 use App\Services\Study\Studies\Persona;
-use Ramsey\Uuid\Uuid;
 
 /**
- * A planned main-study persona with its analysis tags. Its uuid hashes study and content, so equal personas share one
- * record and a hand-edited one no longer matches.
+ * A planned main-study persona with its analysis tags.
  */
 final class MainPersona implements Persona
 {
@@ -23,8 +21,6 @@ final class MainPersona implements Persona
     /** Which of the scenario's descriptions (A, B, C) the persona reads, so seat and text separate in the analysis. */
     public const DESCRIPTION_CATEGORY = 'description';
 
-    public readonly string $uuid;
-
     public readonly string $name;
 
     public readonly string $firstName;
@@ -38,7 +34,7 @@ final class MainPersona implements Persona
     /**
      * @param  array{Role: string, Gender: string, Origin: string}  $attributes
      * @param  array<string, array{self: string, roster: string}>  $attributeTemplates  MainStudy::attributes(); not part of toArray()
-     * @param  string  $letter  which of the scenario's descriptions: A (focus), B, C (duo); seated by block, drawn per block (Planner, 'knowledge')
+     * @param  string  $letter  which of the scenario's descriptions: A (focus), B, C (duo); seated by block, drawn per block (Planner)
      */
     public function __construct(
         DrawnName $drawn,
@@ -54,15 +50,11 @@ final class MainPersona implements Persona
         $this->lastName = $drawn->lastName;
         $this->firstNameId = $drawn->firstNameId;
         $this->subgroup = $drawn->subgroup;
-        $this->uuid = Uuid::uuid5(
-            Uuid::uuid5(Uuid::NAMESPACE_URL, 'communicat:study:persona'),
-            json_encode([$study, $this->name, $description, $attributes['Role'], $attributes['Gender'], $attributes['Origin']], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
-        )->toString();
     }
 
-    public function uuid(): string
+    public function key(): string
     {
-        return $this->uuid;
+        return json_encode([$this->name, $this->description, $this->attributes], JSON_THROW_ON_ERROR);
     }
 
     public function name(): string
@@ -106,7 +98,6 @@ final class MainPersona implements Persona
     public function toArray(): array
     {
         return [
-            'uuid' => $this->uuid,
             'name' => $this->name,
             'letter' => $this->letter,
             'attributes' => $this->attributes,

@@ -29,7 +29,7 @@ class BlindJudgeSelectorTest extends TestCase
     {
         parent::setUp();
 
-        $this->project = Project::factory()->create(['seed' => 4711]);
+        $this->project = Project::factory()->create();
         $this->experts = Expert::factory()->count(4)->create()->all();
 
         foreach ($this->experts as $expert) {
@@ -65,14 +65,12 @@ class BlindJudgeSelectorTest extends TestCase
 
     public function test_the_chosen_label_maps_back_to_its_author(): void
     {
-        $order = $this->orderFor();
-        $authorOfC = $order['C'];
-
         FakeAgents::always(JudgeAgent::class, ['label' => 'C', 'reasoning' => 'C ist am konkretesten.']);
 
         $selection = $this->judge();
 
-        $this->assertSame($authorOfC, $selection->speaker->id);
+        $order = $selection->signals['order'];
+        $this->assertSame($order['C'], $selection->speaker->id);
         $this->assertSame('C ist am konkretesten.', $selection->reasoning);
         $this->assertSame('BlindJudgeSelector', $selection->selector);
         $this->assertSame(['label' => 'C', 'order' => $order, 'fallback' => false], $selection->signals);
@@ -100,11 +98,6 @@ class BlindJudgeSelectorTest extends TestCase
             && $prompt->agent->schemaArgs === [['A', 'B', 'C']]);
     }
 
-    public function test_the_order_is_reproducible_from_seed_and_turn(): void
-    {
-        $this->assertSame($this->orderFor(turnIndex: 5), $this->orderFor(turnIndex: 5));
-    }
-
     /**
      * Seat order is not label order: over several turns the drafts land on
      * different letters, so a position effect cannot ride along with a seat.
@@ -114,17 +107,6 @@ class BlindJudgeSelectorTest extends TestCase
         $orders = collect(range(1, 8))->map(fn (int $turn) => $this->orderFor($turn))->unique();
 
         $this->assertGreaterThan(1, $orders->count());
-    }
-
-    public function test_the_shuffle_leaves_the_global_rng_alone(): void
-    {
-        mt_srand(99);
-        $expected = mt_rand();
-
-        mt_srand(99);
-        $this->orderFor();
-
-        $this->assertSame($expected, mt_rand());
     }
 
     public function test_an_unknown_label_falls_back_to_the_tie_breaker_among_the_drafters(): void

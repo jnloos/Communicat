@@ -39,7 +39,7 @@ class RunProject extends Command
             return self::FAILURE;
         }
 
-        $this->line("<info>{$project->title}</info> · {$project->pipeline} · {$project->model} · seed {$project->seed}");
+        $this->line("<info>{$project->title}</info> · {$project->pipeline} · {$project->model}");
 
         $spokenBefore = $spokenTurns->of($project)->count();
         $bar = $this->output->createProgressBar($turns);

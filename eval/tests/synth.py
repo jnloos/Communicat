@@ -33,13 +33,13 @@ def make_export(k=24, seed=0, effects=None, noise=5.0, minus=MINUS):
                     share = float(np.clip(share, 1, 98))
                     n += 1
                     uid = f"r{n}"
-                    runs.append({"run_uuid": uid, "pipeline": pipe, "turns_spoken": 30, "turn_budget": 30,
+                    runs.append({"run_id": uid, "pipeline": pipe, "turns_spoken": 30, "turn_budget": 30,
                                  "scenario": f"s{sc:02d}", "block": "b1", "focus profile": profile_str(f, minus),
                                  "duo profile": profile_str(d, minus), "superseded": "", "study": "x",
                                  "wave": "1", "focus seat": "1"})
                     rest = (100 - share) / 2
                     for i, (sh, foc) in enumerate([(share, "true"), (rest, "false"), (rest, "false")]):
-                        parts.append({"run_uuid": uid, "expert_uuid": f"{uid}-{i}", "seat": i + 1,
+                        parts.append({"run_id": uid, "expert_id": f"{uid}-{i}", "seat": i + 1,
                                       "turns": 10, "turn_share": sh / 100, "focus persona": foc})
     return pd.DataFrame(runs), pd.DataFrame(parts)
 

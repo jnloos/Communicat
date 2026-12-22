@@ -110,17 +110,15 @@ class QueueStudyRunsTest extends TestCase
         Queue::assertPushed(RunStudyProject::class, fn (RunStudyProject $job) => $job->projectId === $filed->id);
     }
 
-    /** The order seed is part of the batch's record: the same seed must give the same order. */
-    public function test_the_order_seed_shuffles_reproducibly(): void
+    public function test_shuffle_queues_every_run_in_random_order(): void
     {
         $ids = Project::factory()->count(12)->create(['turn_budget' => 30])->modelKeys();
 
-        $first = $this->queuedOrder($ids, 7);
-        $second = $this->queuedOrder($ids, 7);
+        $this->artisan('study:queue', ['--project' => $ids, '--shuffle' => true])->assertSuccessful();
 
-        $this->assertSame($first, $second);
-        $this->assertNotSame($ids, $first);
-        $this->assertEqualsCanonicalizing($ids, $first);
+        $order = Queue::pushed(RunStudyProject::class)->map(fn (RunStudyProject $job) => $job->projectId)->values()->all();
+        $this->assertNotSame($ids, $order);
+        $this->assertEqualsCanonicalizing($ids, $order);
     }
 
     public function test_it_refuses_an_unknown_project(): void
@@ -147,14 +145,6 @@ class QueueStudyRunsTest extends TestCase
             ['Skipped, no budget', 0],
             ['Order', 'by id'],
         ]];
-    }
-
-    private function queuedOrder(array $ids, int $seed): array
-    {
-        Queue::fake();
-        $this->artisan('study:queue', ['--project' => $ids, '--order-seed' => $seed])->assertSuccessful();
-
-        return Queue::pushed(RunStudyProject::class)->map(fn (RunStudyProject $job) => $job->projectId)->values()->all();
     }
 
     private function spokenTurn(Project $project): void
