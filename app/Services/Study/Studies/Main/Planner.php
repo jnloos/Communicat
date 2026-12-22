@@ -35,16 +35,15 @@ final class Planner
             foreach (self::STATUS_CELLS as $statuses) {
                 foreach ($study->pipelines() as $pipeline) {
                     $key = MainRun::keyOf($study->name(), $scenario, $block, $statuses, $pipeline);
-                    $unit = $study->drawUnit($block, $statuses);
                     // Seated by block, the focus seat and the descriptions are drawn once per scenario and
-                    // draw unit, apart from each other; otherwise seats are drawn per run. Never balanced.
+                    // block, apart from each other; otherwise seats are drawn per run. Never balanced.
                     $seats = $study->seatsByBlock()
-                        ? $this->unitSeats($draws, $study->name(), $scenario, $unit)
+                        ? $this->blockSeats($draws, $study->name(), $scenario, $block)
                         : $draws->shuffle(NameDraw::PLACES, 'seats', $key);
                     $letters = $study->seatsByBlock()
-                        ? array_combine($seats, $draws->shuffle(self::LETTERS, 'knowledge', $study->name(), $scenario, ...$unit))
+                        ? array_combine($seats, $draws->shuffle(self::LETTERS, 'knowledge', $study->name(), $scenario, $block))
                         : self::LETTERS_BY_ROLE;
-                    $personas = $this->cast($study, $names, $scenario, $unit, $statuses, $letters);
+                    $personas = $this->cast($study, $names, $scenario, $block, $statuses, $letters);
 
                     $runs[] = $this->run($study, $draws, $key, $scenario, $block, $statuses, $pipeline, $seats, $personas);
                 }
@@ -55,16 +54,15 @@ final class Planner
     }
 
     /**
-     * Focus seat drawn per scenario and draw unit (MainStudy::drawUnit()), never per pipeline, so it cancels out of
-     * that comparison. The duo takes the other seats, duo1 the lower.
+     * Focus seat drawn per scenario and block, not per cell or pipeline, so it cancels out of both comparisons. The
+     * duo takes the other seats, duo1 the lower.
      *
-     * @param  list<int|string>  $unit
      * @return list<'focus'|'duo1'|'duo2'> places in seat order
      */
-    private function unitSeats(Draws $draws, string $study, int $scenario, array $unit): array
+    private function blockSeats(Draws $draws, string $study, int $scenario, int $block): array
     {
         $seats = ['duo1', 'duo2'];
-        $focus = $draws->shuffle([0, 1, 2], 'focus-seat', $study, $scenario, ...$unit)[0];
+        $focus = $draws->shuffle([0, 1, 2], 'focus-seat', $study, $scenario, $block)[0];
         array_splice($seats, $focus, 0, 'focus');
 
         return $seats;
@@ -93,11 +91,10 @@ final class Planner
     }
 
     /**
-     * @param  list<int|string>  $unit
      * @param  array{focus: string, duo1: string, duo2: string}  $letters  place => description letter
      * @return array{focus: MainPersona, duo1: MainPersona, duo2: MainPersona}
      */
-    private function cast(MainStudy $study, NameDraw $names, int $scenario, array $unit, string $statuses, array $letters): array
+    private function cast(MainStudy $study, NameDraw $names, int $scenario, int $block, string $statuses, array $letters): array
     {
         $content = $study->scenario($scenario);
         $cast = [];
@@ -105,7 +102,7 @@ final class Planner
         foreach (NameDraw::PLACES as $place) {
             $letter = $letters[$place];
             $status = $place === 'focus' ? $statuses[0] : $statuses[1];
-            $drawn = $names->at($scenario, $unit, $place);
+            $drawn = $names->at($scenario, $block, $place);
 
             $cast[$place] = new MainPersona(
                 drawn: $drawn,

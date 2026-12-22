@@ -77,18 +77,6 @@ class MainStudy implements DescribesPlan, Study
         return range(1, Pot::BLOCKS);
     }
 
-    /**
-     * What one draw of seats, descriptions and names holds for within a scenario: here the block, so its four status
-     * cells share them. Never the pipeline: the pipelines are compared on the same cast.
-     *
-     * @param  string  $statuses  one of Planner::STATUS_CELLS
-     * @return list<int|string> parts of the draw's key
-     */
-    public function drawUnit(int $block, string $statuses): array
-    {
-        return [$block];
-    }
-
     /** @return list<string> S01, S02, ... one per scenario file */
     public function batches(): array
     {

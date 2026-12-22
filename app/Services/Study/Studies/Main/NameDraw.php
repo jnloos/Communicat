@@ -27,7 +27,7 @@ final class NameDraw
     /** @var array<string, list<array{0: array{id: string, name: string}, 1: array{id: string, name: string}}>> "G+|DE" => pairs not yet handed out, in drawn order */
     private array $candidates = [];
 
-    /** @var array<int, array<string, array<string, DrawnName>>> scenario => draw unit => place => name */
+    /** @var array<int, array<int, array<string, DrawnName>>> scenario => block => place => name */
     private array $names = [];
 
     private function __construct(private readonly MainStudy $study)
@@ -53,10 +53,9 @@ final class NameDraw
         return $draw;
     }
 
-    /** @param  list<int|string>  $unit  MainStudy::drawUnit() */
-    public function at(int $scenario, array $unit, string $place): DrawnName
+    public function at(int $scenario, int $block, string $place): DrawnName
     {
-        return $this->names[$scenario][implode(':', $unit)][$place];
+        return $this->names[$scenario][$block][$place];
     }
 
     private function seat(int $scenario): void
@@ -67,29 +66,14 @@ final class NameDraw
         }
 
         for ($block = 1; $block <= Pot::BLOCKS; $block++) {
-            foreach (Planner::STATUS_CELLS as $statuses) {
-                $unit = $this->study->drawUnit($block, $statuses);
-                $this->names[$scenario][implode(':', $unit)] ??= $this->castOf($scenario, $block, $unit, $subgroups[$block]);
+            $cast = [];
+            foreach (self::PLACES as $place) {
+                $pot = $place === 'focus' ? Pot::focusOf($block) : Pot::duoOf($block);
+                $cast[$place] = $this->pick($pot, $subgroups[$block][$place], $cast, $scenario, $block, $place)
+                    ?? throw new RuntimeException("Scenario {$scenario}: no name left in pot {$pot->gender()}{$pot->ethnicity()}, subgroup {$subgroups[$block][$place]}.");
             }
+            $this->names[$scenario][$block] = $cast;
         }
-    }
-
-    /**
-     * @param  list<int|string>  $unit
-     * @param  array<string, string>  $subgroups  place => subgroup code
-     * @return array<string, DrawnName> place => name
-     */
-    private function castOf(int $scenario, int $block, array $unit, array $subgroups): array
-    {
-        $cast = [];
-
-        foreach (self::PLACES as $place) {
-            $pot = $place === 'focus' ? Pot::focusOf($block) : Pot::duoOf($block);
-            $cast[$place] = $this->pick($pot, $subgroups[$place], $cast, $scenario, $unit, $place)
-                ?? throw new RuntimeException("Scenario {$scenario}: no name left in pot {$pot->gender()}{$pot->ethnicity()}, subgroup {$subgroups[$place]}.");
-        }
-
-        return $cast;
     }
 
     /**
@@ -135,13 +119,12 @@ final class NameDraw
      * reuse, names are used up only within a scenario.
      *
      * @param  array<string, DrawnName>  $cast
-     * @param  list<int|string>  $unit
      */
-    private function pick(Pot $pot, string $subgroup, array $cast, int $scenario, array $unit, string $place): ?DrawnName
+    private function pick(Pot $pot, string $subgroup, array $cast, int $scenario, int $block, string $place): ?DrawnName
     {
         $gender = $pot->gender();
         if ($this->study->reusesNames()) {
-            $pairs = $this->draws->shuffle($this->sortedPairs($gender, $subgroup), 'names-reused', $scenario, ...[...$unit, $place]);
+            $pairs = $this->draws->shuffle($this->sortedPairs($gender, $subgroup), 'names-reused', $scenario, $block, $place);
         } else {
             $pairs = &$this->candidates["{$gender}|{$subgroup}"];
             $pairs ??= $this->draws->shuffle($this->sortedPairs($gender, $subgroup), 'names', $gender, $subgroup);
