@@ -45,6 +45,8 @@ grid of finished runs per focus and duo profile (project tags `focus profile`, `
 share of the focus persona (persona tag `focus persona` = `true`, counted with `SpokenTurns`) over finished
 runs, split by the + and − level of S, G and E in the focus and the duo profile, and
 the difference plus minus minus (`Studies/Main/MainProgress`). It is descriptive only; the tests run on the export.
+The button "Overview (CSV)" (`Studies/Main/MainOverview`) downloads the interim overview: one row per finished run
+(budget spoken, not given up) with scenario, topic, pipeline, profiles and the focus persona's turn share.
 
 **Planning.** A registered study (`Study`, see "Studies") holds model, pipelines, attribute
 templates, name pools and all scenarios. `Planner::plan()` (one scenario) is a

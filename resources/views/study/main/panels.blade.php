@@ -13,16 +13,20 @@
                         @include('study.partials.legend')
                     @endif
                 </div>
-                <flux:dropdown position="bottom" align="end">
-                    <flux:button size="xs" variant="ghost" icon="information-circle" data-codes>{{ __('study.progress.codes_label') }}</flux:button>
-                    <flux:popover class="max-w-xs space-y-1 text-sm">
-                        @foreach (['S', 'G', 'E'] as $code)
-                            <div><span class="font-mono font-medium">{{ $code }}</span> {{ __("study.progress.codes.{$code}") }}</div>
-                        @endforeach
-                        <div class="text-zinc-600 dark:text-zinc-300">{{ __('study.progress.codes.sign') }}</div>
-                        <div class="text-zinc-600 dark:text-zinc-300">{{ __('study.progress.focus_duo') }}</div>
-                    </flux:popover>
-                </flux:dropdown>
+                <div class="flex flex-wrap items-center gap-2">
+                    <flux:button size="xs" icon="arrow-down-tray" wire:click="downloadOverview" data-overview
+                        :disabled="$report['totals']['done'] === 0">{{ __('study.main.progress.overview') }}</flux:button>
+                    <flux:dropdown position="bottom" align="end">
+                        <flux:button size="xs" variant="ghost" icon="information-circle" data-codes>{{ __('study.progress.codes_label') }}</flux:button>
+                        <flux:popover class="max-w-xs space-y-1 text-sm">
+                            @foreach (['S', 'G', 'E'] as $code)
+                                <div><span class="font-mono font-medium">{{ $code }}</span> {{ __("study.progress.codes.{$code}") }}</div>
+                            @endforeach
+                            <div class="text-zinc-600 dark:text-zinc-300">{{ __('study.progress.codes.sign') }}</div>
+                            <div class="text-zinc-600 dark:text-zinc-300">{{ __('study.progress.focus_duo') }}</div>
+                        </flux:popover>
+                    </flux:dropdown>
+                </div>
             </div>
 
             @foreach ($report['grids'] as $pipeline => $grid)

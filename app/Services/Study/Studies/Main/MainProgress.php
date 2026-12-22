@@ -2,12 +2,9 @@
 
 namespace App\Services\Study\Studies\Main;
 
-use App\Discussion\Metrics\SpokenTurns;
-use App\Models\Expert;
 use App\Models\Project;
 use App\Models\TagCategory;
 use App\Models\TagScope;
-use App\Models\TagValue;
 use App\Services\Tags\TagNames;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +15,7 @@ use Illuminate\Support\Facades\DB;
  */
 class MainProgress
 {
-    public function __construct(private readonly SpokenTurns $spokenTurns) {}
+    public function __construct(private readonly FocusShares $focusShares) {}
 
     /**
      * @param  Collection<int, array<string, mixed>>  $runs  the generic report's runs (id, pipeline, state)
@@ -63,18 +60,12 @@ class MainProgress
             return [];
         }
 
-        $focusCategories = TagCategory::ofScope(TagScope::Persona)->get()
-            ->filter(fn (TagCategory $category) => TagNames::same($category->name, MainPersona::FOCUS_CATEGORY))->modelKeys();
-        $focusExperts = DB::table('taggables')->where('taggable_type', (new Expert)->getMorphClass())
-            ->whereIn('tag_value_id', TagValue::whereIn('tag_category_id', $focusCategories)->where('name', 'true')->select('id'))
-            ->select('taggable_id');
-        $all = $this->spokenTurns->counts($done);
-        $focus = $this->spokenTurns->counts($done, $focusExperts);
+        $focusShares = $this->focusShares->of($done);
         $names = ['focus' => $categories['focus']->values->pluck('name', 'id'), 'duo' => $categories['duo']->values->pluck('name', 'id')];
         $groups = [];
 
         foreach ($runs->whereIn('id', $done->modelKeys()) as $run) {
-            $share = 100 * ($focus[$run['id']] ?? 0) / max(1, $all[$run['id']] ?? 0);
+            $share = $focusShares[$run['id']];
 
             foreach ($names as $who => $profiles) {
                 preg_match_all('/([SGE])([+−-])/u', (string) ($profiles[$run[$who]] ?? ''), $signs, PREG_SET_ORDER);

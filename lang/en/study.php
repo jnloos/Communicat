@@ -218,6 +218,7 @@ return [
             'duplicates' => 'Full names in two instances: :count',
         ],
         'progress' => [
+            'overview' => 'Overview (CSV)',
             'grid_caption' => 'Finished of all runs per cell: focus profile (row) × duo profile (column)',
             'focus_duo' => 'Focus ↓ / Duo →',
             'shares' => ['focus' => 'Focus', 'duo' => 'Duo'],

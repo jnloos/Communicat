@@ -218,6 +218,7 @@ return [
             'duplicates' => 'Volle Namen in zwei Instanzen: :count',
         ],
         'progress' => [
+            'overview' => 'Übersicht (CSV)',
             'grid_caption' => 'Fertige von allen Läufen je Zelle: Fokus-Profil (Zeile) × Duo-Profil (Spalte)',
             'focus_duo' => 'Fokus ↓ / Duo →',
             'shares' => ['focus' => 'Fokus', 'duo' => 'Duo'],
