@@ -22,7 +22,7 @@ its pages off.
 | Pause flag, circuit breaker, giving up a run, queued runs | `app/Services/Study/Control/` |
 | `BreakerTripped` (fired once per breaker pause, for alerting) | `app/Services/Study/Control/BreakerTripped.php` |
 | Planning: pure planner (`seatsByBlock()`: focus seat drawn per scenario and block; `reusesNames()`: names come back across scenarios, unique within one), idempotent writer, check (spec `2026-11-15-studie-planung-design.md`) | `app/Services/Study/Planning/` (generic), `app/Services/Study/Studies/Main/` (planner, names, `MainRun`) |
-| Studies: the `Study` interface, `MainStudy` (design in the class, data in `resources/study/main/`: `names.json`, `scenarios/sNN.json`), `MiniStudy` (block 1 only), the registry `Studies` over `config('study.studies')` | `app/Services/Study/Studies/`, `config/study.php`, `resources/study/main/` |
+| Studies: the `Study` interface, `MainStudy` (design in the class, data in `resources/study/main/`: `names.json`, `scenarios/sNN.json`), `MiniStudy` (block 1 only), `MiniRandomStudy` (mini, everything drawn per status cell), the registry `Studies` over `config('study.studies')` | `app/Services/Study/Studies/`, `config/study.php`, `resources/study/main/` |
 | `php artisan study:plan {study} --batches=all\|S01-S03\|S01,S04 [--user=ID] (--dry-run \| --apply)` (`{study}` is a registered name, `main` or `mini`; a batch of the main study is a scenario, `S01` …; `--apply` writes the runs in the command, batch by batch) | `app/Console/Commands/Study/PlanStudy.php` |
 | The runs of a study, by their `study` and `scenario` tags (no table of studies or waves) | `app/Services/Study/StudyRuns.php` |
 | Table `study_events` (monitoring log: kind, level, message; the dashboard's "Latest messages") | `app/Models/StudyEvent.php`, `database/migrations/2026_11_15_*` |
@@ -163,7 +163,7 @@ never queued by `study:queue`. Two commands bring it back, both only for given-u
 
 - **Start study:** shown while no feed runs and the selected study has open runs, so a stopped or
   half-done study can be started again. Same as `study:queue {study}` (`Control\StartFeed`), except that the main
-  and mini dashboards feed only `MainStudy::scenariosPerStart()` scenarios (1) per click: the feed then ends and
+  and mini dashboards feed only `MainStudy::scenariosPerStart()` scenarios (1; `mini-random`: all) per click: the feed then ends and
   the study halts until the next click. `study:queue main` on the console does not halt; limit it with `--batches`.
   A halt raises no standstill alarm: without a feed, a run that was never tried and is not queued is not due (`StudyProgress`).
   Both refuse while another feed is active: stop it first (`study:feed --stop`), then start again.
@@ -195,7 +195,10 @@ the design in the class (seed, model, turn budget, pipelines, attribute template
 and reads names and scenarios from `resources/study/main/`: `names.json` (subgroups, first_names, last_names,
 excluded_full_names) and `scenarios/sNN.json` (id, topic, titles high and low, descriptions A, B and C, numbered
 without gaps). `MiniStudy` plans the same scenarios and names in name block 1 only (2×2, status only, 288 runs), with
-seats, seeds and uuids of its own. People, seats and seeds are not in the files: the planner derives them from the
+seats, seeds and uuids of its own. `MiniRandomStudy` (`mini-random`) is the same 288 runs, but names, focus seat and
+descriptions are drawn per scenario and status cell instead of per block (`MainStudy::drawUnit()`); the three pipelines
+of a cell share the draw. One click on "Start study" feeds all its scenarios. It needs a database without another study's
+personas: the name pools are the same, and `study:plan` refuses a name another study already uses. People, seats and seeds are not in the files: the planner derives them from the
 master seed, so the same study always plans the same runs.
 
 Once runs are planned, only append scenarios: changing the design, the names or a planned scenario is not refused,

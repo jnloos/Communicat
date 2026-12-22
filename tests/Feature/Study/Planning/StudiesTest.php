@@ -4,6 +4,7 @@ namespace Tests\Feature\Study\Planning;
 
 use App\Services\Study\Studies\Main\MainRun;
 use App\Services\Study\Studies\MainStudy;
+use App\Services\Study\Studies\MiniRandomStudy;
 use App\Services\Study\Studies\MiniStudy;
 use App\Services\Study\Studies\Run;
 use App\Services\Study\Studies\Studies;
@@ -14,11 +15,12 @@ use Tests\TestCase;
 /** The registered studies: main and its 2×2 mini on the same names. */
 class StudiesTest extends TestCase
 {
-    public function test_the_registry_lists_main_and_mini(): void
+    public function test_the_registry_lists_main_and_both_minis(): void
     {
-        $this->assertSame(['main', 'mini'], Studies::names());
+        $this->assertSame(['main', 'mini', 'mini-random'], Studies::names());
         $this->assertInstanceOf(MainStudy::class, Studies::find('main'));
         $this->assertInstanceOf(MiniStudy::class, Studies::find('mini'));
+        $this->assertInstanceOf(MiniRandomStudy::class, Studies::find('mini-random'));
         $this->assertNull(Studies::find('x'));
     }
 

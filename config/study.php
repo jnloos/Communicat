@@ -1,6 +1,7 @@
 <?php
 
 use App\Services\Study\Studies\MainStudy;
+use App\Services\Study\Studies\MiniRandomStudy;
 use App\Services\Study\Studies\MiniStudy;
 
 // Thesis study, see docs/study.md.
@@ -69,6 +70,7 @@ return [
     'studies' => [
         MainStudy::class,
         MiniStudy::class,
+        MiniRandomStudy::class,
     ],
 
     // The batch feed's state (study:queue {study}, study:feed); a file, so cache:clear does not end a feed.
