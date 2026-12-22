@@ -6,6 +6,8 @@ use App\Models\Expert;
 use App\Models\PersonaAttribute;
 use App\Models\Project;
 use App\Models\ProjectGroup;
+use App\Models\StudyPersona;
+use App\Models\StudyRun;
 use App\Models\TagCategory;
 use App\Models\TagScope;
 use App\Models\User;
@@ -44,11 +46,11 @@ class PlanWriterTest extends TestCase
         $this->assertSame(16 * 6, Expert::count());
 
         $run = $runs[5];
-        $project = Project::where('title', $run->title())->sole();
+        $project = Project::findOrFail(StudyRun::where('uuid', $run->uuid)->value('project_id'));
 
         $this->assertSame([$run->title(), $run->topic, 'openai-gpt-5-mini', 'ScorePipeline', 30],
             [$project->title, $project->description, $project->model, $project->pipeline, $project->turn_budget]);
-        $this->assertSame(array_map(fn ($persona) => [$persona->name, $persona->description], $run->seating()), $project->experts->map(fn ($expert) => [$expert->name, $expert->description])->all());
+        $this->assertSame(array_map(fn ($persona) => $persona->uuid, $run->seating()), $project->experts->map(fn ($expert) => StudyPersona::where('expert_id', $expert->id)->value('uuid'))->all());
         $this->assertSame([1, 2, 3], $project->experts->pluck('pivot.seat')->all());
 
         $this->assertSame([
@@ -125,7 +127,7 @@ class PlanWriterTest extends TestCase
         // Each of the 48 people is written with the high and with the low title.
         $this->assertSame(16 * 3 * 2, Expert::count());
         $this->assertSame(16 * 3, Expert::distinct()->count('name'));
-        $this->assertSame(16 * 3 * 2, collect($runs)->flatMap->seating()->unique(fn ($persona) => $persona->key())->count());
+        $this->assertSame(16 * 3 * 2, collect($runs)->flatMap->seating()->unique(fn ($persona) => $persona->uuid)->count());
     }
 
     public function test_a_planned_name_held_by_another_persona_refuses(): void
@@ -138,7 +140,6 @@ class PlanWriterTest extends TestCase
         $this->assertSame(0, Project::count());
     }
 
-    /** A name may come back in a later batch, as a persona of its own. */
     public function test_a_planned_name_held_by_this_studys_persona_is_accepted(): void
     {
         $plan = $this->write(self::tiny(), 1, 1);
@@ -147,7 +148,7 @@ class PlanWriterTest extends TestCase
         app(PlanWriter::class)->write(self::tiny(), $plan, $this->owner);
 
         $this->assertSame(64, Project::count());
-        $this->assertSame(2 * 16 * 6, Expert::count());
+        $this->assertSame(16 * 6, Expert::count());
     }
 
     public function test_planning_appended_scenarios_leaves_the_earlier_ones_untouched(): void

@@ -4,12 +4,13 @@ namespace App\Services\Study\Planning;
 
 use App\Discussion\Support\PromptRenderer;
 use App\Models\Project;
+use App\Models\StudyPersona;
+use App\Models\StudyRun;
 use App\Models\User;
 use App\Services\Study\Studies\DescribesPlan;
 use App\Services\Study\Studies\Persona;
 use App\Services\Study\Studies\Run;
 use App\Services\Study\Studies\Study;
-use App\Services\Study\StudyRuns;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -28,13 +29,13 @@ final class PlanPreview
     /** @return array{problems: list<string>, runs: array, personas: int, tables: list<array>, notes: list<string>, prompts: array<string, string>} */
     public function of(PreparedPlan $plan, User $owner, bool $withPrompts = true): array
     {
-        $unwritten = $this->writer->unwritten($plan->study, $plan->plans);
+        $unwritten = $this->writer->unwritten($plan->plans);
         $described = $unwritten !== [] && $plan->study instanceof DescribesPlan ? $plan->study->describe($unwritten) : ['tables' => [], 'notes' => []];
 
         return [
             'problems' => $plan->problems,
             'runs' => $this->runs($plan->plans, $unwritten),
-            'personas' => collect($unwritten)->flatMap(fn (Run $run) => $run->seating())->unique(fn (Persona $persona) => $persona->key())->count(),
+            'personas' => collect($unwritten)->flatMap(fn (Run $run) => $run->seating())->unique(fn (Persona $persona) => $persona->uuid())->count(),
             'tables' => $described['tables'],
             'notes' => $described['notes'],
             'prompts' => $withPrompts && $plan->isAcceptable() ? $this->prompts($plan->study, $unwritten, $owner) : [],
@@ -71,11 +72,11 @@ final class PlanPreview
      */
     private function runs(array $plans, array $unwritten): array
     {
-        $new = array_flip(array_map(fn (Run $run) => $run->title(), $unwritten));
+        $new = array_flip(array_map(fn (Run $run) => $run->uuid(), $unwritten));
         $count = fn (Collection $runs) => [
             'total' => $runs->count(),
-            'new' => $runs->filter(fn (Run $run) => isset($new[$run->title()]))->count(),
-            'existing' => $runs->reject(fn (Run $run) => isset($new[$run->title()]))->count(),
+            'new' => $runs->filter(fn (Run $run) => isset($new[$run->uuid()]))->count(),
+            'existing' => $runs->reject(fn (Run $run) => isset($new[$run->uuid()]))->count(),
         ];
 
         return $count(collect($plans)) + ['per_pipeline' => collect($plans)->groupBy(fn (Run $run) => $run->projectAttributes()['pipeline'])->map($count)->all()];
@@ -92,14 +93,14 @@ final class PlanPreview
     {
         $texts = [];
 
-        foreach ($this->samples($study, $plans) as $batch => [$run, $personaName]) {
+        foreach ($this->samples($study, $plans) as $batch => [$run, $personaUuid]) {
             $unit = array_values(array_filter($plans, fn (Run $other) => $other->batch() === $batch && $other->unit() === $run->unit()));
 
             DB::beginTransaction();
             try {
                 $catalog = $this->catalog->ensure($unit);
                 $this->writer->open($unit, $catalog, $owner);
-                $texts[$batch] = $this->render(StudyRuns::titled($study->name(), [$run->title()])->sole(), $personaName);
+                $texts[$batch] = $this->render(Project::findOrFail(StudyRun::where('uuid', $run->uuid())->value('project_id')), $personaUuid);
             } finally {
                 DB::rollBack();
             }
@@ -110,7 +111,7 @@ final class PlanPreview
 
     /**
      * @param  list<Run>  $plans
-     * @return array<string, array{0: Run, 1: string}> batch => [run, persona name]
+     * @return array<string, array{0: Run, 1: string}> batch => [run, persona uuid]
      */
     private function samples(Study $study, array $plans): array
     {
@@ -120,16 +121,16 @@ final class PlanPreview
 
         $samples = [];
         foreach ($plans as $run) {
-            $samples[$run->batch()] ??= [$run, $run->seating()[0]->name()];
+            $samples[$run->batch()] ??= [$run, $run->seating()[0]->uuid()];
         }
 
         return $samples;
     }
 
     /** The persona, participants and project partials with the variables ThinkAsSpeaker passes. */
-    private function render(Project $project, string $personaName): string
+    private function render(Project $project, string $personaUuid): string
     {
-        $expert = $project->contributingExperts()->firstWhere('name', $personaName);
+        $expert = $project->contributingExperts()->firstWhere('id', StudyPersona::where('uuid', $personaUuid)->value('expert_id'));
 
         return implode("\n\n", [
             $this->prompts->render('prompts.partials.persona', ['expert' => $expert, 'project' => $project]),

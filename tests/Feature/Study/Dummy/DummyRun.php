@@ -4,6 +4,7 @@ namespace Tests\Feature\Study\Dummy;
 
 use App\Services\Study\Planning\TagSpec;
 use App\Services\Study\Studies\Run;
+use Ramsey\Uuid\Uuid;
 
 /** A run of the dummy study: five agents, one arm (x or y), no focus, duo or scenario. */
 final class DummyRun implements Run
@@ -21,6 +22,11 @@ final class DummyRun implements Run
     public function key(): string
     {
         return "dummy:{$this->batch}:r{$this->index}".($this->attempt > 1 ? ":a{$this->attempt}" : '');
+    }
+
+    public function uuid(): string
+    {
+        return Uuid::uuid5(Uuid::uuid5(Uuid::NAMESPACE_URL, 'communicat:study:run'), $this->key())->toString();
     }
 
     public function batch(): string
@@ -84,6 +90,6 @@ final class DummyRun implements Run
 
     public function toArray(): array
     {
-        return ['key' => $this->key(), ...$this->projectAttributes(), 'tags' => $this->tags()];
+        return ['key' => $this->key(), 'uuid' => $this->uuid(), ...$this->projectAttributes(), 'tags' => $this->tags()];
     }
 }

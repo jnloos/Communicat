@@ -35,7 +35,7 @@ class MiniRandomStudyTest extends TestCase
             array_map(fn (MainRun $run) => [$run->batch(), $run->cell(), $run->pipeline, $run->topic, $run->model, $run->turnBudget], PlansBatches::range(new MiniStudy, 1, self::SCENARIOS)),
             array_map(fn (RandomRun $run) => [$run->batch(), $run->cell->label(), $run->pipeline, $run->topic, $run->model, $run->turnBudget], $this->plan),
         );
-        $this->assertCount(288, array_unique(array_map(fn (RandomRun $run) => $run->title(), $this->plan)));
+        $this->assertCount(288, array_unique(array_map(fn (RandomRun $run) => $run->uuid(), $this->plan)));
     }
 
     public function test_every_persona_has_the_title_gender_origin_and_text_of_its_place(): void
@@ -101,22 +101,22 @@ class MiniRandomStudyTest extends TestCase
         $this->assertGreaterThan(5, count($pairs), 'the letter does not follow the seat');
     }
 
-    public function test_planning_again_keeps_the_titles_and_draws_another_cast(): void
+    public function test_planning_again_keeps_the_uuids_and_draws_another_cast(): void
     {
         $again = PlansBatches::range(new MiniRandomStudy, 1, self::SCENARIOS);
-        $titles = fn (array $plan) => array_map(fn (RandomRun $run) => $run->title(), $plan);
+        $uuids = fn (array $plan) => array_map(fn (RandomRun $run) => $run->uuid(), $plan);
 
-        $this->assertSame($titles($this->plan), $titles($again));
+        $this->assertSame($uuids($this->plan), $uuids($again));
         $this->assertNotEquals($this->plan, $again);
     }
 
-    public function test_a_replacement_differs_in_key_and_title_only(): void
+    public function test_a_replacement_differs_in_key_uuid_and_title_only(): void
     {
         $run = $this->plan[0];
         $again = $run->withAttempt(2);
 
         $this->assertSame($run->key().':a2', $again->key());
-        $this->assertSame([...$run->toArray(), 'key' => $again->key(), 'title' => $run->title().' a2'], $again->toArray());
+        $this->assertSame([...$run->toArray(), 'key' => $again->key(), 'uuid' => $again->uuid(), 'title' => $run->title().' a2'], $again->toArray());
     }
 
     public function test_the_export_says_what_is_drawn_per_cell_and_one_start_runs_every_scenario(): void

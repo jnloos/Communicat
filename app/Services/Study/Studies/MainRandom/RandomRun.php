@@ -39,6 +39,11 @@ final readonly class RandomRun implements Run
         return self::keyOf($this->study, $this->scenario, $this->cell, $this->pipeline).($this->attempt > 1 ? ":a{$this->attempt}" : '');
     }
 
+    public function uuid(): string
+    {
+        return MainRun::uuidOf($this->key());
+    }
+
     public function withAttempt(int $attempt): static
     {
         return new self($this->study, $this->scenario, $this->cell, $this->pipeline, $this->seats,
@@ -120,6 +125,7 @@ final readonly class RandomRun implements Run
     {
         return [
             'key' => $this->key(),
+            'uuid' => $this->uuid(),
             ...$this->projectAttributes(),
             'tags' => $this->tags(),
             'seats' => array_map(fn (string $place) => ['place' => $place, ...$this->personas[$place]->toArray()], $this->seats),

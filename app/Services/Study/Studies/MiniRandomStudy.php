@@ -70,7 +70,7 @@ class MiniRandomStudy extends MainStudy
     {
         return collect($runs)
             ->unique(fn (RandomRun $run) => $run->batch())
-            ->mapWithKeys(fn (RandomRun $run) => [$run->batch() => [$run, $run->personas['focus']->name]])
+            ->mapWithKeys(fn (RandomRun $run) => [$run->batch() => [$run, $run->personas['focus']->uuid]])
             ->all();
     }
 

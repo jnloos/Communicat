@@ -38,17 +38,6 @@ final class StudyRuns
         return $query;
     }
 
-    /**
-     * The stored runs among these titles. Study tag and title identify a run: Run::title() is the same on every plan.
-     *
-     * @param  list<string>  $titles
-     * @return Builder<Project>
-     */
-    public static function titled(string $study, array $titles): Builder
-    {
-        return self::of($study)->whereIn('title', $titles);
-    }
-
     /** @return list<int> the project tag categories of config('study.tags') key $key, matched by name like everywhere else */
     public static function categoryIds(string $key): array
     {

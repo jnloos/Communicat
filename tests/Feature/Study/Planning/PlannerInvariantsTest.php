@@ -29,7 +29,7 @@ class PlannerInvariantsTest extends TestCase
     {
         $this->assertCount(6 * 16 * 4 * 3, $this->plan);
         $this->assertCount(count($this->plan), array_unique(array_map(fn (MainRun $run) => $run->key, $this->plan)));
-        $this->assertCount(count($this->plan), array_unique(array_map(fn (MainRun $run) => $run->title(), $this->plan)));
+        $this->assertCount(count($this->plan), array_unique(array_map(fn (MainRun $run) => $run->uuid, $this->plan)));
         $this->assertSame('probe:s03:b07:hl:ScorePipeline', $this->runAt(3, 7, 'h', 'l', 'ScorePipeline')->key);
     }
 
@@ -49,7 +49,7 @@ class PlannerInvariantsTest extends TestCase
             }
 
             // Seats drawn per run: a persona is the same record in the 2 status cells × 3 pipelines it belongs to.
-            $this->assertCount(2, array_unique(array_map(fn (MainRun $run) => $run->personas['focus']->key(), $runs)));
+            $this->assertCount(2, array_unique(array_map(fn (MainRun $run) => $run->personas['focus']->uuid, $runs)));
         }
     }
 
@@ -66,16 +66,16 @@ class PlannerInvariantsTest extends TestCase
     public function test_exactly_the_focus_place_carries_the_focus_tag_with_and_without_a_seat_table(): void
     {
         foreach ([$this->plan, PlansBatches::range(PlannerBlockSeatingTest::blockStudy(), 1, 1)] as $plan) {
-            $byKey = [];
+            $byUuid = [];
             foreach ($plan as $run) {
                 foreach ($run->personas as $place => $persona) {
                     $this->assertSame($place === 'focus' ? 'true' : 'false', $persona->tags()['focus'], $run->key);
-                    $byKey[$persona->key()][$persona->tags()['focus']] = true;
+                    $byUuid[$persona->uuid][$persona->tags()['focus']] = true;
                 }
             }
 
             // A record is the focus or not, wherever it sits.
-            $this->assertSame([1], array_values(array_unique(array_map('count', $byKey))));
+            $this->assertSame([1], array_values(array_unique(array_map('count', $byUuid))));
         }
     }
 
@@ -130,10 +130,10 @@ class PlannerInvariantsTest extends TestCase
         }
     }
 
-    /** PlanWriter and study:replace find a run by its title, although every call draws another cast. */
-    public function test_6_planning_again_and_appending_a_scenario_keep_keys_and_titles(): void
+    /** PlanWriter and study:replace find a run by the uuid of its key, although every call draws another cast. */
+    public function test_6_planning_again_and_appending_a_scenario_keep_keys_uuids_and_titles(): void
     {
-        $identities = fn (array $plan) => array_map(fn (MainRun $run) => [$run->key, $run->title()], $plan);
+        $identities = fn (array $plan) => array_map(fn (MainRun $run) => [$run->key, $run->uuid, $run->title()], $plan);
         $data = FixtureStudy::decode('probe-manifest.json');
         $data['scenarios'][] = ['id' => 7] + array_slice($data['scenarios'][0], 1);
         $again = PlansBatches::range(new FixtureStudy($data), 1, 6);

@@ -6,7 +6,7 @@ use App\Livewire\Study\MiniStudyDashboard;
 
 /**
  * 2x2 status-only study on the main study's scenarios and names, block 1 only (4 status cells x 3 pipelines). Names,
- * seats and run titles are its own.
+ * seats and uuids are its own.
  */
 class MiniStudy extends MainStudy
 {

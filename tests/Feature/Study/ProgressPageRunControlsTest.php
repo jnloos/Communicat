@@ -7,6 +7,7 @@ use App\Livewire\Study\MainStudyDashboard;
 use App\Livewire\Study\ProgressPage;
 use App\Models\Project;
 use App\Models\StudyEvent;
+use App\Models\StudyRun;
 use App\Models\User;
 use App\Services\Study\Control\BatchFeed;
 use App\Services\Study\Control\GiveUp;
@@ -331,7 +332,7 @@ class ProgressPageRunControlsTest extends TestCase
 
         $page->call('executeConfirmed');
 
-        $new = Project::where('title', $plan->withAttempt(2)->title())->sole();
+        $new = Project::findOrFail(StudyRun::where('uuid', $plan->withAttempt(2)->uuid)->value('project_id'));
         $this->assertSame($projects + 1, Project::count());
         $this->assertSame([$new->id], $this->pushedIds());
         $this->assertStringContainsString("Replacement :a2 of run {$original->id} created and queued as project {$new->id}", $page->get('notice'));
@@ -393,7 +394,7 @@ class ProgressPageRunControlsTest extends TestCase
         app(PlanWriter::class)->write($study, PlansBatches::range($study, 1, 1), $owner);
         $plan = PlansBatches::range($study, 1, 1)[5];
 
-        return [Project::where('title', $plan->title())->sole(), $plan];
+        return [Project::findOrFail(StudyRun::where('uuid', $plan->uuid)->value('project_id')), $plan];
     }
 
     private function givenUp(int $spoken = 0): Project

@@ -125,7 +125,7 @@ def test_exclusions_counted(tmp_path):
     r.loc[1, "turns_spoken"] = 5
     r.loc[2, "pipeline"] = "OtherPipeline"
     r.loc[3, "turns_spoken"] = np.nan
-    p = p[~((p.run_id == r.run_id[4]) & (p["focus persona"] == "true"))]  # no focus participant
+    p = p[~((p.run_uuid == r.run_uuid[4]) & (p["focus persona"] == "true"))]  # no focus participant
     kept, excl, warns = c.select_runs(c.load_export(write_export(r, p, tmp_path / "e")))
     n = excl.set_index("reason")["n"]
     assert n["other pipeline"] == 1 and n["superseded"] == 1
@@ -140,22 +140,22 @@ def test_balanced_has_no_warning(runs):
 
 def test_missing_cell_warns(tmp_path):
     r, p = make_export(k=3, seed=6)
-    ids = r[(r.scenario == "s02") & (r.pipeline == SCORE)].run_id
-    r = r[~r.run_id.isin(ids)]
-    kept, excl, warns = c.select_runs(c.load_export(write_export(r, p[p.run_id.isin(r.run_id)], tmp_path / "e")))
+    ids = r[(r.scenario == "s02") & (r.pipeline == SCORE)].run_uuid
+    r = r[~r.run_uuid.isin(ids)]
+    kept, excl, warns = c.select_runs(c.load_export(write_export(r, p[p.run_uuid.isin(r.run_uuid)], tmp_path / "e")))
     assert any("s2" in w or "scenario 2" in w for w in warns)
 
 
 def test_superseded_replaced_by_retry(tmp_path):
     r, p = make_export(k=2, seed=6)
     dup = r.iloc[[0]].copy()
-    dup["run_id"] = "retry"
+    dup["run_uuid"] = "retry"
     r.loc[0, "superseded"] = "true"
     r = pd.concat([r, dup])
-    p2 = p[p.run_id == p.run_id.iloc[0]].copy()
-    p2["run_id"] = "retry"
+    p2 = p[p.run_uuid == p.run_uuid.iloc[0]].copy()
+    p2["run_uuid"] = "retry"
     kept, _, warns = c.select_runs(c.load_export(write_export(r, pd.concat([p, p2]), tmp_path / "e")))
-    assert "retry" in set(kept.run_id) and r.run_id.iloc[0] not in set(kept.run_id)
+    assert "retry" in set(kept.run_uuid) and r.run_uuid.iloc[0] not in set(kept.run_uuid)
 
 
 def test_no_superseded_column_means_none_superseded(tmp_path):
@@ -184,7 +184,7 @@ def test_full_design_pair_mean_equals_scenario_mean(runs):
 def test_pair_counts_and_unpaired(tmp_path):
     r, p = make_export(k=2, seed=3)
     r = r.drop(r.index[0])  # one run gone: its S/G/E partners (focus and duo) lose their pair
-    kept, _, _ = c.select_runs(c.load_export(write_export(r, p[p.run_id.isin(r.run_id)], tmp_path / "e")))
+    kept, _, _ = c.select_runs(c.load_export(write_export(r, p[p.run_uuid.isin(r.run_uuid)], tmp_path / "e")))
     res = c.analyze(kept)
     pc = res["pairs"].set_index(["hypothesis", "pipeline", "attribute"])
     assert pc.loc[("H1", SCORE, "S"), "n_pairs"] == 2 * 32 - 1
@@ -250,9 +250,9 @@ def _write_tmp(r, p):
 def test_dropped_scenario_reported_and_warned():
     r, p = make_export(k=4, seed=9)
     # scenario 2: Score has no focus_S == -1 runs left
-    bad = r[(r.scenario == "s02") & (r.pipeline == SCORE) & r["focus profile"].str.startswith("S" + "−")].run_id
-    r = r[~r.run_id.isin(bad)]
-    runs = c.load_export(_write_tmp(r, p[p.run_id.isin(r.run_id)]))
+    bad = r[(r.scenario == "s02") & (r.pipeline == SCORE) & r["focus profile"].str.startswith("S" + "−")].run_uuid
+    r = r[~r.run_uuid.isin(bad)]
+    runs = c.load_export(_write_tmp(r, p[p.run_uuid.isin(r.run_uuid)]))
     kept, _, warns = c.select_runs(runs)
     res = c.analyze(kept)
     t = res["h1h2"].set_index(["hypothesis", "pipeline", "attribute"])
@@ -312,9 +312,9 @@ def test_unparsable_profiles_counted_and_warned():
 
 def test_two_focus_personas_give_nan():
     r, p = make_export(k=2, seed=1)
-    uid = r.run_id[0]
-    p.loc[(p.run_id == uid) & (p["focus persona"] == "false"), "focus persona"] = "true"
-    runs = c.load_export(_write_tmp(r, p)).set_index("run_id")
+    uid = r.run_uuid[0]
+    p.loc[(p.run_uuid == uid) & (p["focus persona"] == "false"), "focus persona"] = "true"
+    runs = c.load_export(_write_tmp(r, p)).set_index("run_uuid")
     assert np.isnan(runs.loc[uid, "focus_share_pp"])
 
 

@@ -92,9 +92,9 @@ def load_export(path) -> pd.DataFrame:
         runs[[f"{prefix}_{a}" for a in ATTRS]] = profiles.to_numpy()
     foc = parts[_parse_bool(parts[COL_FOCUS_PERSONA], COL_FOCUS_PERSONA, ("true", "false"))].copy()
     foc["share"] = pd.to_numeric(foc["turn_share"], errors="coerce") * 100
-    one = foc.groupby("run_id").share.agg(["size", "first"])
+    one = foc.groupby("run_uuid").share.agg(["size", "first"])
     share = one["first"].where(one["size"] == 1)  # exactly one focus persona, else unusable
-    runs["focus_share_pp"] = runs["run_id"].map(share)
+    runs["focus_share_pp"] = runs["run_uuid"].map(share)
     return runs
 
 

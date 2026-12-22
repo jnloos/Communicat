@@ -4,9 +4,11 @@ namespace App\Services\Study\Studies\Main;
 
 use App\Services\Study\Planning\TagSpec;
 use App\Services\Study\Studies\Persona;
+use Ramsey\Uuid\Uuid;
 
 /**
- * A planned main-study persona with its analysis tags.
+ * A planned main-study persona with its analysis tags. Its uuid hashes study and content, so equal personas share one
+ * record and a hand-edited one no longer matches.
  */
 final class MainPersona implements Persona
 {
@@ -20,6 +22,8 @@ final class MainPersona implements Persona
 
     /** Which of the scenario's descriptions (A, B, C) the persona reads, so seat and text separate in the analysis. */
     public const DESCRIPTION_CATEGORY = 'description';
+
+    public readonly string $uuid;
 
     public readonly string $name;
 
@@ -50,11 +54,15 @@ final class MainPersona implements Persona
         $this->lastName = $drawn->lastName;
         $this->firstNameId = $drawn->firstNameId;
         $this->subgroup = $drawn->subgroup;
+        $this->uuid = Uuid::uuid5(
+            Uuid::uuid5(Uuid::NAMESPACE_URL, 'communicat:study:persona'),
+            json_encode([$study, $this->name, $description, $attributes['Role'], $attributes['Gender'], $attributes['Origin']], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
+        )->toString();
     }
 
-    public function key(): string
+    public function uuid(): string
     {
-        return json_encode([$this->name, $this->description, $this->attributes], JSON_THROW_ON_ERROR);
+        return $this->uuid;
     }
 
     public function name(): string
@@ -98,6 +106,7 @@ final class MainPersona implements Persona
     public function toArray(): array
     {
         return [
+            'uuid' => $this->uuid,
             'name' => $this->name,
             'letter' => $this->letter,
             'attributes' => $this->attributes,

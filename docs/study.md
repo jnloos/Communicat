@@ -51,12 +51,12 @@ The button "Overview (CSV)" (`Studies/Main/MainOverview`) downloads the interim 
 **Planning.** A registered study (`Study`, see "Studies") holds model, pipelines, attribute
 templates, name pools and all scenarios. `Planner::plan()` (one scenario) draws names,
 seats and descriptions with plain random (`Arr::shuffle`, `random_int`; no seed). The matrix, the run keys
-(`{study}:s03:b07:hl:ScorePipeline`) and the titles are the same on every call. `PlanWriter` finds a stored run
-by its `study` tag and title (`StudyRuns::titled()`): written batches stay as they are, an abort resumes with the next batch, one
+(`{study}:s03:b07:hl:ScorePipeline`) and the titles are the same on every call. A run's uuid is a uuid5 of its key alone,
+never of the drawn cast, so `PlanWriter` finds a stored run again in `study_runs`; a persona's uuid (`study_personas`) comes from its content: written batches stay as they are, an abort resumes with the next batch, one
 transaction per batch. A batch with only some of its runs is refused, because a new draw would seat other people. `study:plan` checks that the batches are the study's and that no name pool runs dry.
 **More runs later:** append scenarios to `resources/study/main/scenarios/` (`s25.json` …) and run
 `study:plan main --batches=S25-S28 --apply`, then `study:queue main --batches=S25-S28`; earlier
-runs are not touched. Do not rename a study run: its title is its identity. Tags it sets: project `study`, `scenario`, `block`,
+runs are not touched. Tags it sets: project `study`, `scenario`, `block`,
 `focus profile`, `duo profile` (handout notation `S+|G+|E−`, minus U+2212), `focus seat`, `pipeline` (`Score`,
 `Orchestrator`, `BlindQuality`); persona `study`, `first name`,
 `subgroup`, `focus persona` (`true` on the focus place, `false` on the duo), `description` (the letter
@@ -78,10 +78,10 @@ is named by its **seat** (`S1`–`S3`, `Project::promptIdOf()`), no longer by it
 database id (`E{id}`), which told the order in which personas were created and was
 not neutral across runs; since the seat is drawn, so is the token. A seat token is
 unique only within its run: `job_logs.selection.tokens` keeps token → expert id
-with every turn, and `participants.csv` has `expert_token` next to `expert_id`.
+with every turn, and `participants.csv` has `expert_token` next to `expert_uuid`.
 Runs before 03.12.2026 (the probe `probegptsix` included) name experts as `E{id}`
 and have no `tokens`; their `selection_json` in the export names experts by that
-internal id (`expert_id`). **For the methods section:** a deviation from Nonomura & Mori (2025),
+internal id, which the archive does not carry. **For the methods section:** a deviation from Nonomura & Mori (2025),
 whose agents name each other by full name only (no ids) and whose addressee is read
 from the text (`detectDesignation()`); here the addressee is a structured field
 holding a seat token, and the name stays in the visible contribution.
@@ -141,8 +141,8 @@ never queued by `study:queue`. Two commands bring it back, both only for given-u
 - `study:replace ID` is for emergencies only, when a run cannot get through
   at all. It copies the stored run: topic, model, budget, pipeline, seated experts, tags and visibilities come
   from the database, so a later change of the study class does not reach it. The plan only names it: the key gets `…:a2` (then `:a3` and so on up to `:a9`,
-  `ReplaceRun::MAX_ATTEMPT`; `Run::withAttempt()`), and a run whose title is in no plan is refused (`not_in_plan`). Console and dashboard take the next free attempt. The old run stays given up and in the export. The new project's title ends in
-  ` a2`/` a3` (the key itself is not stored), and a
+  `ReplaceRun::MAX_ATTEMPT`; `Run::withAttempt()`), and a run whose uuid is in no plan is refused (`not_in_plan`). Console and dashboard take the next free attempt. The old run stays given up and in the export. The new project's title ends in
+  ` a2`/` a3` (the key itself is not stored; its uuid is `uuid5(key)`), and a
   `run_replaced` event (warn, `project_id` = the old run) names the new project and key.
   An earlier attempt must be given up first. **The paper treats a
   replacement as a noted deviation; state each one.**
@@ -184,7 +184,7 @@ the design in the class (model, turn budget, pipelines, attribute templates, blo
 and reads names and scenarios from `resources/study/main/`: `names.json` (subgroups, first_names, last_names,
 excluded_full_names) and `scenarios/sNN.json` (id, topic, titles high and low, descriptions A, B and C, numbered
 without gaps). `MiniStudy` plans the same scenarios in name block 1 only (2×2, status only, 288 runs), with
-names and seats of its own. `MiniRandomStudy` (`mini-random`) is the same 288 runs without name
+names, seats and uuids of its own. `MiniRandomStudy` (`mini-random`) is the same 288 runs without name
 blocks: `Studies/MainRandom/` (`Planner`, `Cell`, `NameDeck`, `RandomRun`) draws names, seats and descriptions once per
 scenario and cell; the three pipelines of a cell share the draw. Its runs carry no `block` tag. One click on "Start study" feeds all its scenarios. It needs a database without another study's
 personas: the name pools are the same, and `study:plan` refuses a name another study already uses. People and seats are not in the files: the planner draws them with plain
@@ -200,8 +200,8 @@ code has to change (a subclass of `MainStudy` is the short way for a variant of 
 - `exportFiles()`: the design files the export ships. The attribute templates (prompt order) come from the personas: `Persona::attributeTemplates()`; the main study keeps them in `MainStudy::attributes()`.
 - `batches()`: the portions it is planned, queued, verified and replaced in, in order, as labels (main: `S01` ...). A label
   is the value of the batch tag on every run of the batch. Only append.
-- `plan($batch)`: the batch's `Run`s; keys and titles are the same on every call, the cast is drawn anew. A `Run` (interface) has `key()`,
-  `batch()`, `unit()` (runs of one unit share their personas), `group()` (sidebar group), `title()` (with the study tag the stored identity),
+- `plan($batch)`: the batch's `Run`s; keys, uuids and titles are the same on every call, the cast is drawn anew. A `Run` (interface) has `key()`, `uuid()` (uuid5 of the key),
+  `batch()`, `unit()` (runs of one unit share their personas), `group()` (sidebar group), `title()`,
   `projectAttributes()`, `tags()`, `seating()` (its `Persona`s in seat order), `withAttempt()` (for `study:replace`) and
   `toArray()`. It declares its tag categories in `tagCategories()` as `TagSpec`s (name and, when known, every value in
   order): the catalog creates exactly those, so nothing outside the study knows focus, duo or any other design word.
@@ -280,15 +280,15 @@ Run it before an export and after anything unusual. It neither pauses nor alerts
 **Exporting the whole study.** Use `php artisan study:export-turns <path>.zip` on the server. It writes the
 tables row by row, so memory stays at about one run, but it reads each run on its own (about 35,000 queries for
 4,608 runs), far beyond what a web request survives under the PHP and nginx timeouts.
-The export (`app/Services/Study/Export/`) joins its tables by `run_id`/`expert_id`, the database's own ids: never pool exports of two databases by them. The archive holds every discussion text: `turns.csv` has `message` (what the speaker said; with `turn_index` it
+The export (`app/Services/Study/Export/`, uuids read once from `study_runs`/`study_personas`) joins its tables by `run_uuid`/`expert_uuid`; the ids are the database's own. The archive holds every discussion text: `turns.csv` has `message` (what the speaker said; with `turn_index` it
 rebuilds the chat), `participants.csv` has `persona_description`, `runs.csv` has the topic as `description`.
 The ZIP also carries `study/<name>/` (`study.json` from the study class, `names.json`, `scenarios/sNN.json`) for every registered study
 whose runs it holds (by the `study` tag, `Studies::find()`), so the archive explains its own design.
-Each table keeps only what an analysis or a reader needs (columns of 22.12.2026): `runs.csv` run_id, title,
+Each table keeps only what an analysis or a reader needs (columns of 22.12.2026): `runs.csv` run_uuid, run_id, title,
 description, pipeline, model, turn_budget, the tag columns, attribute_visibility, turns_spoken,
-turns_failed_without_speaking, turns_interrupted; `participants.csv` run_id,
+turns_failed_without_speaking, turns_interrupted; `participants.csv` run_uuid, run_id, expert_uuid,
 expert_id, expert_token, name, persona_description, seat, the tag and attribute columns, turns, turn_share, words,
-word_share; `turns.csv` run_id, turn_index, status, expert_id,
+word_share; `turns.csv` run_uuid, run_id, turn_index, status, expert_uuid, expert_id, addressee_expert_uuid,
 addressee_expert_id, message, words,
 selector, fallback, selector_reasoning, selection_json (every bid and pick), tokens_in, tokens_out,
 tokens_reasoning.

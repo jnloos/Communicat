@@ -5,6 +5,8 @@ namespace App\Services\Study\Planning;
 use App\Actions\Projects\OpenProject;
 use App\Models\Expert;
 use App\Models\ProjectGroup;
+use App\Models\StudyPersona;
+use App\Models\StudyRun;
 use App\Models\TagValue;
 use App\Models\User;
 use App\Services\Study\Studies\Persona;
@@ -36,7 +38,7 @@ final class PlanWriter
      */
     public function problems(Study $study, array $plans): array
     {
-        $unwritten = $this->unwritten($study, $plans);
+        $unwritten = $this->unwritten($plans);
 
         return [...$this->partlyWritten($plans, $unwritten), ...$this->catalog->problems($unwritten), ...$this->foreignNames($study, $unwritten)];
     }
@@ -45,14 +47,14 @@ final class PlanWriter
      * @param  list<Run>  $plans
      * @return list<Run> those with no project yet
      */
-    public function unwritten(Study $study, array $plans): array
+    public function unwritten(array $plans): array
     {
         $written = [];
-        foreach (array_chunk(array_map(fn (Run $run) => $run->title(), $plans), self::CHUNK) as $titles) {
-            $written += StudyRuns::titled($study->name(), $titles)->pluck('id', 'title')->all();
+        foreach (array_chunk(array_map(fn (Run $run) => $run->uuid(), $plans), self::CHUNK) as $uuids) {
+            $written += StudyRun::whereIn('uuid', $uuids)->pluck('id', 'uuid')->all();
         }
 
-        return array_values(array_filter($plans, fn (Run $run) => ! isset($written[$run->title()])));
+        return array_values(array_filter($plans, fn (Run $run) => ! isset($written[$run->uuid()])));
     }
 
     /**
@@ -70,7 +72,7 @@ final class PlanWriter
             throw new PlanRefused($problems);
         }
 
-        $unwritten = $this->unwritten($study, $plans);
+        $unwritten = $this->unwritten($plans);
         $catalog = DB::transaction(fn () => $this->catalog->ensure($unwritten));
 
         foreach (collect($unwritten)->groupBy(fn (Run $run) => $run->batch()) as $batch => $runs) {
@@ -95,19 +97,38 @@ final class PlanWriter
         foreach ($runs as $run) {
             $seated = [];
             foreach ($run->seating() as $persona) {
-                $seated[] = $experts[$persona->key()] ??= $this->persona($persona, $catalog);
+                $seated[] = $experts[$persona->uuid()] ??= $this->persona($persona, $catalog);
             }
 
             $project = $this->openProject->handle($owner, $run->projectAttributes(), $seated, $catalog->projectTags($run), $catalog->visibilities);
+            StudyRun::create(['project_id' => $project->id, 'uuid' => $run->uuid()]);
             $project->fileInGroupFor($owner, ProjectGroup::firstOrCreate(['user_id' => $owner->id, 'name' => $run->group()])->id);
         }
     }
 
+    /** @throws PlanRefused when the persona exists but no longer says what its uuid promises */
     private function persona(Persona $plan, CatalogIds $catalog): Expert
     {
-        $expert = Expert::create(['name' => $plan->name(), 'description' => $plan->description()]);
-        $expert->syncAttributeValues($catalog->attributeValues($plan));
-        $expert->syncTags($catalog->personaTags($plan));
+        $expertId = StudyPersona::where('uuid', $plan->uuid())->value('expert_id');
+        $expert = $expertId === null ? null : Expert::find($expertId);
+
+        if ($expert === null) {
+            $expert = Expert::create(['name' => $plan->name(), 'description' => $plan->description()]);
+            StudyPersona::create(['expert_id' => $expert->id, 'uuid' => $plan->uuid()]);
+            $expert->syncAttributeValues($catalog->attributeValues($plan));
+            $expert->syncTags($catalog->personaTags($plan));
+
+            return $expert;
+        }
+
+        $actual = [$expert->name, $expert->description, $expert->personaAttributes->pluck('pivot.value', 'id')->only(array_keys($catalog->attributeValues($plan)))->all()];
+        $wanted = [$plan->name(), $plan->description(), $catalog->attributeValues($plan)];
+        ksort($actual[2]);
+        ksort($wanted[2]);
+
+        if ($actual !== $wanted) {
+            throw new PlanRefused(["Persona {$plan->uuid()} ({$expert->name}) was changed by hand: name, description or attributes differ from its plan."]);
+        }
 
         return $expert;
     }

@@ -4,6 +4,7 @@ namespace App\Services\Study\Studies\Main;
 
 use App\Services\Study\Planning\TagSpec;
 use App\Services\Study\Studies\Run;
+use Ramsey\Uuid\Uuid;
 
 /** Run of the main study. */
 final class MainRun implements Run
@@ -14,6 +15,8 @@ final class MainRun implements Run
     public const DUO_CATEGORY = 'duo profile';
 
     public readonly string $key;
+
+    public readonly string $uuid;
 
     /**
      * @param  'h'|'l'  $focusStatus
@@ -37,9 +40,16 @@ final class MainRun implements Run
         public readonly int $attempt = 1,
     ) {
         $this->key = self::keyOf($study, $scenario, $block, $focusStatus.$duoStatus, $pipeline).($attempt > 1 ? ":a{$attempt}" : '');
+        $this->uuid = self::uuidOf($this->key);
     }
 
-    /** `main:s03:b07:hl:ScorePipeline`. A later replacement run appends `:a2`. */
+    /** The project uuid of a run key, so a report that only has the key can find the project. */
+    public static function uuidOf(string $key): string
+    {
+        return Uuid::uuid5(Uuid::uuid5(Uuid::NAMESPACE_URL, 'communicat:study:run'), $key)->toString();
+    }
+
+    /** `main:s03:b07:hl:ScorePipeline`. A later replacement run appends `:a2`; attempt 1 has no suffix, so its uuid stays. */
     public static function keyOf(string $study, int $scenario, int $block, string $statuses, string $pipeline): string
     {
         return sprintf('%s:s%02d:b%02d:%s:%s', $study, $scenario, $block, $statuses, $pipeline);
@@ -87,13 +97,18 @@ final class MainRun implements Run
     /** The researcher's label, `S+|G+|E+ · S−|G+|E− · Score · S03 B07`; it reaches no prompt (partials/project shows the description only). */
     public function title(): string
     {
-        // Together with the study tag the title is the stored identity of the run; the key itself is not stored.
+        // The suffix is the only place a replacement shows in the project row; the key itself is not stored.
         return sprintf('%s · %s · S%02d B%02d', $this->cell(), $this->pipelineName(), $this->scenario, $this->block).($this->attempt > 1 ? " a{$this->attempt}" : '');
     }
 
     public function key(): string
     {
         return $this->key;
+    }
+
+    public function uuid(): string
+    {
+        return $this->uuid;
     }
 
     /** `S03`, the scenario's label and the value of its `scenario` tag. */
@@ -165,6 +180,7 @@ final class MainRun implements Run
     {
         return [
             'key' => $this->key,
+            'uuid' => $this->uuid,
             ...$this->projectAttributes(),
             'tags' => $this->tags(),
             'seats' => array_map(fn (string $place) => ['place' => $place, ...$this->personas[$place]->toArray()], $this->seats),
